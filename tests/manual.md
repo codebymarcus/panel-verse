@@ -1,5 +1,22 @@
 # Phase 1 offline acceptance
 
+## Phase 2 handoff
+
+On 2026-12-30 the v0.8.0 reader at 1597d81 passed a clean install, lint, 73 baseline tests and a production build. The Phase 2 regression test in `src/lib/storage/db.test.ts` creates the version 1 schema independently so future upgrades can be checked against the original format.
+
+| Module under src/lib | Phase 1 contract |
+| --- | --- |
+| files/source.ts | `Source` carries a File and an optional FileSystemFileHandle. |
+| archive/archive.ts | `openArchive(file, signal?)` returns a promise for an archive with count, page(index) and close(). |
+| storage/db.ts | `openDatabase()` opens panel-verse version 1. Both books and positions use bookId as their key. `resolveBook(source, signal?)` returns a promise for the ID. |
+| storage/progress.ts | `savePosition(position, connection?)` writes bookId, zero-based index and fractional offset. `loadPosition(bookId, connection?)` returns the saved position or null asynchronously. |
+
+For the upgrade check, keep the same absolute unpacked `dist/` path and use the disposable Chrome profile at `.superpowers/phase2/handoff-v1` on the test machine. The profile stays outside Git. A generated ten-page handoff.cbz was opened through a browser file handle in continuous Fit width mode at 1280 × 721. Closing the comic and restarting offline preserved its ID, matching handle, index 6 (page 7) and offset 0.4. The odd viewport height avoided a half-pixel rounding difference at 720 px.
+
+Before loading the upgraded reader, note the original bookId in IndexedDB. After upgrade, check that the same ID, handle and position remain before opening the comic. Then verify visual restoration on page 7. This check is pending the version 2 migration.
+
+## Phase 1 test environment
+
 Tested 2026-12-30 against v0.8.0 (313bb6b). The packaging change adds THIRD_PARTY_NOTICES.md. The extension scripts and CSS retained their release filenames and content hashes.
 
 ## Repeat the checks

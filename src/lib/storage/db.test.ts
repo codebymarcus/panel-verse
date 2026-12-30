@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { openDatabase, resolveBook } from './db'
 import { IDBFactory } from 'fake-indexeddb'
+import { loadPosition } from './progress'
 
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory())
@@ -20,6 +21,32 @@ function comic(folder?: string, lastModified = 123) {
   }) as unknown as FileSystemFileHandle
   return { file, handle }
 }
+
+test('reopening a Phase 1 database preserves the book handle, ID and fractional progress', async () => {
+  const source = comic('handoff')
+  const position = { bookId: 'a', index: 6, offset: .4 }
+  // Freeze the original schema independently of the current database opener.
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open('panel-verse', 1)
+    request.onupgradeneeded = () => {
+      const db = request.result
+      db.createObjectStore('books', { keyPath: 'bookId' }).add({
+        bookId: 'a', name: 'Issue.cbz', size: 5, lastModified: 123,
+        createdAt: 1000, handle: source.handle,
+      })
+      db.createObjectStore('positions', { keyPath: 'bookId' }).add(position)
+    }
+    request.onerror = () => reject(request.error)
+    request.onsuccess = () => {
+      request.result.close()
+      resolve()
+    }
+  })
+  expect(await loadPosition('a')).toEqual(position)
+  expect(await resolveBook(source)).toBe('a')
+  expect(window.confirm).not.toHaveBeenCalled()
+  expect(await loadPosition('a')).toEqual(position)
+})
 
 test('separate folders keep distinct IDs even with identical names, sizes and dates', async () => {
   const a = await resolveBook(comic('A'))
