@@ -1,8 +1,31 @@
+import { useState } from 'react'
+import { fromDrop, pick, type Source } from '@/lib/files/source'
 import styles from './ReaderPage.module.scss'
 
 export function ReaderPage() {
+  const [source, setSource] = useState<Source | null>(null)
+  const [error, setError] = useState('')
+
+  async function select(files?: FileList) {
+    try {
+      const next = files ? fromDrop(files) : await pick()
+      if (!next) return
+      setSource(next)
+      setError('')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not select a comic.')
+    }
+  }
+
   return (
-    <main className={styles.reader}>
+    <main
+      className={styles.reader}
+      onDragOver={event => event.preventDefault()}
+      onDrop={event => {
+        event.preventDefault()
+        void select(event.dataTransfer.files)
+      }}
+    >
       <section className={styles.drop}>
         <svg width="100" height="84" viewBox="0 0 100 84" aria-hidden="true">
           <g stroke="currentColor" strokeWidth="3" strokeLinejoin="round">
@@ -12,8 +35,11 @@ export function ReaderPage() {
           </g>
         </svg>
         <h1>Comic Reader</h1>
-        <p>Drop a CBZ file here or choose one from your device.</p>
-        <button>Open CBZ</button>
+        <p role="status">
+          {source ? <>Selected <strong>{source.file.name}</strong></> : 'Drop a CBZ file here or choose one from your device.'}
+        </p>
+        {error && <p role="alert">{error}</p>}
+        <button onClick={() => void select()}>Open CBZ</button>
         <small>Files stay on this device.</small>
       </section>
     </main>

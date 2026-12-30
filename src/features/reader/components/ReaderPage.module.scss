@@ -17,7 +17,9 @@
   svg { color: var(--accent); }
   h1 { margin: 1rem 0 .4rem; letter-spacing: -.04em; }
   p, small { color: var(--muted); }
-  p { margin: 0 auto 2rem; max-width: 18rem; }
+  p { margin: 0 auto 2rem; max-width: 18rem; overflow-wrap: anywhere; }
+  strong { display: block; color: var(--accent); }
+  [role='alert'] { color: #ffb2ad; }
   small { display: block; margin-top: 1rem; }
   button {
     border: 0;
