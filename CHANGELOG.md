@@ -2,9 +2,16 @@
 
 ## Unreleased
 
+## [0.3.0] - 2026-12-30
+
+### Changed
+
+- **Two pages** is now on by default in every new reader tab. Turn it off for single-page reading.
+
 ### Added
 
-- Choose **Two pages** to read facing pages together. The cover and any unpaired final page appear alone. Switching layouts keeps your selected page in view.
+- The opening screen and reader toolbar show the installed build's version and short Git commit ID.
+- Read facing pages together. The cover and any unpaired final page appear alone. Switching layouts keeps your selected page in view.
 - Enable **Right to left** for manga. This reverses page placement, arrow keys, edge clicks and the navigation bar in either layout.
 - In **Two pages** mode, landscape images use the full reading area on their own. Portrait pairing resumes after each wide page.
 

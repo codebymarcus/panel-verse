@@ -44,7 +44,7 @@ function dispose(session: Session | null) {
 export function useReader() {
   const active = useRef<Session | null>(null)
   const [view, setView] = useState(empty)
-  const [paired, setPaired] = useState(false)
+  const [paired, setPaired] = useState(true)
   const [rtl, setRtl] = useState(false)
 
   useEffect(() => () => {

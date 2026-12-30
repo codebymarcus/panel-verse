@@ -49,6 +49,7 @@ export function ReaderPage() {
   }
 
   const openButton = <button onClick={() => void select()}>Open CBZ</button>
+  const build = <small className={styles.build} title="Version and Git commit">{import.meta.env.VITE_BUILD_LABEL}</small>
   return (
     <main
       className={count ? styles.reading : styles.reader}
@@ -61,7 +62,10 @@ export function ReaderPage() {
       {count ? (
         <>
           <header className={styles.toolbar}>
-            <strong title={source?.file.name}>{source?.file.name}</strong>
+            <div className={styles.book}>
+              <strong title={source?.file.name}>{source?.file.name}</strong>
+              {build}
+            </div>
             <span role="status">
               {pages.length === 2 ? `Pages ${first + 1}–${last + 1} of ${count}`
                 : <>Page {index + 1} of <span>{count} {count === 1 ? 'page' : 'pages'}</span></>}
@@ -122,6 +126,7 @@ export function ReaderPage() {
           {(selectionError || error) && <p role="alert">{selectionError || error}</p>}
           {openButton}
           <small>Files stay on this device.</small>
+          {build}
         </section>
       )}
     </main>

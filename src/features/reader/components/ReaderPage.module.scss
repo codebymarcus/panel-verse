@@ -17,6 +17,12 @@
   [role='alert'] { color: #ffb2ad; margin: .75rem; }
 }
 
+.build {
+  display: block;
+  font: .75rem/1.5 ui-monospace, monospace;
+  color: var(--muted);
+}
+
 .toolbar {
   display: flex;
   align-items: center;
@@ -25,9 +31,13 @@
   background: #191820;
   border-bottom: 1px solid #302c3b;
 
-  strong {
+  .book {
     flex: 1;
+    min-width: 0;
     text-align: left;
+  }
+  strong {
+    display: block;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -123,6 +133,7 @@
   strong { display: block; color: var(--accent); }
   [role='alert'] { color: #ffb2ad; }
   small { display: block; margin-top: 1rem; }
+  .build { margin-top: .25rem; }
   button {
     border: 0;
     padding: .8rem 2rem;
