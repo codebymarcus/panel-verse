@@ -9,6 +9,12 @@ Run `npm ci`, then `npm run build`. Enable Developer mode in `chrome://extension
 
 New tabs start in **Two pages** mode until you choose another layout. Chrome remembers your layout, reading direction and fit locally. The opening screen and toolbar show the version and the first seven characters of the Git commit at build time. Builds without Git metadata display `local`.
 
+## Adding comics
+
+Choose **Import Files** in Library and select one or more CBZ files. The library stores local references and metadata. Import checks the file extension and access. The reader checks the archive contents when you open it. Selecting the same linked file again counts it as existing. Two files with the same name in different folders can have separate entries.
+
+Choose **Read** beside a linked file to open it. If Chrome supplied only a file without a reusable handle, use **Open CBZ** to select it again. For direct reading without adding a library entry, use **Open CBZ** or drop one file onto the page.
+
 ## Resuming a comic
 
 Use **Open CBZ** to select the original file again after closing a tab or restarting Chrome. The reader remembers the last page or the point in continuous mode that was centered on screen. It keeps separate records for files in different folders when Chrome provides file handles.

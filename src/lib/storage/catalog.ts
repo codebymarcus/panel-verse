@@ -3,6 +3,7 @@ import type { fileMetadata } from '../files/source'
 export type Book = ReturnType<typeof fileMetadata> & {
   bookId: string
   createdAt: number
+  importedAt?: number
   handle?: FileSystemFileHandle
   rootId?: string
   relativePath?: string

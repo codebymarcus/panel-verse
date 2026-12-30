@@ -18,15 +18,16 @@ export function fromDrop(files: FileList): Source {
   return validate(files.length === 1 ? files[0] : undefined)
 }
 
-function pickWithInput(): Promise<Source | null> {
+function pickWithInput(multiple: boolean): Promise<File[]> {
   const input = document.createElement('input')
   input.type = 'file'
   input.accept = '.cbz'
+  input.multiple = multiple
   return new Promise<FileList | null>(resolve => {
     input.oncancel = () => resolve(null)
     input.onchange = () => resolve(input.files)
     input.click()
-  }).then(files => files?.length ? fromDrop(files) : null)
+  }).then(files => Array.from(files ?? []))
 }
 
 type PickerWindow = Window & {
@@ -36,24 +37,30 @@ type PickerWindow = Window & {
   }) => Promise<FileSystemFileHandle[]>
 }
 
-export async function pick(): Promise<Source | null> {
+export async function pickFiles(multiple: boolean): Promise<(File | FileSystemFileHandle)[]> {
   const browser = window as PickerWindow
-  if (!browser.showOpenFilePicker) return pickWithInput()
+  if (!browser.showOpenFilePicker) return pickWithInput(multiple)
 
-  let handles: FileSystemFileHandle[]
   try {
-    handles = await browser.showOpenFilePicker({
-      multiple: false,
+    return await browser.showOpenFilePicker({
+      multiple,
       types: [{ description: 'CBZ comics', accept: { 'application/zip': ['.cbz'] } }],
     })
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') return null
+    if (error instanceof DOMException && error.name === 'AbortError') return []
     throw new Error('Could not open the file picker. Try dropping a CBZ file here.', { cause: error })
   }
-  const [handle] = handles
-  if (!handle) return null
+}
+
+export async function selectedSource(handle: File | FileSystemFileHandle): Promise<Source> {
+  if (handle instanceof File) return validate(handle)
   const file = await handle.getFile().catch(error => {
     throw new Error('Cannot read this file. Check access and try again.', { cause: error })
   })
   return { ...validate(file), handle }
+}
+
+export async function pick(): Promise<Source | null> {
+  const [selected] = await pickFiles(false)
+  return selected ? selectedSource(selected) : null
 }

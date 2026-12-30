@@ -64,6 +64,13 @@ async function matchBook(books: Book[], source: Source, signal?: AbortSignal) {
 }
 
 export async function resolveBook(source: Source, signal?: AbortSignal): Promise<string> {
+  return (await resolveBookRecord(source, { signal })).bookId
+}
+
+export async function resolveBookRecord(source: Source, { signal, importing = false }: {
+  signal?: AbortSignal
+  importing?: boolean
+} = {}) {
   async function resolve() {
     signal?.throwIfAborted()
     const db = await openDb()
@@ -76,10 +83,11 @@ export async function resolveBook(source: Source, signal?: AbortSignal): Promise
         ...fileMetadata(source.file),
         bookId: previous?.bookId ?? crypto.randomUUID(),
         createdAt: previous?.createdAt ?? Date.now(),
+        importedAt: previous?.importedAt ?? (importing ? Date.now() : undefined),
         handle: source.handle ?? previous?.handle,
       }
       await writeBook(db, book)
-      return book.bookId
+      return { bookId: book.bookId, added: previous?.importedAt === undefined }
     } finally {
       db.close()
     }

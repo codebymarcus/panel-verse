@@ -1,18 +1,50 @@
-import { useRef, useState } from 'react'
-import { fromDrop, pick } from '@/lib/files/source'
-import type { LibraryPageProps } from '../types'
+import { useEffect, useRef, useState } from 'react'
+import { fromDrop, pick, selectedSource } from '@/lib/files/source'
+import { importedBooks } from '../api/import'
+import type { ImportSummary, LibraryPageProps } from '../types'
 import styles from './LibraryPage.module.scss'
 
 export function LibraryPage({ onOpen, onImport }: LibraryPageProps) {
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const selection = useRef(0)
+  const [books, setBooks] = useState<Awaited<ReturnType<typeof importedBooks>>>([])
+  const [summary, setSummary] = useState<ImportSummary>()
+  const [busy, setBusy] = useState(false)
+  const [revision, setRevision] = useState(0)
 
-  async function select(files?: FileList) {
+  useEffect(() => {
+    let active = true
+    void importedBooks().then(items => {
+      if (active) setBooks(items)
+    }, () => {
+      if (active) setError('Could not load the library. You can still open a CBZ directly.')
+    })
+    return () => { active = false }
+  }, [revision])
+
+  async function startImport() {
+    selection.current++
+    setBusy(true)
+    setError('')
+    setSummary(undefined)
+    try {
+      const result = await onImport()
+      setSummary(result)
+      if (result.added || result.existing) setRevision(value => value + 1)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not import files.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function select(files?: FileList, handle?: FileSystemFileHandle) {
+    if (busy) return
     const id = ++selection.current
     setError('')
     try {
-      const source = files ? fromDrop(files) : await pick()
+      const source = handle ? await selectedSource(handle) : files ? fromDrop(files) : await pick()
       if (source && id === selection.current) onOpen(source)
     } catch (reason) {
       if (id === selection.current) {
@@ -47,9 +79,24 @@ export function LibraryPage({ onOpen, onImport }: LibraryPageProps) {
       <div className={styles.content}>
         <div className={styles.heading}>
           <h1>Library</h1>
-          {onImport && <button onClick={onImport}>Import Files</button>}
+          {books.length > 0 && <button disabled={busy} className={styles.secondary}
+            onClick={() => void select()}>Open CBZ</button>}
+          <button disabled={busy} onClick={() => void startImport()}>Import Files</button>
         </div>
-        <section className={styles.empty} aria-labelledby="open-title">
+        {busy && <p role="status">Importing files…</p>}
+        {summary && <p role="status" className={styles.summary}>
+          {summary.added} added · {summary.existing} existing · {summary.failed} failed · {summary.cancelled} cancelled
+          {summary.failed > 0 && ' — Check file access and select .cbz files.'}
+        </p>}
+        {error && <p role="alert">{error}</p>}
+        {books.length ? <ul className={styles.books} aria-label="Imported comics">
+          {books.map(book => <li key={book.bookId}>
+            <div><strong>{book.title}</strong><small>{book.name} · {book.size.toLocaleString()} bytes</small></div>
+            {book.handle ? <button disabled={busy} className={styles.secondary}
+              aria-label={`Read ${book.title}`} onClick={() => void select(undefined, book.handle)}>Read</button>
+              : <small>Reselect via Open CBZ</small>}
+          </li>)}
+        </ul> : <section className={styles.empty} aria-labelledby="open-title">
           <svg width="230" viewBox="0 0 240 142" aria-hidden="true">
             <defs>
               <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
@@ -70,15 +117,14 @@ export function LibraryPage({ onOpen, onImport }: LibraryPageProps) {
             <path stroke="#d1bbff" strokeWidth="3" strokeLinecap="round" d="M17 51l9 4M19 74l8-2m183-16 12-5m-10 21 10 3M111 24l-7-12m20 11 4-15m9 20 9-9"/>
           </svg>
           <h2 id="open-title">{dragging ? 'Drop your comic here' : 'Your library is empty'}</h2>
-          <p>Drag a CBZ file here or choose one from your device.</p>
-          <button onClick={() => void select()}>
+          <p>Import files to build your library, or drop a CBZ here to read it.</p>
+          <button disabled={busy} onClick={() => void select()}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
               <path d="M3 19V5h7l2 2h9v4M3 19l3-8h16l-3 8z"/>
             </svg>
             Open CBZ
           </button>
-          {error && <p role="alert">{error}</p>}
-        </section>
+        </section>}
         <footer>Comics and reading progress stay on this device.</footer>
       </div>
     </main>

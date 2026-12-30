@@ -16,6 +16,9 @@
     color: #191424;
     font-weight: 650;
     &:hover { background: #d8c8ff; }
+    &:disabled { opacity: .6; cursor: wait; }
+    &.secondary { color: var(--accent); background: #30283f; }
+    &.secondary:hover { background: #413653; }
   }
 }
 
@@ -39,7 +42,30 @@
   margin: auto;
   padding: clamp(1.25rem, 5vh, 4rem) var(--gutter);
 }
-.heading h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); letter-spacing: -.045em; margin: 0 0 1.4rem; }
+.heading {
+  margin-bottom: 1.4rem;
+  gap: .6rem;
+  flex-wrap: wrap;
+  h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); letter-spacing: -.045em; margin: 0 auto 0 0; }
+  @media (max-width: 32rem) {
+    h1 { flex-basis: 100%; }
+    button { flex: 1; padding-inline: .5rem; }
+  }
+}
+.summary { color: var(--accent); }
+.content [role='alert'] { color: #ffb2ad; }
+.books {
+  list-style: none;
+  padding: 0;
+  background: #191820;
+  border: 1px solid #393347;
+  border-radius: 1rem;
+  li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; }
+  li + li { border-top: 1px solid #302c3b; }
+  div { min-width: 0; overflow-wrap: anywhere; }
+  small { display: block; color: var(--muted); }
+  li > small { text-align: right; }
+}
 .empty {
   text-align: center;
   padding: clamp(2rem, 8vh, 6rem) 1rem;
@@ -49,6 +75,5 @@
   > svg { max-width: 80%; }
   h2 { margin: 1rem 0 .4rem; font-size: clamp(1.3rem, 3vw, 1.7rem); letter-spacing: -.03em; }
   p { margin: 0 0 1.75rem; color: var(--muted); }
-  [role='alert'] { margin: 1rem 0 0; color: #ffb2ad; }
 }
 .content footer { margin-top: 1.25rem; text-align: center; color: var(--muted); font-size: .875rem; }
