@@ -17,8 +17,8 @@ export function ReaderPage() {
       if (signal.aborted) return book.close()
       archive = book
       setCount(book.count)
-    }).catch(() => {
-      if (!signal.aborted) setError('Cannot open this CBZ. Try another file.')
+    }).catch(reason => {
+      if (!signal.aborted) setError(reason instanceof Error ? reason.message : 'Cannot open this CBZ. Try another file.')
     })
     return () => {
       if (archive) archive.close()

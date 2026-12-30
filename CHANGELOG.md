@@ -8,3 +8,5 @@
 - Select a local CBZ file with the file picker or drag and drop. The reader shows the selected filename and keeps the current selection if you cancel or choose an unsupported file.
 
 - The reader now shows the page count after selection. A local worker sorts image paths numerically, ignores hidden files and metadata, and extracts individual pages on demand.
+- Empty, encrypted and damaged CBZ files now show specific guidance. You can choose another file immediately without reloading the tab.
+- The reader limits each archive to 10,000 entries and each extracted page to 128 MiB. It checks page sizes during indexing and extraction.

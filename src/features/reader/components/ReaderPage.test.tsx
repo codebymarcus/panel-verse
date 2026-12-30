@@ -5,7 +5,10 @@ import { ReaderPage } from './ReaderPage'
 
 const close = vi.fn()
 vi.mock('@/lib/archive/archive', () => ({
-  openArchive: async () => ({ count: 10, close, page: vi.fn() }),
+  openArchive: async (file: File) => {
+    if (file.name === 'locked.cbz') throw new Error('Encrypted CBZ. Choose an unencrypted copy.')
+    return { count: 10, close, page: vi.fn() }
+  },
 }))
 
 test('reports the indexed page count and closes the archive on unmount', async () => {
@@ -17,6 +20,18 @@ test('reports the indexed page count and closes the archive on unmount', async (
 })
 
 afterEach(() => { vi.unstubAllGlobals() })
+
+test('explains archive errors and clears them after a successful retry', async () => {
+  render(<ReaderPage />)
+  const drop = (name: string) => fireEvent.drop(screen.getByRole('main'), {
+    dataTransfer: { files: [new File([], name)] },
+  })
+  drop('locked.cbz')
+  expect(await screen.findByRole('alert')).toHaveTextContent(/unencrypted copy/i)
+  drop('valid.cbz')
+  expect(await screen.findByText('10 pages')).toBeVisible()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
 
 test('prevents drop navigation and preserves the selection across cancellation and bad drops', async () => {
   const picker = vi.fn().mockRejectedValue(new DOMException('', 'AbortError'))

@@ -1,5 +1,5 @@
-import { BlobReader, BlobWriter, ZipReader, type FileEntry } from '@zip.js/zip.js/lib/zip-core-native.js'
-import { pageIndices } from './entries'
+import { BlobReader, ZipReader, type FileEntry } from '@zip.js/zip.js/lib/zip-core-native.js'
+import { ArchiveError, indexPages, readPage } from './limits'
 import type { Reply, Request } from './protocol'
 
 let reader: ZipReader<Blob> | undefined
@@ -9,16 +9,13 @@ async function handle(request: Request) {
   switch (request.type) {
     case 'open': {
       reader = new ZipReader(new BlobReader(request.file), { useWebWorkers: false })
-      const files = (await reader.getEntries()).filter((entry): entry is FileEntry => !entry.directory)
-      pages = pageIndices(files.map(entry => entry.filename)).map(i => files[i])
+      pages = await indexPages(reader)
       return pages.length
     }
     case 'page': {
       const entry = pages[request.index]
       if (!entry) throw new RangeError('Page outside archive')
-      const extension = entry.filename.split('.').pop()!.toLowerCase()
-      const mime = 'image/' + (extension === 'jpg' ? 'jpeg' : extension)
-      return entry.getData(new BlobWriter(mime), { checkSignature: true, useWebWorkers: false })
+      return readPage(entry)
     }
     case 'close':
       pages = []
@@ -34,7 +31,15 @@ export async function receive({ data }: MessageEvent<Request>) {
     const value = await handle(data)
     postMessage({ id, value } satisfies Reply)
   } catch (error) {
-    postMessage({ id, error: error instanceof Error ? error.message : 'Cannot read CBZ' } satisfies Reply)
+    if (data.type === 'open') {
+      pages = []
+      await reader?.close().catch(() => {})
+      reader = undefined
+    }
+    const message = error instanceof ArchiveError ? error.message
+      : data.type === 'page' ? 'This page is damaged. Try another page or another copy.'
+      : 'This CBZ is damaged or incomplete. Choose another copy.'
+    postMessage({ id, error: message } satisfies Reply)
   }
 }
 
