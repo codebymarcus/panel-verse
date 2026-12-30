@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { openArchive, type Archive } from '@/lib/archive/archive'
 import type { Source } from '@/lib/files/source'
-import { resolveBook } from '@/lib/storage/db'
+import { openDatabase, resolveBook } from '@/lib/storage/db'
+import { loadPosition, savePosition, type Position } from '@/lib/storage/progress'
 import { createPageCache } from '../utils/cache'
 import { defaultPrefs, type Prefs } from '../types'
 import { spread, turnTarget } from '../utils/layout'
 
 type Session = {
-  bookId?: string
+  remember?: (index: number, offset?: number) => void
+  flush?: () => void
+  db?: IDBDatabase
   controller: AbortController
   archive?: Archive
   cache?: ReturnType<typeof createPageCache>
@@ -23,7 +26,7 @@ type Page = { index: number; url?: string; error?: string; ready?: boolean }
 
 type View = {
   storageError?: string
-  scroll?: { cache: ReturnType<typeof createPageCache>; target: { index: number } }
+  scroll?: { cache: ReturnType<typeof createPageCache>; target: { index: number; offset?: number } }
   source: Source | null
   count: number
   index: number
@@ -40,6 +43,8 @@ function release(session: Session) {
 
 function dispose(session: Session | null) {
   if (!session) return
+  session.flush?.()
+  session.db?.close()
   release(session)
   session.cache?.close()
   session.archive?.close()
@@ -58,9 +63,16 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
     update?.({ rtl })
   }
 
-  useEffect(() => () => {
-    dispose(active.current)
-    active.current = null
+  useEffect(() => {
+    const flush = () => active.current?.flush?.()
+    document.addEventListener('visibilitychange', flush)
+    window.addEventListener('pagehide', flush)
+    return () => {
+      document.removeEventListener('visibilitychange', flush)
+      window.removeEventListener('pagehide', flush)
+      dispose(active.current)
+      active.current = null
+    }
   }, [])
 
   function close() {
@@ -69,7 +81,8 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
     setView(empty)
   }
 
-  async function show(target: number, { twoPages = paired, backwards = false, reflow = false, continuous = !!view.scroll } = {}) {
+  async function show(target: number, { twoPages = paired, backwards = false, reflow = false,
+    continuous = !!view.scroll, restore = null as Position | null } = {}) {
     const session = active.current
     if (!session?.archive || !session.cache || !Number.isFinite(target)) return
     const { archive } = session
@@ -79,7 +92,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
       session.paired = undefined
       session.request++
       release(session)
-      const scroll = { cache: session.cache, target: { index } }
+      const scroll = { cache: session.cache, target: { index, offset: restore?.offset } }
       setView(previous => ({ ...previous, count: archive.count, index, pages: [], scroll }))
       return
     }
@@ -89,6 +102,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
     const indices = twoPages ? spread(index, archive.count, false, session.wide) : [index]
     // On a backward turn keep the nearest page if a newly detected landscape splits the pair.
     session.anchor = backwards ? indices[indices.length - 1] : index
+    if (!restore) session.remember?.(index)
     const request = ++session.request
     const isCurrent = () => active.current === session && session.request === request
     release(session)
@@ -125,14 +139,38 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
       if (active.current !== session) return archive.close()
       session.archive = archive
       session.cache = createPageCache(archive)
+      let restore: Position | null = null
       try {
-        session.bookId = await resolveBook(source, session.controller.signal)
+        const bookId = await resolveBook(source, session.controller.signal)
+        const db = await openDatabase()
+        if (active.current !== session) return db.close()
+        session.db = db
+        restore = await loadPosition(bookId, db)
+        let pending: Position | undefined
+        let timer: number | undefined
+        const flush = () => {
+          window.clearTimeout(timer)
+          timer = undefined
+          if (!pending) return
+          void savePosition(pending, db).catch(() => {
+            if (active.current === session) {
+              setView(previous => ({ ...previous, storageError: 'Could not save reading progress.' }))
+            }
+          })
+          pending = undefined
+        }
+        session.flush = flush
+        session.remember = (index, offset) => {
+          pending = { bookId, index, offset: offset ?? 0 }
+          if (offset === undefined) flush()
+          else timer ??= window.setTimeout(flush, 250)
+        }
       } catch {
         if (active.current !== session) return
         setView(previous => ({ ...previous, storageError: 'Could not access saved comic records. You can still read this file.' }))
       }
       if (active.current !== session) return
-      await show(0, { continuous: continuousMode })
+      await show(restore?.index ?? 0, { continuous: continuousMode, restore })
     } catch (error) {
       if (active.current !== session) return
       const message = error instanceof Error ? error.message : 'Cannot open this CBZ. Try another file.'
@@ -189,8 +227,10 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
     void show(view.index, { continuous: !view.scroll })
   }
 
-  function onScrollIndex(index: number) {
-    if (!active.current || !view.scroll) return
+  function onScrollIndex(index: number, offset: number) {
+    if (!active.current || active.current.cache !== view.scroll?.cache || !view.scroll) return
+    active.current.remember?.(index, offset)
+    if (active.current.index === index) return
     active.current.index = index
     setView(previous => previous.index === index ? previous : { ...previous, index })
   }

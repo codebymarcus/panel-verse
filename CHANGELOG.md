@@ -4,6 +4,7 @@
 
 ### Added
 
+- Resume each comic at its last page or scroll position when you reopen it.
 - Recognize reopened comics using local file handles. When a dropped file matches a saved name, size and modification date, ask before reusing the record.
 
 ## [0.7.0] - 2026-12-30

@@ -9,9 +9,9 @@ import readerStyles from './ReaderPage.module.scss'
 type Props = {
   cache: ReturnType<typeof createPageCache>
   count: number
-  target: { index: number }
+  target: { index: number; offset?: number }
   sizing?: Sizing
-  onIndex(index: number): void
+  onIndex(index: number, offset: number): void
 }
 
 type ImageState = { url?: string; error?: string; ready?: boolean }

@@ -3,8 +3,25 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ReaderPage } from './ReaderPage'
 import { resolveBook } from '@/lib/storage/db'
+import { loadPosition, savePosition } from '@/lib/storage/progress'
 
-vi.mock('@/lib/storage/db', () => ({ resolveBook: vi.fn(async () => 'book-id') }))
+vi.mock('@/lib/storage/db', () => ({
+  resolveBook: vi.fn(async () => 'book-id'),
+  openDatabase: async () => ({ close: vi.fn() }),
+}))
+vi.mock('@/lib/storage/progress', () => ({
+  loadPosition: vi.fn(async () => null), savePosition: vi.fn(async () => {}),
+}))
+
+test('reopens at the saved page without overwriting it with the cover', async () => {
+  vi.mocked(loadPosition).mockResolvedValueOnce({ bookId: 'book-id', index: 7, offset: 0 })
+  render(<ReaderPage />)
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Book.cbz')] } })
+  expect(await screen.findByAltText('Page 8 of 10')).toBeInTheDocument()
+  expect(savePosition).not.toHaveBeenCalled()
+  await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
+  expect(savePosition).toHaveBeenCalledWith({ bookId: 'book-id', index: 9, offset: 0 }, expect.anything())
+})
 
 const close = vi.fn()
 vi.mock('@/lib/archive/archive', () => ({
@@ -36,6 +53,7 @@ test('reports the indexed page count and closes the archive on unmount', async (
 
 beforeEach(() => {
   close.mockClear()
+  vi.mocked(savePosition).mockClear()
   let id = 0
   vi.stubGlobal('URL', { createObjectURL: () => 'blob:' + ++id, revokeObjectURL: vi.fn() })
 })

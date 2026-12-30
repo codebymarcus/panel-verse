@@ -55,7 +55,9 @@ test('holds the center through measurement and resize, then jumps without decodi
   width = 480
   act(() => resize())
   expect(fraction()).toBeCloseTo(before, 2)
-  expect(onIndex).toHaveBeenLastCalledWith(12)
+  expect(onIndex).toHaveBeenLastCalledWith(12, expect.closeTo(before, 2))
+  rerender(<ContinuousPages {...props} target={{ index: 12, offset: .65 }} />)
+  expect(fraction()).toBeCloseTo(.65, 2)
   rerender(<ContinuousPages {...props} target={{ index: 80 }} />)
   await screen.findByAltText('Page 81 of 100')
   expect(page.mock.calls.every(([i]) => Math.abs(i - 12) <= 1 || Math.abs(i - 80) <= 1)).toBe(true)
@@ -63,7 +65,7 @@ test('holds the center through measurement and resize, then jumps without decodi
   expect(live.size).toBeLessThanOrEqual(3)
   root.scrollTop += 720
   fireEvent.scroll(root)
-  await waitFor(() => expect(onIndex).toHaveBeenLastCalledWith(81))
+  await waitFor(() => expect(onIndex).toHaveBeenLastCalledWith(81, expect.any(Number)))
   unmount()
   expect(live.size).toBe(0)
 })

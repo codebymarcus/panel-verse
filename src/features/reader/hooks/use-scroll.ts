@@ -2,7 +2,7 @@ import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState } from '
 import { scaleFor, zoomOffset, type Sizing } from '../utils/fit'
 
 type Frame = { offsets: number[]; first: number; last: number; center: number }
-type Target = { index: number }
+type Target = { index: number; offset?: number }
 
 function pageAt(offsets: number[], y: number) {
   let low = 0
@@ -17,7 +17,7 @@ function pageAt(offsets: number[], y: number) {
 
 const initialSize: Sizing = { fit: 'width', zoom: 1 }
 
-export function useScroll(count: number, target: Target, onIndex: (index: number) => void, sizing = initialSize) {
+export function useScroll(count: number, target: Target, onIndex: (index: number, offset: number) => void, sizing = initialSize) {
   const root = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const observer = useRef<IntersectionObserver | null>(null)
@@ -30,7 +30,7 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
   const [frame, setFrame] = useState<Frame | null>(null)
   const notify = useEffectEvent(onIndex)
   const controls = useRef<{
-    jump(index: number): void
+    jump(target: Target): void
     resize(size: Sizing): void
     measure(index: number, ratio: number): void
   } | null>(null)
@@ -51,20 +51,21 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
       if (!height) return
       const top = viewport.scrollTop
       const center = pageAt(offsets, top + height / 2)
+      const fraction = (top + height / 2 - offsets[center]) / (offsets[center + 1] - offsets[center])
+      notify(center, Math.max(0, Math.min(1, fraction)))
       const first = pageAt(offsets, top)
       const last = pageAt(offsets, top + height - 1)
       if (current?.offsets === offsets && current.first === first &&
           current.last === last && current.center === center) return
-      if (current?.center !== center) notify(center)
       current = { offsets, first, last, center }
       setFrame(current)
     }
 
-    function layout(jump?: number, action?: Sizing) {
+    function layout(jump?: Target, action?: Sizing) {
       const point = action?.point
       const restore = action?.restore && bookmark
       const y = viewport.scrollTop + (point?.y ?? height / 2)
-      const anchor = jump ?? restore?.index ?? pageAt(offsets, y)
+      const anchor = jump?.index ?? restore?.index ?? pageAt(offsets, y)
       const fraction = restore?.fraction ?? (height ? (y - offsets[anchor]) / (offsets[anchor + 1] - offsets[anchor]) : 0)
       const oldLeft = viewport.scrollLeft
       const oldWidth = trackWidth
@@ -84,7 +85,8 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
       for (let i = 0; i < count; i++) offsets.push(offsets[i] + size(i))
       const tail = Math.max(0, (height - size(count - 1)) / 2)
       strip.style.height = offsets[count] + tail + 'px'
-      const within = jump === undefined ? fraction * size(anchor) : Math.min(height, size(anchor)) / 2
+      const within = jump && jump.offset === undefined ? Math.min(height, size(anchor)) / 2
+        : (jump?.offset ?? fraction) * size(anchor)
       const destination = action?.focus ? height / 2 : point?.y ?? height / 2
       viewport.scrollTop = Math.max(0, offsets[anchor] + within - destination)
       if (restore) {
@@ -134,7 +136,7 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
   }, [count])
 
   useLayoutEffect(() => { controls.current?.resize(sizing) }, [sizing, count])
-  useLayoutEffect(() => { controls.current?.jump(target.index) }, [target, count])
+  useLayoutEffect(() => { controls.current?.jump(target) }, [target, count])
 
   function measure(index: number, image: HTMLImageElement) {
     if (image.naturalWidth && image.naturalHeight) {
