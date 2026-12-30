@@ -68,7 +68,7 @@ Add indexes for openedAt and rootId. Use the existing bookId everywhere. Missing
 
 ### Proposed experience
 
-Launch into the library with Open CBZ, Import Files and Import Folder. Keep direct opening distinct from bulk import. Successful direct reads appear in history. A dropped file lacking a reusable handle offers Locate when reopened. Continue Reading lists unfinished books with saved positions. Recently Opened includes finished books. The main collection supports grid or list, text search, favorites and reading status. Return from reading restores the previous query, focus and scroll position.
+On launch, resume the last comic read if it is unfinished and accessible. Otherwise show the library with Open CBZ, Import Files and Import Folder. Keep direct opening distinct from bulk import. Successful direct reads appear in history. A dropped file lacking a reusable handle offers Locate when reopened. Continue Reading lists unfinished books with saved positions. Recently Opened includes finished books. The main collection supports grid or list, text search, favorites and reading status. Return from reading restores the previous query, focus and scroll position.
 
 ## A · Baseline and migration
 
@@ -312,6 +312,14 @@ For 02–20 each listed test is a scenario for a sibling test file. Implement fi
 - [ ] Test RTL, single-page books, scrubbing and scroll inertia.
 - [ ] Reaching the final image alone never advances.
 - [ ] Repeat the focused test and commit when green.
+
+### 17a · Automatically reopen the last unfinished session
+
+- [ ] Remember the last successfully read comic across reader tab closure and Chrome restarts. Imports, previews and failed opens must leave this choice intact.
+- [ ] On reader launch, check that specific comic for completion and access. If unfinished and readable, reopen it at its saved page and continuous offset with the saved preferences.
+- [ ] If it was finished, removed or never selected, open the library without falling back to an older comic.
+- [ ] If access is missing, show Locate or Reconnect in the library. Keep progress and resume after successful reconnection.
+- [ ] Verify tab closure and browser restart, including a finished last comic with older unfinished books and a dropped file without a handle.
 
 ### 18 · Advance once and recover on failure
 

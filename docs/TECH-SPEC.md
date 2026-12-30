@@ -11,7 +11,7 @@ Build a desktop Chrome extension for reading local CBZ comics and manga. A reade
 | Phase | Priority | Status | Work | Exit condition |
 |---|---|---|---|---|
 | P1 · Reader | High | Planned | [22 tasks](superpowers/plans/2026-12-30-phase-1-reader.md) | Open, navigate and resume a CBZ offline in all three layouts. |
-| P2 · Library | High | Planned | [21 tasks](superpowers/plans/2026-12-30-phase-2-library.md) | Import a folder, organize it, reconnect it and retain history. |
+| P2 · Library | High | Planned | [22 tasks](superpowers/plans/2026-12-30-phase-2-library.md) | Import and organize comics, reconnect files and automatically reopen the last comic if unfinished. |
 | P3 · Advanced | Medium | Backlog | [6 items](#5-phase-3-advanced-features) | Each selected feature passes its own checks and the offline regression suite. |
 | P4 · Integrations | Low | Deferred | [3 items](#6-phase-4-optional-integrations) | Each integration has a separate scope decision before implementation. |
 
@@ -34,6 +34,7 @@ Build a desktop Chrome extension for reading local CBZ comics and manga. A reade
 | Reading modes | Single page, two-page spreads and continuous vertical scroll. Show covers alone. Mirror physical navigation and spread order in manga mode. Keep vertical scrolling top to bottom. | P1-12–13 |
 | Presentation | Fit width, height or screen. Double-click to zoom in and center the selected detail, then double-click again to restore the previous view. Support bounded pan, fullscreen and auto-hiding controls. Respect reduced motion, focus and narrow windows. | P1-14–17, including P1-15a |
 | Resume | Persist position, fractional scroll offset and preferences. Restore after restart or file reselection. | P1-18–20 |
+| Automatic resume | On launch reopen the last comic if unfinished and accessible. Otherwise show the library and offer reconnection when needed. | P2-17a |
 | Import | Link individual files, batches and nested folders. Show progress, allow cancellation and reconcile completed rescans. | P2-01–08 |
 | Browse | Lazy covers, grid/list views, title and series search, status filters, favorites, progress, Continue Reading and Recently Opened. Restore browse context on return. | P2-09–13 |
 | Organize and advance | Edit inferred series and volume order, manage per-page bookmarks and optionally advance after deliberate forward input at the end. Stop on ambiguity or inaccessible sources. | P2-14–18 |
