@@ -1,15 +1,36 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { openArchive, type Archive } from '@/lib/archive/archive'
 import { fromDrop, pick, type Source } from '@/lib/files/source'
 import styles from './ReaderPage.module.scss'
 
 export function ReaderPage() {
   const [source, setSource] = useState<Source | null>(null)
+  const [count, setCount] = useState<number | null>(null)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!source) return
+    const controller = new AbortController()
+    const { signal } = controller
+    let archive: Archive | undefined
+    openArchive(source.file, signal).then(book => {
+      if (signal.aborted) return book.close()
+      archive = book
+      setCount(book.count)
+    }).catch(() => {
+      if (!signal.aborted) setError('Cannot open this CBZ. Try another file.')
+    })
+    return () => {
+      if (archive) archive.close()
+      else controller.abort()
+    }
+  }, [source])
 
   async function select(files?: FileList) {
     try {
       const next = files ? fromDrop(files) : await pick()
       if (!next) return
+      setCount(null)
       setSource(next)
       setError('')
     } catch (reason) {
@@ -36,7 +57,13 @@ export function ReaderPage() {
         </svg>
         <h1>Comic Reader</h1>
         <p role="status">
-          {source ? <>Selected <strong>{source.file.name}</strong></> : 'Drop a CBZ file here or choose one from your device.'}
+          {source ? (
+            <>
+              Selected <strong>{source.file.name}</strong>
+              {count !== null && <span>{count} {count === 1 ? 'page' : 'pages'}</span>}
+              {count === null && !error && 'Indexing pages…'}
+            </>
+          ) : 'Drop a CBZ file here or choose one from your device.'}
         </p>
         {error && <p role="alert">{error}</p>}
         <button onClick={() => void select()}>Open CBZ</button>

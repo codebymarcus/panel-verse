@@ -3,6 +3,19 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import { ReaderPage } from './ReaderPage'
 
+const close = vi.fn()
+vi.mock('@/lib/archive/archive', () => ({
+  openArchive: async () => ({ count: 10, close, page: vi.fn() }),
+}))
+
+test('reports the indexed page count and closes the archive on unmount', async () => {
+  const { unmount } = render(<ReaderPage />)
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Book.cbz')] } })
+  expect(await screen.findByText('10 pages')).toBeVisible()
+  unmount()
+  expect(close).toHaveBeenCalledOnce()
+})
+
 afterEach(() => { vi.unstubAllGlobals() })
 
 test('prevents drop navigation and preserves the selection across cancellation and bad drops', async () => {
