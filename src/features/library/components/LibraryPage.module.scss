@@ -126,3 +126,11 @@
   p { margin: 0 0 1.75rem; color: var(--muted); }
 }
 .content footer { margin-top: 1.25rem; text-align: center; color: var(--muted); font-size: .875rem; }
+.content button.clear {
+  display: block;
+  margin: .5rem auto;
+  background: transparent;
+  color: var(--muted);
+  text-decoration: underline;
+  &:hover { color: #ffb2ad; }
+}

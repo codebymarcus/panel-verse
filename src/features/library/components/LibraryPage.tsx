@@ -3,7 +3,7 @@ import { fromDrop, pick } from '@/lib/files/source'
 import { BookCard } from './BookCard'
 import { ImportStatus } from './ImportStatus'
 import { useImport } from '../hooks/use-import'
-import { importedBooks } from '../api/import'
+import { clearImports, importedBooks } from '../api/import'
 import type { ImportSummary, LibraryPageProps } from '../types'
 import styles from './LibraryPage.module.scss'
 
@@ -16,7 +16,24 @@ export function LibraryPage({ onOpen, onImport }: LibraryPageProps) {
   const [importingFiles, setBusy] = useState(false)
   const [revision, setRevision] = useState(0)
   const folder = useImport(() => setRevision(value => value + 1))
-  const busy = importingFiles || !!folder.progress?.running
+  const [clearing, setClearing] = useState(false)
+  const busy = clearing || importingFiles || !!folder.progress?.running
+
+  async function resetLibrary() {
+    if (!window.confirm(`Clear all ${books.length} imported comics from the library? Original files, saved reading progress and preferences will be kept.`)) return
+    setClearing(true)
+    setError('')
+    try {
+      await clearImports()
+      folder.clear()
+      setSummary(undefined)
+      setRevision(value => value + 1)
+    } catch {
+      setError('Could not clear imports. Please try again.')
+    } finally {
+      setClearing(false)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -133,7 +150,11 @@ export function LibraryPage({ onOpen, onImport }: LibraryPageProps) {
             Open CBZ
           </button>
         </section>}
-        <footer>Comics and reading progress stay on this device.</footer>
+        <footer>
+          Comics and reading progress stay on this device.
+          {books.length > 0 && <button className={styles.clear} disabled={busy}
+            onClick={() => void resetLibrary()}>Clear imports</button>}
+        </footer>
       </div>
     </main>
   )

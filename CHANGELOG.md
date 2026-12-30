@@ -5,6 +5,7 @@
 ### Added
 
 - Import a folder and its subfolders with live progress, error details and a Cancel button that keeps completed imports.
+- Clear imports from the library footer and reimport the same comics while keeping original files and reading progress.
 
 ## [0.9.0] - 2026-12-30
 

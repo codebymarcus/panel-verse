@@ -4,6 +4,35 @@ import { readBooks } from '@/lib/storage/catalog'
 import type { ImportSummary } from '../types'
 import { getCover } from './covers'
 
+export async function clearImports() {
+  async function clear() {
+    const db = await openDb()
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction('books', 'readwrite')
+        tx.oncomplete = () => resolve()
+        tx.onabort = () => reject(tx.error)
+        const request = tx.objectStore('books').openCursor()
+        request.onsuccess = () => {
+          const cursor = request.result
+          if (!cursor) return
+          const book = cursor.value
+          if (book.importedAt !== undefined) {
+            delete book.importedAt
+            delete book.rootId
+            delete book.relativePath
+            cursor.update(book)
+          }
+          cursor.continue()
+        }
+      })
+    } finally {
+      db.close()
+    }
+  }
+  return navigator.locks ? navigator.locks.request('panel-verse:books', clear) : clear()
+}
+
 export async function importedBooks() {
   const db = await openDb()
   try {

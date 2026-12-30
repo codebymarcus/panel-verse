@@ -2,7 +2,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { resolveBook } from '@/lib/storage/db'
 import { savePosition, loadPosition } from '@/lib/storage/progress'
-import { importFiles, importedBooks, selectImports } from './import'
+import { clearImports, importFiles, importedBooks, selectImports } from './import'
 
 beforeEach(() => vi.stubGlobal('indexedDB', new IDBFactory()))
 afterEach(() => {
@@ -25,6 +25,18 @@ test('deduplicates within and across imports while keeping same-named files sepa
   expect(await importedBooks()).toHaveLength(2)
   expect(await importFiles([comic('A')])).toMatchObject({ existing: 1, added: 0 })
   expect(await importedBooks()).toHaveLength(2)
+})
+
+test('clearing imports keeps progress and lets the same files count as new imports', async () => {
+  const a = comic('A')
+  await importFiles([a, comic('B')])
+  const bookId = await resolveBook(a)
+  await savePosition({ bookId, index: 6, offset: .4 })
+  await clearImports()
+  expect(await importedBooks()).toHaveLength(0)
+  expect(await importFiles([a])).toMatchObject({ added: 1, existing: 0 })
+  expect(await importedBooks()).toMatchObject([{ bookId }])
+  expect(await loadPosition(bookId)).toMatchObject({ index: 6, offset: .4 })
 })
 
 test('importing a previously read comic preserves its ID and position', async () => {
