@@ -2,10 +2,11 @@
 
 ## Unreleased
 
+## [0.9.0] - 2026-12-30
+
 ### Added
 
 - Browse imported comics in a responsive grid of locally cached first-page covers.
-
 - Import one or more CBZ files into the local library. Review import counts and reopen linked files from the list.
 - Open a CBZ from the new Library screen or drop it anywhere on the page. Back to Library closes the active comic and returns to the home screen.
 
