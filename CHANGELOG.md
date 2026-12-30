@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Enter fullscreen from the reader and press Escape to leave. Controls hide after two seconds of inactivity and return on movement or keyboard input.
+
 ## [0.6.0] - 2026-12-30
 
 ### Added

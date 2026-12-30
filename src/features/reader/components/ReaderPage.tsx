@@ -4,6 +4,7 @@ import { useReader } from '../hooks/use-reader'
 import { ContinuousPages } from './ContinuousPages'
 import { PageCanvas } from './PageCanvas'
 import { ThumbnailStrip } from './ThumbnailStrip'
+import { ReaderControls, FullscreenButton } from './ReaderControls'
 import { useZoom } from '../hooks/use-zoom'
 import { usePan } from '../hooks/use-pan'
 import type { Fit } from '../utils/fit'
@@ -65,6 +66,7 @@ export function ReaderPage() {
   }
 
   function closeBook() {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
     setThumbnails(false)
     leavePage()
     selection.current++
@@ -85,8 +87,8 @@ export function ReaderPage() {
       }}
     >
       {count ? (
-        <>
-          <header className={styles.toolbar}>
+        <ReaderControls>
+          <header data-controls className={styles.toolbar}>
             <div className={styles.book}>
               <strong title={source?.file.name}>{source?.file.name}</strong>
               {build}
@@ -99,6 +101,7 @@ export function ReaderPage() {
             <button aria-pressed={!!scroll} onClick={() => { leavePage(); toggleScroll() }}>Continuous</button>
             <button aria-pressed={rtl} onClick={() => { leavePage(); setRtl(!rtl) }}>Right to left</button>
             <button aria-pressed={thumbnails} onClick={() => setThumbnails(!thumbnails)}>Thumbnails</button>
+            <FullscreenButton />
             {openButton}
             <button onClick={closeBook}>Close comic</button>
           </header>
@@ -127,8 +130,10 @@ export function ReaderPage() {
                 disabled={last === count - 1} onClick={event => edgeClick(event, () => turn(1))} />
             </section>
           )}
-          {thumbnails && <ThumbnailStrip count={count} index={index} rtl={rtl} show={jump} thumbnail={thumbnail} />}
-          <nav className={styles.navigation} aria-label="Page navigation" dir={rtl ? 'rtl' : 'ltr'}>
+          {thumbnails && <div data-controls className={styles.previews}>
+            <ThumbnailStrip count={count} index={index} rtl={rtl} show={jump} thumbnail={thumbnail} />
+          </div>}
+          <nav data-controls className={styles.navigation} aria-label="Page navigation" dir={rtl ? 'rtl' : 'ltr'}>
             <button aria-label="Previous page" disabled={first === 0} onClick={() => turn(-1)}>
               <span aria-hidden="true">{rtl ? '→' : '←'}</span> Previous
             </button>
@@ -149,7 +154,7 @@ export function ReaderPage() {
               <button aria-label="Zoom in" disabled={sizing.zoom >= 4} onClick={() => changeZoom(1)}>+</button>
             </div>
           </nav>
-        </>
+        </ReaderControls>
       ) : (
         <section className={styles.drop}>
           <svg width="100" height="84" viewBox="0 0 100 84" aria-hidden="true">
