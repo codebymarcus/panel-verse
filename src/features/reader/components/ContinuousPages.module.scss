@@ -14,7 +14,6 @@
 
 .track {
   position: relative;
-  max-width: 60rem;
   margin: auto;
 }
 
@@ -22,6 +21,7 @@
   position: absolute;
   width: 100%;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   overflow: hidden;
   img { width: 100%; height: 100%; object-fit: contain; }

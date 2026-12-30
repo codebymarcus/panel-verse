@@ -1,4 +1,5 @@
 import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { scaleFor, zoomOffset, type Sizing } from '../utils/fit'
 
 type Frame = { offsets: number[]; first: number; last: number; center: number }
 type Target = { index: number }
@@ -14,7 +15,9 @@ function pageAt(offsets: number[], y: number) {
   return low
 }
 
-export function useScroll(count: number, target: Target, onIndex: (index: number) => void) {
+const initialSize: Sizing = { fit: 'width', zoom: 1 }
+
+export function useScroll(count: number, target: Target, onIndex: (index: number) => void, sizing = initialSize) {
   const root = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const observer = useRef<IntersectionObserver | null>(null)
@@ -28,6 +31,7 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
   const notify = useEffectEvent(onIndex)
   const controls = useRef<{
     jump(index: number): void
+    resize(size: Sizing): void
     measure(index: number, ratio: number): void
   } | null>(null)
 
@@ -38,6 +42,8 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
     let offsets: number[] = []
     let height = 0
     let width = 0
+    let trackWidth = 0
+    let sizeMode = initialSize
     let current: Frame | undefined
 
     function update() {
@@ -53,26 +59,42 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
       setFrame(current)
     }
 
-    function layout(jump?: number) {
-      const y = viewport.scrollTop + height / 2
+    function layout(jump?: number, point?: Sizing['point']) {
+      const y = viewport.scrollTop + (point?.y ?? height / 2)
       const anchor = jump ?? pageAt(offsets, y)
       const fraction = height ? (y - offsets[anchor]) / (offsets[anchor + 1] - offsets[anchor]) : 0
+      const oldLeft = viewport.scrollLeft
+      const oldWidth = trackWidth
       height = viewport.clientHeight
-      width = strip.clientWidth || viewport.clientWidth
+      width = viewport.clientWidth
       if (!height || !width) return
       // Estimate unmeasured pages at 2:3. Only the offsets, not image data, scale with book length.
-      const size = (i: number) => Math.max(32, Math.round(width * (ratios.get(i) ?? 1.5)))
+      const pageWidth = (ratio: number) => scaleFor(sizeMode.fit, 1, ratio, width, height) * sizeMode.zoom
+      trackWidth = pageWidth(1.5)
+      for (const ratio of ratios.values()) trackWidth = Math.max(trackWidth, pageWidth(ratio))
+      strip.style.width = trackWidth + 'px'
+      const size = (i: number) => {
+        const ratio = ratios.get(i) ?? 1.5
+        return Math.max(32, Math.round(pageWidth(ratio) * ratio))
+      }
       offsets = [Math.max(0, (height - size(0)) / 2)]
       for (let i = 0; i < count; i++) offsets.push(offsets[i] + size(i))
       const tail = Math.max(0, (height - size(count - 1)) / 2)
       strip.style.height = offsets[count] + tail + 'px'
       const within = jump === undefined ? fraction * size(anchor) : Math.min(height, size(anchor)) / 2
-      viewport.scrollTop = Math.max(0, offsets[anchor] + within - height / 2)
+      viewport.scrollTop = Math.max(0, offsets[anchor] + within - (point?.y ?? height / 2))
+      if (oldWidth && oldWidth !== trackWidth) {
+        viewport.scrollLeft = zoomOffset(oldLeft, point?.x ?? width / 2, width, oldWidth, trackWidth)
+      }
       update()
     }
 
     controls.current = {
       jump: layout,
+      resize(next) {
+        sizeMode = next
+        if (height) layout(undefined, next.point)
+      },
       measure(index, ratio) {
         if (ratios.get(index) === ratio) return
         ratios.set(index, ratio)
@@ -80,7 +102,7 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
       },
     }
     const resize = new ResizeObserver(() => {
-      if (height !== viewport.clientHeight || width !== strip.clientWidth) layout()
+      if (height !== viewport.clientHeight || width !== viewport.clientWidth) layout()
     })
     resize.observe(viewport)
     viewport.addEventListener('scroll', update, { passive: true })
@@ -93,6 +115,7 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
     }
   }, [count])
 
+  useLayoutEffect(() => { controls.current?.resize(sizing) }, [sizing, count])
   useLayoutEffect(() => { controls.current?.jump(target.index) }, [target, count])
 
   function measure(index: number, image: HTMLImageElement) {

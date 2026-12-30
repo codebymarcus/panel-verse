@@ -2,9 +2,13 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { fromDrop, pick } from '@/lib/files/source'
 import { useReader } from '../hooks/use-reader'
 import { ContinuousPages } from './ContinuousPages'
+import { PageCanvas } from './PageCanvas'
+import { useZoom } from '../hooks/use-zoom'
+import type { Fit } from '../utils/fit'
 import styles from './ReaderPage.module.scss'
 
 export function ReaderPage() {
+  const { sizing, changeZoom, fitTo } = useZoom()
   const { source, count, index, pages, error, open, close, show, turn, decodeFailed,
     paired, togglePair, scroll, toggleScroll, onScrollIndex, rtl, setRtl, imageLoaded } = useReader()
   const first = Math.min(index, ...pages.map(page => page.index))
@@ -80,24 +84,26 @@ export function ReaderPage() {
           </header>
           {selectionError && <p role="alert">{selectionError}</p>}
           {scroll ? (
-            <ContinuousPages {...scroll} count={count} onIndex={onScrollIndex} />
+            <ContinuousPages {...scroll} count={count} onIndex={onScrollIndex} sizing={sizing} />
           ) : (
             <section className={styles.viewport} aria-label="Comic page" data-pair={pages.length === 2}
               aria-busy={loading}>
-              {pages.map(({ index: pageIndex, url, error }) => url ? (
-                <img key={url} src={url} alt={`Page ${pageIndex + 1} of ${count}`}
-                  onLoad={event => imageLoaded(pageIndex, url, event.currentTarget)}
-                  onError={() => decodeFailed(url)} />
-              ) : error ? (
-                <div key={pageIndex} className={styles.failure}>
-                  <p role="alert">{error}</p>
-                  {last < count - 1 && <button onClick={() => turn(1)}>Skip {pages.length === 2 ? 'spread' : 'page'}</button>}
-                </div>
-              ) : <span key={pageIndex} aria-hidden="true" />)}
+              <PageCanvas sizing={sizing} loading={loading}>
+                {pages.map(({ index: pageIndex, url, error }) => url ? (
+                  <img key={url} src={url} alt={`Page ${pageIndex + 1} of ${count}`}
+                    onLoad={event => imageLoaded(pageIndex, url, event.currentTarget)}
+                    onError={() => decodeFailed(url)} />
+                ) : error ? (
+                  <div key={pageIndex} className={styles.failure}>
+                    <p role="alert">{error}</p>
+                    {last < count - 1 && <button onClick={() => turn(1)}>Skip {pages.length === 2 ? 'spread' : 'page'}</button>}
+                  </div>
+                ) : <span key={pageIndex} aria-hidden="true" />)}
+              </PageCanvas>
               {loading && <span className={styles.spinner} role="status" aria-label="Loading page" />}
-              <button className={rtl ? styles.forward : styles.back} aria-label="Turn back" tabIndex={-1}
+              <button data-page-edge className={rtl ? styles.forward : styles.back} aria-label="Turn back" tabIndex={-1}
                 disabled={first === 0} onClick={event => { event.currentTarget.blur(); turn(-1) }} />
-              <button className={rtl ? styles.back : styles.forward} aria-label="Turn forward" tabIndex={-1}
+              <button data-page-edge className={rtl ? styles.back : styles.forward} aria-label="Turn forward" tabIndex={-1}
                 disabled={last === count - 1} onClick={event => { event.currentTarget.blur(); turn(1) }} />
             </section>
           )}
@@ -111,6 +117,16 @@ export function ReaderPage() {
             <button aria-label="Next page" disabled={last === count - 1} onClick={() => turn(1)}>
               Next <span aria-hidden="true">{rtl ? '←' : '→'}</span>
             </button>
+            <div className={styles.zoom} dir="ltr" role="group" aria-label="Page size" title="Ctrl + mouse wheel to zoom at the pointer">
+              <select aria-label="Fit" value={sizing.fit} onChange={e => fitTo(e.target.value as Fit)}>
+                <option value="screen">Fit screen</option>
+                <option value="width">Fit width</option>
+                <option value="height">Fit height</option>
+              </select>
+              <button aria-label="Zoom out" disabled={sizing.zoom <= .25} onClick={() => changeZoom(-1)}>−</button>
+              <button aria-label="Reset zoom" title="Reset zoom" onClick={() => fitTo(sizing.fit)}>{sizing.zoom * 100}%</button>
+              <button aria-label="Zoom in" disabled={sizing.zoom >= 4} onClick={() => changeZoom(1)}>+</button>
+            </div>
           </nav>
         </>
       ) : (

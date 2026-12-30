@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useScroll } from '../hooks/use-scroll'
 import type { createPageCache } from '../utils/cache'
+import type { Sizing } from '../utils/fit'
 import styles from './ContinuousPages.module.scss'
 import readerStyles from './ReaderPage.module.scss'
 
@@ -8,13 +9,14 @@ type Props = {
   cache: ReturnType<typeof createPageCache>
   count: number
   target: { index: number }
+  sizing?: Sizing
   onIndex(index: number): void
 }
 
 type ImageState = { url?: string; error?: string; ready?: boolean }
 
-export function ContinuousPages({ cache, count, target, onIndex }: Props) {
-  const { root, track, frame, measure, observe } = useScroll(count, target, onIndex)
+export function ContinuousPages({ cache, count, target, onIndex, sizing }: Props) {
+  const { root, track, frame, measure, observe } = useScroll(count, target, onIndex, sizing)
   const first = frame?.first ?? 0
   const last = frame?.last ?? -1
   const live = useRef(new Map<number, string>())
@@ -80,7 +82,7 @@ export function ContinuousPages({ cache, count, target, onIndex }: Props) {
   const loading = !center?.ready && !center?.error
   return (
     <div className={styles.container}>
-      <div ref={root} className={styles.scroll} role="region" aria-label="Continuous pages" tabIndex={0}>
+      <div ref={root} data-zoom className={styles.scroll} role="region" aria-label="Continuous pages" tabIndex={0}>
         <div ref={track} className={styles.track}>{rows}</div>
       </div>
       {loading && <span className={readerStyles.spinner} role="status" aria-label="Loading page" />}

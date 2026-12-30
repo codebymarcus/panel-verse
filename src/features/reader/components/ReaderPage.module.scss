@@ -59,30 +59,19 @@
   position: relative;
   flex: 1;
   min-height: 0;
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  place-items: center;
-  padding: .75rem;
-  img { width: 100%; height: 100%; object-fit: contain; }
-  &[data-pair='true'] {
-    &[aria-busy='true'] img { opacity: 0; }
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 2px;
-    img:first-child { object-position: right center; }
-    img:nth-child(2) { object-position: left center; }
-  }
+  &[aria-busy='true'] img { opacity: 0; }
   .failure { z-index: 1; }
   button.back, button.forward {
     position: absolute;
-    inset-block: 0;
-    width: 25%;
+    inset-block: 1.5rem;
+    width: 22%;
     background: transparent;
     border: none;
     padding: 0;
     &:disabled { cursor: default; }
   }
-  .back { left: 0; &:enabled { cursor: w-resize; } }
-  .forward { right: 0; &:enabled { cursor: e-resize; } }
+  .back { left: 1.5rem; &:enabled { cursor: w-resize; } }
+  .forward { right: 1.5rem; &:enabled { cursor: e-resize; } }
 }
 
 .spinner {
@@ -104,7 +93,7 @@
 
 .navigation {
   display: grid;
-  grid-template-columns: 8rem minmax(0, 1fr) 8rem;
+  grid-template-columns: 8rem minmax(0, 1fr) 8rem auto;
   gap: 1rem;
   align-items: center;
   padding: .7rem 1rem;
@@ -119,13 +108,31 @@
     cursor: pointer;
   }
   button:disabled { opacity: .5; cursor: default; }
-  @media (max-width: 40rem) {
+  @media (max-width: 48rem) {
     grid-template-columns: auto minmax(0, 1fr) auto;
     font-size: .875rem;
     gap: .6rem;
     padding: .6rem;
     button { padding-inline: .5rem; }
+    .zoom { grid-column: 1 / -1; justify-content: center; }
   }
+}
+
+.zoom {
+  display: flex;
+  align-items: stretch;
+  gap: .3rem;
+  select {
+    background: #272330;
+    color: #f6f2ff;
+    border: 1px solid #51485f;
+    border-radius: .6rem;
+    padding-inline: .5rem;
+    font: inherit;
+    cursor: pointer;
+  }
+  button { min-width: 2.25rem; padding-inline: .5rem; }
+  button:nth-child(3) { width: 4rem; font-variant-numeric: tabular-nums; }
 }
 
 .reader {

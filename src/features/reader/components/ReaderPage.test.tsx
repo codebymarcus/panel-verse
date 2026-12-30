@@ -156,6 +156,27 @@ test('a landscape in the second slot leaves the preceding portrait reachable', a
   expect(screen.getByRole('img')).toHaveAttribute('alt', 'Page 2 of 10')
 })
 
+test('fit selection and zoom controls reset to the selected preset', async () => {
+  render(<ReaderPage />)
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Book.cbz')] } })
+  await screen.findByRole('img')
+  const fit = screen.getByRole('combobox', { name: 'Fit' })
+  const reset = screen.getByRole('button', { name: 'Reset zoom' })
+  expect(fit).toHaveValue('screen')
+  await userEvent.selectOptions(fit, 'width')
+  await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }))
+  expect(reset).toHaveTextContent('125%')
+  await userEvent.click(reset)
+  expect(reset).toHaveTextContent('100%')
+  expect(fit).toHaveValue('width')
+  await userEvent.click(screen.getByRole('button', { name: 'Zoom out' }))
+  expect(reset).toHaveTextContent('75%')
+  await userEvent.selectOptions(fit, 'height')
+  expect(reset).toHaveTextContent('100%')
+  fireEvent.wheel(screen.getByRole('button', { name: 'Turn forward' }), { ctrlKey: true, deltaY: -120 })
+  expect(reset).toHaveTextContent('125%')
+})
+
 test('keeps the opening action inside the main reading area', () => {
   render(<ReaderPage />)
   expect(screen.getByRole('main')).toContainElement(screen.getByRole('button', { name: 'Open CBZ' }))
