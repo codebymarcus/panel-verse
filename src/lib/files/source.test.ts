@@ -1,5 +1,18 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { fromDrop, pick } from './source'
+import { fromDrop, pick, reopen } from './source'
+
+test('Read requests read-only access again when Chrome resets permissions', async () => {
+  const requestPermission = vi.fn().mockResolvedValue('granted')
+  const handle = { queryPermission: async () => 'prompt', requestPermission, getFile: async () => comic }
+  expect((await reopen(handle as unknown as FileSystemFileHandle)).file).toBe(comic)
+  expect(requestPermission).toHaveBeenCalledWith({ mode: 'read' })
+})
+
+test('denied access offers to locate the original without reading it', async () => {
+  const handle = { queryPermission: async () => 'denied', getFile: vi.fn() }
+  await expect(reopen(handle as unknown as FileSystemFileHandle)).rejects.toThrow(/locate/i)
+  expect(handle.getFile).not.toHaveBeenCalled()
+})
 
 afterEach(() => {
   vi.unstubAllGlobals()

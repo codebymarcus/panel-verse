@@ -1,6 +1,28 @@
 export type Source = {
   file: File
   handle?: FileSystemFileHandle
+  linkedBookId?: string
+}
+
+type ReadHandle = FileSystemFileHandle & {
+  queryPermission?(options: { mode: 'read' }): Promise<PermissionState>
+  requestPermission?(options: { mode: 'read' }): Promise<PermissionState>
+}
+
+export async function canRead(handle: ReadHandle) {
+  return !handle.queryPermission || await handle.queryPermission({ mode: 'read' }) === 'granted'
+}
+
+// Only call from a user action. Background previews must never request access.
+export async function reopen(handle: ReadHandle): Promise<Source> {
+  try {
+    let permission = await handle.queryPermission?.({ mode: 'read' })
+    if (permission === 'prompt') permission = await handle.requestPermission?.({ mode: 'read' })
+    if (permission === 'denied' || permission === 'prompt') throw new Error('Access denied')
+    return await selectedSource(handle)
+  } catch (cause) {
+    throw new Error('Access is unavailable. Choose Locate to select the original CBZ again.', { cause })
+  }
 }
 
 export function fileMetadata({ name, size, lastModified }: File) {

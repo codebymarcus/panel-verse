@@ -2,6 +2,7 @@ import { pickFiles, selectedSource, type Source } from '@/lib/files/source'
 import { openDb, resolveBookRecord } from '@/lib/storage/db'
 import { readBooks } from '@/lib/storage/catalog'
 import type { ImportSummary } from '../types'
+import { getCover } from './covers'
 
 export async function importedBooks() {
   const db = await openDb()
@@ -27,8 +28,12 @@ async function runImport(items: (Source | File | FileSystemFileHandle)[]): Promi
         result.existing++
         continue
       }
-      const { added } = await resolveBookRecord(source, { importing: true })
-      if (!source.handle) seen.add(source.file)
+      const { added, book } = await resolveBookRecord(source, { importing: true })
+      if (!source.handle) {
+        seen.add(source.file)
+        // The input fallback cannot supply this file again after a reload.
+        await getCover(book, new AbortController().signal, source.file)
+      }
       if (added) result.added++
       else result.existing++
     } catch (error) {

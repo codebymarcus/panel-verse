@@ -1,5 +1,5 @@
 import type { Archive } from '@/lib/archive/archive'
-import { reduceThumbnail } from './thumbnail'
+import { reduceThumbnail } from '@/lib/images/thumbnail'
 
 type Waiting = {
   resolve: (blob: Blob | null) => void

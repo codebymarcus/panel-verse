@@ -1,8 +1,8 @@
-export async function reduceThumbnail(blob: Blob, signal: AbortSignal) {
+export async function reduceThumbnail(blob: Blob, signal: AbortSignal, width = 144, height = 192) {
   const image = await createImageBitmap(blob)
   try {
     if (signal.aborted) return null
-    const scale = Math.min(1, 144 / image.width, 192 / image.height)
+    const scale = Math.min(1, width / image.width, height / image.height)
     const canvas = new OffscreenCanvas(
       Math.max(1, Math.round(image.width * scale)),
       Math.max(1, Math.round(image.height * scale)),

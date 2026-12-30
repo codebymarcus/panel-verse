@@ -13,7 +13,9 @@ New tabs start in **Two pages** mode until you choose another layout. Chrome rem
 
 Choose **Import Files** in Library and select one or more CBZ files. The library stores local references and metadata. Import checks the file extension and access. The reader checks the archive contents when you open it. Selecting the same linked file again counts it as existing. Two files with the same name in different folders can have separate entries.
 
-Choose **Read** beside a linked file to open it. If Chrome supplied only a file without a reusable handle, use **Open CBZ** to select it again. For direct reading without adding a library entry, use **Open CBZ** or drop one file onto the page.
+Click a comic cover or **Read** to open it. Chrome may ask you to allow read access again after a restart or extension reload. If the file moved or access is unavailable, choose **Locate** on its card and select the original CBZ. Confirm the link only if it is the same comic. Its saved position stays with the library entry.
+
+The library caches reduced first-page images locally. A cover may be unavailable until you grant access or locate the file. For direct reading without adding a library entry, use **Open CBZ** or drop one file onto the page.
 
 ## Resuming a comic
 

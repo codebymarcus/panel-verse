@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { fromDrop, pick, selectedSource } from '@/lib/files/source'
+import { fromDrop, pick } from '@/lib/files/source'
+import { BookCard } from './BookCard'
 import { importedBooks } from '../api/import'
 import type { ImportSummary, LibraryPageProps } from '../types'
 import styles from './LibraryPage.module.scss'
@@ -39,12 +40,12 @@ export function LibraryPage({ onOpen, onImport }: LibraryPageProps) {
     }
   }
 
-  async function select(files?: FileList, handle?: FileSystemFileHandle) {
+  async function select(files?: FileList) {
     if (busy) return
     const id = ++selection.current
     setError('')
     try {
-      const source = handle ? await selectedSource(handle) : files ? fromDrop(files) : await pick()
+      const source = files ? fromDrop(files) : await pick()
       if (source && id === selection.current) onOpen(source)
     } catch (reason) {
       if (id === selection.current) {
@@ -90,12 +91,7 @@ export function LibraryPage({ onOpen, onImport }: LibraryPageProps) {
         </p>}
         {error && <p role="alert">{error}</p>}
         {books.length ? <ul className={styles.books} aria-label="Imported comics">
-          {books.map(book => <li key={book.bookId}>
-            <div><strong>{book.title}</strong><small>{book.name} · {book.size.toLocaleString()} bytes</small></div>
-            {book.handle ? <button disabled={busy} className={styles.secondary}
-              aria-label={`Read ${book.title}`} onClick={() => void select(undefined, book.handle)}>Read</button>
-              : <small>Reselect via Open CBZ</small>}
-          </li>)}
+          {books.map(book => <BookCard key={book.bookId} book={book} disabled={busy} onOpen={onOpen} />)}
         </ul> : <section className={styles.empty} aria-labelledby="open-title">
           <svg width="230" viewBox="0 0 240 142" aria-hidden="true">
             <defs>

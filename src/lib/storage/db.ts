@@ -37,6 +37,11 @@ export function openDb(): Promise<IDBDatabase> {
 
 async function matchBook(books: Book[], source: Source, signal?: AbortSignal) {
   const { handle, file } = source
+  if (source.linkedBookId) {
+    const linked = books.find(book => book.bookId === source.linkedBookId)
+    if (!linked) throw new Error('The library entry no longer exists.')
+    return linked
+  }
   const candidates: Book[] = []
   let failure: unknown
   for (const book of books) {
@@ -87,7 +92,7 @@ export async function resolveBookRecord(source: Source, { signal, importing = fa
         handle: source.handle ?? previous?.handle,
       }
       await writeBook(db, book)
-      return { bookId: book.bookId, added: previous?.importedAt === undefined }
+      return { bookId: book.bookId, book, added: previous?.importedAt === undefined }
     } finally {
       db.close()
     }
