@@ -54,6 +54,7 @@
   padding: .75rem;
   img { width: 100%; height: 100%; object-fit: contain; }
   &[data-pair='true'] {
+    &[aria-busy='true'] img { opacity: 0; }
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 2px;
     img:first-child { object-position: right center; }

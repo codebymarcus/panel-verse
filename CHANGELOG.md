@@ -6,6 +6,7 @@
 
 - Choose **Two pages** to read facing pages together. The cover and any unpaired final page appear alone. Switching layouts keeps your selected page in view.
 - Enable **Right to left** for manga. This reverses page placement, arrow keys, edge clicks and the navigation bar in either layout.
+- In **Two pages** mode, landscape images use the full reading area on their own. Portrait pairing resumes after each wide page.
 
 ## [0.2.0] - 2026-12-30
 

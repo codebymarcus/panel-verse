@@ -17,8 +17,8 @@ function chunk(type: string, data: Buffer) {
   return result
 }
 
-function numberedPng(page: number) {
-  const width = 480
+function numberedPng(page: number, landscape: boolean) {
+  const width = landscape ? 960 : 480
   const height = 720
   const header = Buffer.alloc(13)
   header.writeUInt32BE(width)
@@ -50,11 +50,11 @@ function numberedPng(page: number) {
   ])
 }
 
-export async function numberedCbz(count: number) {
+export async function numberedCbz(count: number, landscapePages: number[] = []) {
   const zip = new ZipWriter(new Uint8ArrayWriter(), { useWebWorkers: false })
   // Store in reverse order to reveal readers relying on ZIP insertion order.
   for (let page = count; page > 0; page--) {
-    await zip.add(`${page}.png`, new Uint8ArrayReader(numberedPng(page)))
+    await zip.add(`${page}.png`, new Uint8ArrayReader(numberedPng(page, landscapePages.includes(page))))
   }
   return zip.close()
 }

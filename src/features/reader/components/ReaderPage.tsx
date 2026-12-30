@@ -5,7 +5,7 @@ import styles from './ReaderPage.module.scss'
 
 export function ReaderPage() {
   const { source, count, index, pages, error, open, close, show, turn, decodeFailed,
-    paired, togglePair, rtl, setRtl } = useReader()
+    paired, togglePair, rtl, setRtl, imageLoaded } = useReader()
   const first = Math.min(...pages.map(page => page.index))
   const last = Math.max(...pages.map(page => page.index))
   const [selectionError, setSelectionError] = useState('')
@@ -72,9 +72,12 @@ export function ReaderPage() {
             <button onClick={closeBook}>Close comic</button>
           </header>
           {selectionError && <p role="alert">{selectionError}</p>}
-          <section className={styles.viewport} aria-label="Comic page" data-pair={pages.length === 2}>
+          <section className={styles.viewport} aria-label="Comic page" data-pair={pages.length === 2}
+            aria-busy={pages.some(page => !page.ready && !page.error)}>
             {pages.map(({ index: pageIndex, url, error }) => url ? (
-              <img key={url} src={url} alt={`Page ${pageIndex + 1} of ${count}`} onError={() => decodeFailed(url)} />
+              <img key={url} src={url} alt={`Page ${pageIndex + 1} of ${count}`}
+                onLoad={event => imageLoaded(pageIndex, url, event.currentTarget)}
+                onError={() => decodeFailed(url)} />
             ) : error ? (
               <div key={pageIndex} className={styles.failure}>
                 <p role="alert">{error}</p>

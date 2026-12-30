@@ -12,9 +12,11 @@ type Session = {
   request: number
   paired?: boolean
   urls: Set<string>
+  wide: Set<number>
+  anchor?: number
 }
 
-type Page = { index: number; url?: string; error?: string }
+type Page = { index: number; url?: string; error?: string; ready?: boolean }
 
 type View = {
   source: Source | null
@@ -56,15 +58,17 @@ export function useReader() {
     setView(empty)
   }
 
-  async function show(target: number, twoPages = paired) {
+  async function show(target: number, { twoPages = paired, backwards = false, reflow = false } = {}) {
     const session = active.current
     if (!session?.archive || !session.cache || !Number.isFinite(target)) return
     const { archive } = session
     const index = Math.max(0, Math.min(archive.count - 1, Math.trunc(target)))
-    if (index === session.index && session.paired === twoPages) return
+    if (!reflow && index === session.index && session.paired === twoPages) return
     session.index = index
     session.paired = twoPages
-    const indices = twoPages ? spread(index, archive.count, false) : [index]
+    const indices = twoPages ? spread(index, archive.count, false, session.wide) : [index]
+    // On a backward turn keep the nearest page if a newly detected landscape splits the pair.
+    session.anchor = backwards ? indices[indices.length - 1] : index
     const request = ++session.request
     const isCurrent = () => active.current === session && session.request === request
     release(session)
@@ -93,7 +97,7 @@ export function useReader() {
 
   async function open(source: Source) {
     dispose(active.current)
-    const session: Session = { controller: new AbortController(), request: 0, urls: new Set() }
+    const session: Session = { controller: new AbortController(), request: 0, urls: new Set(), wide: new Set() }
     active.current = session
     setView({ ...empty, source })
     try {
@@ -107,6 +111,22 @@ export function useReader() {
       const message = error instanceof Error ? error.message : 'Cannot open this CBZ. Try another file.'
       setView({ ...empty, source, error: message })
     }
+  }
+
+  function imageLoaded(index: number, url: string, image: HTMLImageElement) {
+    const session = active.current
+    if (!session?.urls.has(url)) return
+    if (image.naturalWidth > image.naturalHeight) {
+      session.wide.add(index)
+      if (view.pages.length === 2) {
+        void show(session.anchor ?? index, { reflow: true })
+        return
+      }
+    }
+    setView(previous => ({
+      ...previous,
+      pages: previous.pages.map(page => page.url === url ? { ...page, ready: true } : page),
+    }))
   }
 
   function decodeFailed(url: string) {
@@ -124,14 +144,15 @@ export function useReader() {
   function turn(delta: number) {
     const session = active.current
     if (session?.index === undefined || !session.archive) return
-    void show(turnTarget(session.index, session.archive.count, paired, delta))
+    const target = turnTarget(session.index, session.archive.count, paired, delta, session.wide)
+    void show(target, { backwards: delta < 0 })
   }
 
   function togglePair() {
     setPaired(!paired)
-    void show(view.index, !paired)
+    void show(view.index, { twoPages: !paired })
   }
 
   const pages = rtl ? [...view.pages].reverse() : view.pages
-  return { ...view, pages, paired, togglePair, rtl, setRtl, open, show, turn, close, decodeFailed }
+  return { ...view, pages, paired, togglePair, rtl, setRtl, open, show, turn, close, imageLoaded, decodeFailed }
 }
