@@ -54,7 +54,6 @@
     padding: .6rem;
     gap: .5rem;
     [role='status'] { text-align: right; }
-    button:nth-child(5) { grid-column: 1 / -1; grid-row: 3; }
   }
 }
 

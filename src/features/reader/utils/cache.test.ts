@@ -75,6 +75,26 @@ test('loads both visible pages before the two outer neighbors', async () => {
   cache.close()
 })
 
+test('a visible jump bypasses pending thumbnails and close cancels the queue', async () => {
+  const { cache, finish, pending } = setup()
+  const abort = new AbortController()
+  const first = cache.thumbnail(4, abort.signal)
+  const queued = cache.thumbnail(5, abort.signal)
+  const cancelled = new AbortController()
+  const stale = cache.thumbnail(6, cancelled.signal)
+  cancelled.abort()
+  expect(await stale).toBeNull()
+  const jump = cache.show(40)
+  expect([...pending.keys()]).toEqual([4, 40])
+  await finish(40)
+  expect(await (await jump)?.text()).toBe('40')
+  cache.close()
+  expect(await queued).toBeNull()
+  await finish(4)
+  expect(await first).toBeNull()
+  expect(pending.size).toBe(0)
+})
+
 test('a failed preload does not block a later explicit read', async () => {
   const page = vi.fn()
     .mockResolvedValueOnce(new Blob(['first']))

@@ -3,6 +3,7 @@ import { fromDrop, pick } from '@/lib/files/source'
 import { useReader } from '../hooks/use-reader'
 import { ContinuousPages } from './ContinuousPages'
 import { PageCanvas } from './PageCanvas'
+import { ThumbnailStrip } from './ThumbnailStrip'
 import { useZoom } from '../hooks/use-zoom'
 import { usePan } from '../hooks/use-pan'
 import type { Fit } from '../utils/fit'
@@ -12,7 +13,8 @@ export function ReaderPage() {
   const pan = usePan()
   const { sizing, changeZoom, fitTo, leavePage, edgeClick, doubleClick } = useZoom()
   const { source, count, index, pages, error, open, close, show, turn: turnPage, decodeFailed,
-    paired, togglePair, scroll, toggleScroll, onScrollIndex, rtl, setRtl, imageLoaded } = useReader()
+    paired, togglePair, scroll, toggleScroll, onScrollIndex, rtl, setRtl, imageLoaded, thumbnail } = useReader()
+  const [thumbnails, setThumbnails] = useState(false)
   const first = Math.min(index, ...pages.map(page => page.index))
   const last = Math.max(index, ...pages.map(page => page.index))
   const loading = pages.some(page => !page.ready && !page.error)
@@ -20,6 +22,11 @@ export function ReaderPage() {
   const selection = useRef(0)
 
   useEffect(() => () => { selection.current++ }, [])
+
+  function jump(target: number) {
+    leavePage()
+    void show(target)
+  }
 
   function turn(delta: number) {
     leavePage()
@@ -48,6 +55,7 @@ export function ReaderPage() {
       if (!next || id !== selection.current) return
       leavePage()
       setSelectionError('')
+      setThumbnails(false)
       void open(next)
     } catch (reason) {
       if (id === selection.current) {
@@ -57,6 +65,7 @@ export function ReaderPage() {
   }
 
   function closeBook() {
+    setThumbnails(false)
     leavePage()
     selection.current++
     setSelectionError('')
@@ -89,6 +98,7 @@ export function ReaderPage() {
             <button aria-pressed={paired && !scroll} onClick={() => { leavePage(); togglePair() }}>Two pages</button>
             <button aria-pressed={!!scroll} onClick={() => { leavePage(); toggleScroll() }}>Continuous</button>
             <button aria-pressed={rtl} onClick={() => { leavePage(); setRtl(!rtl) }}>Right to left</button>
+            <button aria-pressed={thumbnails} onClick={() => setThumbnails(!thumbnails)}>Thumbnails</button>
             {openButton}
             <button onClick={closeBook}>Close comic</button>
           </header>
@@ -117,13 +127,14 @@ export function ReaderPage() {
                 disabled={last === count - 1} onClick={event => edgeClick(event, () => turn(1))} />
             </section>
           )}
+          {thumbnails && <ThumbnailStrip count={count} index={index} rtl={rtl} show={jump} thumbnail={thumbnail} />}
           <nav className={styles.navigation} aria-label="Page navigation" dir={rtl ? 'rtl' : 'ltr'}>
             <button aria-label="Previous page" disabled={first === 0} onClick={() => turn(-1)}>
               <span aria-hidden="true">{rtl ? '→' : '←'}</span> Previous
             </button>
             <input type="range" aria-label="Page" min={1} max={count} value={index + 1}
               aria-valuetext={`Page ${index + 1} of ${count}`} disabled={count === 1}
-              onChange={event => { leavePage(); void show(event.currentTarget.valueAsNumber - 1) }} />
+              onChange={event => jump(event.currentTarget.valueAsNumber - 1)} />
             <button aria-label="Next page" disabled={last === count - 1} onClick={() => turn(1)}>
               Next <span aria-hidden="true">{rtl ? '←' : '→'}</span>
             </button>

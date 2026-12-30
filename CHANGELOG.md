@@ -4,6 +4,8 @@
 
 ### Added
 
+- Open Thumbnails to jump to a page in any reading mode. Only visible previews load, with page turns taking priority.
+
 - Drag an enlarged comic to pan, including in continuous mode. Moving more than five pixels cancels an edge click so releasing the drag keeps the current page.
 - Double-click a detail to center it and double the current zoom, up to 400%. Double-click the image again to return to the previous zoom and reading position, even after panning.
 

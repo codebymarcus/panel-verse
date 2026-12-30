@@ -1,10 +1,16 @@
 import type { Archive } from '@/lib/archive/archive'
+import { reduceThumbnail } from './thumbnail'
 
 type Waiting = {
   resolve: (blob: Blob | null) => void
   reject: (error: unknown) => void
 }
 type NeighborReady = (index: number, blob: Blob) => void
+type Preview = {
+  index: number
+  signal: AbortSignal
+  finish(result: Blob | null): void
+}
 
 export function createPageCache(archive: Pick<Archive, 'count' | 'page'>, budget = 32 * 1024 * 1024) {
   const pages = new Map<number, Blob>()
@@ -15,6 +21,8 @@ export function createPageCache(archive: Pick<Archive, 'count' | 'page'>, budget
   let preload: number[] = []
   let neighborReady: NeighborReady | undefined
   let closed = false
+  const previews = new Set<Preview>()
+  let activePreview: Preview | undefined
 
   function bytes() {
     let total = 0
@@ -32,14 +40,53 @@ export function createPageCache(archive: Pick<Archive, 'count' | 'page'>, budget
       return
     }
     // Reserve a slot for an unexpected jump. Never queue background work behind a slow read.
-    if (running.size || !visible.every(index => pages.has(index)) || bytes() >= budget) return
-    while (preload.length) {
+    if (running.size) return
+    while (preload.length && bytes() < budget && visible.every(index => pages.has(index))) {
       const index = preload.shift()!
       if (index >= 0 && index < archive.count && !pages.has(index)) {
         void extract(index)
         return
       }
     }
+    const next = previews.values().next().value
+    if (next && !activePreview) void renderPreview(next)
+  }
+
+  // One preview at a time, leaving the second extraction slot free for a jump.
+  async function renderPreview(job: Preview) {
+    previews.delete(job)
+    activePreview = job
+    try {
+      const blob = pages.get(job.index) ?? await extract(job.index)
+      if (!closed && !job.signal.aborted && blob) {
+        const result = await reduceThumbnail(blob, job.signal)
+        job.finish(closed || job.signal.aborted ? null : result)
+      } else job.finish(null)
+    } catch {
+      // Leave the numbered jump button usable even when a preview cannot decode.
+      job.finish(null)
+    } finally {
+      activePreview = undefined
+      schedule()
+    }
+  }
+
+  function thumbnail(index: number, signal: AbortSignal): Promise<Blob | null> {
+    if (closed || signal.aborted) return Promise.resolve(null)
+    return new Promise(resolve => {
+      const cancel = () => job.finish(null)
+      const job: Preview = {
+        index, signal,
+        finish(result) {
+          signal.removeEventListener('abort', cancel)
+          previews.delete(job)
+          resolve(result)
+        },
+      }
+      signal.addEventListener('abort', cancel, { once: true })
+      previews.add(job)
+      schedule()
+    })
   }
 
   async function extract(index: number) {
@@ -54,6 +101,7 @@ export function createPageCache(archive: Pick<Archive, 'count' | 'page'>, budget
         pages.set(index, blob)
         neighborReady?.(index, blob)
       }
+      return blob
     } catch (error) {
       // Failed speculative reads are retried when explicitly requested.
       waiting.get(index)?.reject(error)
@@ -99,9 +147,11 @@ export function createPageCache(archive: Pick<Archive, 'count' | 'page'>, budget
   function close() {
     closed = true
     neighborReady = undefined
+    activePreview?.finish(null)
+    for (const job of previews) job.finish(null)
     cancelWaiting()
     pages.clear()
   }
 
-  return { show, showPages, close, get size() { return pages.size } }
+  return { show, showPages, thumbnail, close, get size() { return pages.size } }
 }

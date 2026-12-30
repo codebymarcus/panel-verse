@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { openArchive, type Archive } from '@/lib/archive/archive'
 import type { Source } from '@/lib/files/source'
 import { createPageCache } from '../utils/cache'
@@ -174,7 +174,10 @@ export function useReader() {
     setView(previous => previous.index === index ? previous : { ...previous, index })
   }
 
+  const thumbnail = useCallback((index: number, signal: AbortSignal) =>
+    active.current?.cache?.thumbnail(index, signal) ?? Promise.resolve(null), [])
+
   const pages = rtl ? [...view.pages].reverse() : view.pages
   return { ...view, pages, paired, togglePair, toggleScroll, onScrollIndex, rtl, setRtl,
-    open, show, turn, close, imageLoaded, decodeFailed }
+    open, show, turn, close, imageLoaded, decodeFailed, thumbnail }
 }
