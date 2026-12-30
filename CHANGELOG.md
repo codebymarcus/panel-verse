@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.5.0] - 2026-12-30
+
 ### Added
 
 - Fit the page, spread or continuous view to the screen, width or height. Zoom from 25% to 400% of the selected fit. Click the percentage to reset or use Ctrl + mouse wheel to zoom around the pointer.
