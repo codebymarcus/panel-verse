@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- Choose **Two pages** to read facing pages together. The cover and any unpaired final page appear alone. Switching layouts keeps your selected page in view.
+- Enable **Right to left** for manga. This reverses page placement, arrow keys, edge clicks and the navigation bar in either layout.
+
 ## [0.2.0] - 2026-12-30
 
 The first offline reader release supports reading a CBZ from cover to cover. Reload the unpacked extension after rebuilding. No data migration is required.

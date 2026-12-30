@@ -58,6 +58,23 @@ test('pauses prefetch under byte pressure and reuses an in-flight neighbor', asy
   cache.close()
 })
 
+test('loads both visible pages before the two outer neighbors', async () => {
+  const { cache, finish, pending } = setup()
+  const pair = cache.showPages([3, 4])
+  expect([...pending.keys()]).toEqual([3, 4])
+  await finish(4)
+  expect([...pending.keys()]).toEqual([3])
+  await finish(3)
+  const blobs = await Promise.all(pair)
+  expect(await Promise.all(blobs.map(blob => blob?.text()))).toEqual(['3', '4'])
+  await finish(5)
+  await finish(2)
+  expect(cache.size).toBe(4)
+  await cache.show(4)
+  expect(cache.size).toBe(3)
+  cache.close()
+})
+
 test('a failed preload does not block a later explicit read', async () => {
   const page = vi.fn()
     .mockResolvedValueOnce(new Blob(['first']))

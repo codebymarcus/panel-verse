@@ -8,9 +8,10 @@ type Waiting = {
 export function createPageCache(archive: Pick<Archive, 'count' | 'page'>, budget = 32 * 1024 * 1024) {
   const pages = new Map<number, Blob>()
   const running = new Set<number>()
-  let current = -1
-  let waiting: Waiting | undefined
+  let visible: number[] = []
+  const waiting = new Map<number, Waiting>()
   let neighbors: number[] = []
+  let preload: number[] = []
   let closed = false
 
   function bytes() {
@@ -21,14 +22,17 @@ export function createPageCache(archive: Pick<Archive, 'count' | 'page'>, budget
 
   function schedule() {
     if (closed || running.size >= 2) return
-    if (waiting) {
-      if (!running.has(current)) void extract(current)
+    if (waiting.size) {
+      for (const index of waiting.keys()) {
+        if (running.size >= 2) break
+        if (!running.has(index)) void extract(index)
+      }
       return
     }
     // Reserve a slot for an unexpected jump. Never queue background work behind a slow read.
-    if (running.size || !pages.has(current) || bytes() >= budget) return
-    while (neighbors.length) {
-      const index = neighbors.shift()!
+    if (running.size || !visible.every(index => pages.has(index)) || bytes() >= budget) return
+    while (preload.length) {
+      const index = preload.shift()!
       if (index >= 0 && index < archive.count && !pages.has(index)) {
         void extract(index)
         return
@@ -41,51 +45,54 @@ export function createPageCache(archive: Pick<Archive, 'count' | 'page'>, budget
     try {
       const blob = await archive.page(index)
       if (closed) return
-      if (index === current) {
+      if (visible.includes(index)) {
         pages.set(index, blob)
-        waiting?.resolve(blob)
-        waiting = undefined
-      } else if (Math.abs(index - current) === 1 && bytes() + blob.size <= budget) {
+        waiting.get(index)?.resolve(blob)
+      } else if (neighbors.includes(index) && bytes() + blob.size <= budget) {
         pages.set(index, blob)
       }
     } catch (error) {
       // Failed speculative reads are retried when explicitly requested.
-      if (index === current) {
-        waiting?.reject(error)
-        waiting = undefined
-      }
+      waiting.get(index)?.reject(error)
     } finally {
+      waiting.delete(index)
       running.delete(index)
       schedule()
     }
   }
 
-  function show(index: number): Promise<Blob | null> {
-    if (closed) return Promise.resolve(null)
-    waiting?.resolve(null)
-    waiting = undefined
-    current = index
+  function cancelWaiting() {
+    for (const request of waiting.values()) request.resolve(null)
+    waiting.clear()
+  }
+
+  function showPages(indices: number[]): Promise<Blob | null>[] {
+    if (closed) return indices.map(() => Promise.resolve(null))
+    cancelWaiting()
+    visible = indices
+    neighbors = [Math.max(...indices) + 1, Math.min(...indices) - 1]
+    preload = [...neighbors]
     for (const key of pages.keys()) {
-      if (Math.abs(key - index) > 1) pages.delete(key)
+      if (!visible.includes(key) && !neighbors.includes(key)) pages.delete(key)
     }
-    neighbors = [index + 1, index - 1]
-    const cached = pages.get(index)
-    if (cached) {
-      schedule()
-      return Promise.resolve(cached)
-    }
-    return new Promise((resolve, reject) => {
-      waiting = { resolve, reject }
-      schedule()
+    const requests = indices.map(index => {
+      const cached = pages.get(index)
+      if (cached) return Promise.resolve(cached)
+      return new Promise<Blob | null>((resolve, reject) => waiting.set(index, { resolve, reject }))
     })
+    schedule()
+    return requests
+  }
+
+  function show(index: number) {
+    return showPages([index])[0]
   }
 
   function close() {
     closed = true
-    waiting?.resolve(null)
-    waiting = undefined
+    cancelWaiting()
     pages.clear()
   }
 
-  return { show, close, get size() { return pages.size } }
+  return { show, showPages, close, get size() { return pages.size } }
 }

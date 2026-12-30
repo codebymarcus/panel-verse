@@ -31,7 +31,7 @@ test('a slow first page cannot replace a newer comic', async () => {
   await act(async () => { finish(new Blob()) })
   expect(old.close).toHaveBeenCalledOnce()
   expect(result.current.source?.file.name).toBe('new.cbz')
-  expect(result.current.url).toBe('blob:1')
+  expect(result.current.pages[0].url).toBe('blob:1')
   expect(create).toHaveBeenCalledOnce()
   unmount()
   expect(current.close).toHaveBeenCalledOnce()
@@ -46,12 +46,12 @@ test('clamps oversized jumps and leaves the first and last pages visible at the 
   await act(() => result.current.open(source('book.cbz')))
   await act(() => result.current.show(100))
   expect(result.current.index).toBe(4)
-  const last = result.current.url
+  const last = result.current.pages[0].url
   act(() => result.current.turn(1))
-  expect(result.current.url).toBe(last)
+  expect(result.current.pages[0].url).toBe(last)
   await act(() => result.current.show(-10))
   expect(result.current.index).toBe(0)
-  expect(result.current.url).toBeTruthy()
+  expect(result.current.pages[0].url).toBeTruthy()
 })
 
 test('releases each URL on replacement and explicit close', async () => {

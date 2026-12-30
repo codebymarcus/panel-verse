@@ -4,7 +4,10 @@ import { useReader } from '../hooks/use-reader'
 import styles from './ReaderPage.module.scss'
 
 export function ReaderPage() {
-  const { source, count, index, url, error, open, close, show, turn, decodeFailed } = useReader()
+  const { source, count, index, pages, error, open, close, show, turn, decodeFailed,
+    paired, togglePair, rtl, setRtl } = useReader()
+  const first = Math.min(...pages.map(page => page.index))
+  const last = Math.max(...pages.map(page => page.index))
   const [selectionError, setSelectionError] = useState('')
   const selection = useRef(0)
 
@@ -16,7 +19,7 @@ export function ReaderPage() {
       (event.target.isContentEditable || event.target.matches('input, textarea, select'))) return
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
-    turn(event.key === 'ArrowLeft' ? -1 : 1)
+    turn((event.key === 'ArrowLeft') === rtl ? 1 : -1)
   })
 
   useEffect(() => {
@@ -59,34 +62,39 @@ export function ReaderPage() {
         <>
           <header className={styles.toolbar}>
             <strong title={source?.file.name}>{source?.file.name}</strong>
-            <span role="status">Page {index + 1} of <span>{count} {count === 1 ? 'page' : 'pages'}</span></span>
+            <span role="status">
+              {pages.length === 2 ? `Pages ${first + 1}–${last + 1} of ${count}`
+                : <>Page {index + 1} of <span>{count} {count === 1 ? 'page' : 'pages'}</span></>}
+            </span>
+            <button aria-pressed={paired} onClick={togglePair}>Two pages</button>
+            <button aria-pressed={rtl} onClick={() => setRtl(!rtl)}>Right to left</button>
             {openButton}
             <button onClick={closeBook}>Close comic</button>
           </header>
           {selectionError && <p role="alert">{selectionError}</p>}
-          <section className={styles.viewport} aria-label="Comic page">
-            {url ? (
-              <img key={url} src={url} alt={`Page ${index + 1} of ${count}`} onError={() => decodeFailed(url)} />
+          <section className={styles.viewport} aria-label="Comic page" data-pair={pages.length === 2}>
+            {pages.map(({ index: pageIndex, url, error }) => url ? (
+              <img key={url} src={url} alt={`Page ${pageIndex + 1} of ${count}`} onError={() => decodeFailed(url)} />
             ) : error ? (
-              <div>
+              <div key={pageIndex} className={styles.failure}>
                 <p role="alert">{error}</p>
-                {index + 1 < count && <button onClick={() => void show(index + 1)}>Skip page</button>}
+                {last < count - 1 && <button onClick={() => turn(1)}>Skip {pages.length === 2 ? 'spread' : 'page'}</button>}
               </div>
-            ) : <p role="status">Loading page…</p>}
-            <button className={styles.back} aria-label="Turn back" tabIndex={-1}
-              disabled={index === 0} onClick={() => turn(-1)} />
-            <button className={styles.forward} aria-label="Turn forward" tabIndex={-1}
-              disabled={index === count - 1} onClick={() => turn(1)} />
+            ) : <p key={pageIndex} role="status">Loading page…</p>)}
+            <button className={rtl ? styles.forward : styles.back} aria-label="Turn back" tabIndex={-1}
+              disabled={first === 0} onClick={event => { event.currentTarget.blur(); turn(-1) }} />
+            <button className={rtl ? styles.back : styles.forward} aria-label="Turn forward" tabIndex={-1}
+              disabled={last === count - 1} onClick={event => { event.currentTarget.blur(); turn(1) }} />
           </section>
-          <nav className={styles.navigation} aria-label="Page navigation">
-            <button aria-label="Previous page" disabled={index === 0} onClick={() => turn(-1)}>
-              <span aria-hidden="true">←</span> Previous
+          <nav className={styles.navigation} aria-label="Page navigation" dir={rtl ? 'rtl' : 'ltr'}>
+            <button aria-label="Previous page" disabled={first === 0} onClick={() => turn(-1)}>
+              <span aria-hidden="true">{rtl ? '→' : '←'}</span> Previous
             </button>
             <input type="range" aria-label="Page" min={1} max={count} value={index + 1}
               aria-valuetext={`Page ${index + 1} of ${count}`} disabled={count === 1}
               onChange={event => void show(event.currentTarget.valueAsNumber - 1)} />
-            <button aria-label="Next page" disabled={index === count - 1} onClick={() => turn(1)}>
-              Next <span aria-hidden="true">→</span>
+            <button aria-label="Next page" disabled={last === count - 1} onClick={() => turn(1)}>
+              Next <span aria-hidden="true">{rtl ? '←' : '→'}</span>
             </button>
           </nav>
         </>

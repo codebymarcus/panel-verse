@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { openArchive, type Archive } from '@/lib/archive/archive'
 import type { Source } from '@/lib/files/source'
 import { createPageCache } from '../utils/cache'
+import { spread, turnTarget } from '../utils/layout'
 
 type Session = {
   controller: AbortController
@@ -9,22 +10,25 @@ type Session = {
   cache?: ReturnType<typeof createPageCache>
   index?: number
   request: number
-  url?: string
+  paired?: boolean
+  urls: Set<string>
 }
+
+type Page = { index: number; url?: string; error?: string }
 
 type View = {
   source: Source | null
   count: number
   index: number
-  url: string | null
+  pages: Page[]
   error: string
 }
 
-const empty: View = { source: null, count: 0, index: 0, url: null, error: '' }
+const empty: View = { source: null, count: 0, index: 0, pages: [], error: '' }
 
 function release(session: Session) {
-  if (session.url) URL.revokeObjectURL(session.url)
-  session.url = undefined
+  for (const url of session.urls) URL.revokeObjectURL(url)
+  session.urls.clear()
 }
 
 function dispose(session: Session | null) {
@@ -38,6 +42,8 @@ function dispose(session: Session | null) {
 export function useReader() {
   const active = useRef<Session | null>(null)
   const [view, setView] = useState(empty)
+  const [paired, setPaired] = useState(false)
+  const [rtl, setRtl] = useState(false)
 
   useEffect(() => () => {
     dispose(active.current)
@@ -50,33 +56,44 @@ export function useReader() {
     setView(empty)
   }
 
-  async function show(target: number) {
+  async function show(target: number, twoPages = paired) {
     const session = active.current
     if (!session?.archive || !session.cache || !Number.isFinite(target)) return
     const { archive } = session
     const index = Math.max(0, Math.min(archive.count - 1, Math.trunc(target)))
-    if (index === session.index) return
+    if (index === session.index && session.paired === twoPages) return
     session.index = index
+    session.paired = twoPages
+    const indices = twoPages ? spread(index, archive.count, false) : [index]
     const request = ++session.request
     const isCurrent = () => active.current === session && session.request === request
     release(session)
-    setView(previous => ({ ...previous, count: archive.count, index, url: null, error: '' }))
-    try {
-      const blob = await session.cache.show(index)
-      if (!blob || !isCurrent()) return
-      const url = URL.createObjectURL(blob)
-      session.url = url
-      setView(previous => ({ ...previous, url }))
-    } catch (error) {
-      if (!isCurrent()) return
-      const message = error instanceof Error ? error.message : 'Cannot read this page.'
-      setView(previous => ({ ...previous, error: message }))
-    }
+    setView(previous => ({
+      ...previous, count: archive.count, index, pages: indices.map(index => ({ index })),
+    }))
+    const requests = session.cache.showPages(indices)
+    await Promise.all(requests.map(async (pending, position) => {
+      const pageIndex = indices[position]
+      let page: Page
+      try {
+        const blob = await pending
+        if (!blob || !isCurrent()) return
+        const url = URL.createObjectURL(blob)
+        session.urls.add(url)
+        page = { index: pageIndex, url }
+      } catch (error) {
+        if (!isCurrent()) return
+        page = { index: pageIndex, error: error instanceof Error ? error.message : 'Cannot read this page.' }
+      }
+      setView(previous => ({
+        ...previous, pages: previous.pages.map(item => item.index === pageIndex ? page : item),
+      }))
+    }))
   }
 
   async function open(source: Source) {
     dispose(active.current)
-    const session: Session = { controller: new AbortController(), request: 0 }
+    const session: Session = { controller: new AbortController(), request: 0, urls: new Set() }
     active.current = session
     setView({ ...empty, source })
     try {
@@ -94,17 +111,27 @@ export function useReader() {
 
   function decodeFailed(url: string) {
     const session = active.current
-    if (session?.url !== url) return
-    release(session)
+    if (!session?.urls.delete(url)) return
+    URL.revokeObjectURL(url)
     setView(previous => ({
-      ...previous, url: null, error: `Cannot display page ${previous.index + 1}. The image may be damaged.`,
+      ...previous,
+      pages: previous.pages.map(page => page.url === url
+        ? { index: page.index, error: `Cannot display page ${page.index + 1}. The image may be damaged.` }
+        : page),
     }))
   }
 
   function turn(delta: number) {
-    const index = active.current?.index
-    if (index !== undefined) void show(index + delta)
+    const session = active.current
+    if (session?.index === undefined || !session.archive) return
+    void show(turnTarget(session.index, session.archive.count, paired, delta))
   }
 
-  return { ...view, open, show, turn, close, decodeFailed }
+  function togglePair() {
+    setPaired(!paired)
+    void show(view.index, !paired)
+  }
+
+  const pages = rtl ? [...view.pages].reverse() : view.pages
+  return { ...view, pages, paired, togglePair, rtl, setRtl, open, show, turn, close, decodeFailed }
 }
