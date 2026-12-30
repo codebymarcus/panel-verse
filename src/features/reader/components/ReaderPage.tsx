@@ -8,13 +8,20 @@ import { ReaderControls, FullscreenButton } from './ReaderControls'
 import { useZoom } from '../hooks/use-zoom'
 import { usePan } from '../hooks/use-pan'
 import type { Fit } from '../utils/fit'
+import { defaultPrefs, type Prefs } from '../types'
 import styles from './ReaderPage.module.scss'
 
-export function ReaderPage() {
+type Props = {
+  prefs?: Prefs
+  update?: (change: Partial<Prefs>) => void
+  preferenceError?: string
+}
+
+export function ReaderPage({ prefs = defaultPrefs, update, preferenceError }: Props) {
   const pan = usePan()
-  const { sizing, changeZoom, fitTo, leavePage, edgeClick, doubleClick } = useZoom()
+  const { sizing, changeZoom, fitTo, leavePage, edgeClick, doubleClick } = useZoom(prefs.fit)
   const { source, count, index, pages, error, open, close, show, turn: turnPage, decodeFailed,
-    paired, togglePair, scroll, toggleScroll, onScrollIndex, rtl, setRtl, imageLoaded, thumbnail } = useReader()
+    paired, togglePair, scroll, toggleScroll, onScrollIndex, rtl, setRtl, imageLoaded, thumbnail } = useReader(prefs, update)
   const [thumbnails, setThumbnails] = useState(false)
   const first = Math.min(index, ...pages.map(page => page.index))
   const last = Math.max(index, ...pages.map(page => page.index))
@@ -106,6 +113,7 @@ export function ReaderPage() {
             <button onClick={closeBook}>Close comic</button>
           </header>
           {selectionError && <p role="alert">{selectionError}</p>}
+          {preferenceError && <p role="alert">{preferenceError}</p>}
           {scroll ? (
             <ContinuousPages {...scroll} count={count} onIndex={onScrollIndex} sizing={sizing} />
           ) : (
@@ -144,7 +152,11 @@ export function ReaderPage() {
               Next <span aria-hidden="true">{rtl ? '←' : '→'}</span>
             </button>
             <div className={styles.zoom} dir="ltr" role="group" aria-label="Page size" title="Ctrl + mouse wheel to zoom at the pointer">
-              <select aria-label="Fit" value={sizing.fit} onChange={e => fitTo(e.target.value as Fit)}>
+              <select aria-label="Fit" value={sizing.fit} onChange={e => {
+                const fit = e.target.value as Fit
+                fitTo(fit)
+                update?.({ fit })
+              }}>
                 <option value="screen">Fit screen</option>
                 <option value="width">Fit width</option>
                 <option value="height">Fit height</option>

@@ -1,0 +1,52 @@
+import { useEffect, useRef, useState } from 'react'
+import { defaultPrefs, type Prefs } from '@/features/reader'
+
+export async function readPrefs(): Promise<Prefs> {
+  const { prefs } = await chrome.storage.local.get('prefs')
+  if (!prefs || typeof prefs !== 'object') return defaultPrefs
+  const { mode, rtl, fit } = prefs as Partial<Prefs>
+  return {
+    mode: mode === 'spread' || mode === 'single' || mode === 'continuous' ? mode : defaultPrefs.mode,
+    rtl: typeof rtl === 'boolean' ? rtl : defaultPrefs.rtl,
+    fit: fit === 'width' || fit === 'height' || fit === 'screen' ? fit : defaultPrefs.fit,
+  }
+}
+
+export async function savePrefs(prefs: Prefs): Promise<void> {
+  await chrome.storage.local.set({ prefs })
+}
+
+export function usePreferences() {
+  const [prefs, setPrefs] = useState<Prefs | null>(null)
+  const [error, setError] = useState('')
+  const latest = useRef<Prefs | null>(null)
+  const writes = useRef(Promise.resolve())
+
+  useEffect(() => {
+    let cancelled = false
+    void readPrefs().then(value => {
+      if (cancelled) return
+      latest.current = value
+      setPrefs(value)
+    }, () => {
+      if (cancelled) return
+      latest.current = defaultPrefs
+      setPrefs(defaultPrefs)
+      setError('Could not load reader preferences.')
+    })
+    return () => { cancelled = true }
+  }, [])
+
+  function update(change: Partial<Prefs>) {
+    if (!latest.current) return
+    const next = { ...latest.current, ...change }
+    latest.current = next
+    setPrefs(next)
+    writes.current = writes.current.then(() => savePrefs(next)).then(
+      () => setError(''),
+      () => setError('Could not save reader preferences. Changes apply to this tab.'),
+    )
+  }
+
+  return { prefs, update, error }
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { openArchive, type Archive } from '@/lib/archive/archive'
 import type { Source } from '@/lib/files/source'
 import { createPageCache } from '../utils/cache'
+import { defaultPrefs, type Prefs } from '../types'
 import { spread, turnTarget } from '../utils/layout'
 
 type Session = {
@@ -42,11 +43,17 @@ function dispose(session: Session | null) {
   else session.controller.abort()
 }
 
-export function useReader() {
+export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial<Prefs>) => void) {
   const active = useRef<Session | null>(null)
   const [view, setView] = useState(empty)
-  const [paired, setPaired] = useState(true)
-  const [rtl, setRtl] = useState(false)
+  const [paired, setPaired] = useState(prefs.mode !== 'single')
+  const [rtl, setDirection] = useState(prefs.rtl)
+  const [continuousMode, setContinuousMode] = useState(prefs.mode === 'continuous')
+
+  function setRtl(rtl: boolean) {
+    setDirection(rtl)
+    update?.({ rtl })
+  }
 
   useEffect(() => () => {
     dispose(active.current)
@@ -115,7 +122,7 @@ export function useReader() {
       if (active.current !== session) return archive.close()
       session.archive = archive
       session.cache = createPageCache(archive)
-      await show(0)
+      await show(0, { continuous: continuousMode })
     } catch (error) {
       if (active.current !== session) return
       const message = error instanceof Error ? error.message : 'Cannot open this CBZ. Try another file.'
@@ -161,10 +168,14 @@ export function useReader() {
   function togglePair() {
     const twoPages = !!view.scroll || !paired
     setPaired(twoPages)
+    setContinuousMode(false)
+    update?.({ mode: twoPages ? 'spread' : 'single' })
     void show(view.index, { twoPages, continuous: false })
   }
 
   function toggleScroll() {
+    setContinuousMode(!view.scroll)
+    update?.({ mode: view.scroll ? (paired ? 'spread' : 'single') : 'continuous' })
     void show(view.index, { continuous: !view.scroll })
   }
 

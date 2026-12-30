@@ -7,8 +7,8 @@ function viewportAt(target: Element) {
     : target.closest<HTMLElement>('[data-zoom]')
 }
 
-export function useZoom() {
-  const [sizing, setSizing] = useState<Sizing>({ fit: 'screen', zoom: 1 })
+export function useZoom(initialFit: Fit = 'screen') {
+  const [sizing, setSizing] = useState<Sizing>({ fit: initialFit, zoom: 1 })
   const saved = useRef<{ fit: Fit; zoom: number; restore: Point } | null>(null)
   const edgeTimer = useRef<number | undefined>(undefined)
 

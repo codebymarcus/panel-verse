@@ -4,6 +4,7 @@
 
 ### Added
 
+- Remember the reading layout, right-to-left setting and page fit across tabs and browser restarts on this device.
 - Enter fullscreen from the reader and press Escape to leave. Controls hide after two seconds of inactivity and return on movement or keyboard input.
 
 ## [0.6.0] - 2026-12-30
