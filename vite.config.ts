@@ -28,6 +28,12 @@ export default defineConfig({
       },
     },
   },
-  plugins: [react()],
+  plugins: [react(), {
+    name: 'bundle-license-notices',
+    generateBundle() {
+      const fileName = 'THIRD_PARTY_NOTICES.md'
+      this.emitFile({ type: 'asset', fileName, source: readFileSync(fileName, 'utf8') })
+    },
+  }],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
 })

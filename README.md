@@ -9,6 +9,20 @@ Run `npm ci`, then `npm run build`. Enable Developer mode in `chrome://extension
 
 New tabs start in **Two pages** mode until you choose another layout. Chrome remembers your layout, reading direction and fit locally. The opening screen and toolbar show the version and the first seven characters of the Git commit at build time. Builds without Git metadata display `local`.
 
+## Resuming a comic
+
+Use **Open CBZ** to select the original file again after closing a tab or restarting Chrome. The reader remembers the last page or the point in continuous mode that was centered on screen. It keeps separate records for files in different folders when Chrome provides file handles.
+
+Drag-and-drop and the fallback file picker may provide only a file. If the name, size and modification date match a saved comic, confirm only when you recognize it. Cancel skips that match. If you skip all matches, the reader creates a separate record. Changing the file or moving it may prevent automatic recognition.
+
+Chrome stores settings, file references, metadata and progress locally in your profile. To erase all reader data, close the reader tabs, open `chrome://extensions`, choose **Remove** on Comic Reader and confirm. This also removes the extension. You can load `dist` again for a fresh start. Original CBZ files stay on disk.
+
+## Verification and licenses
+
+Run `npm run lint` and `npm run test:run` after installing dependencies. For the offline checks, build with `npm run build`, then follow the [acceptance procedure](tests/manual.md). After rebuilding, click **Reload** on the unpacked extension and open a fresh reader tab.
+
+React, React DOM and Scheduler use the MIT license. zip.js uses the BSD 3-Clause license. The build includes [the copyright notices and license terms](THIRD_PARTY_NOTICES.md) in `dist`.
+
 ## Release checklist
 
 Use the extension version in `public/manifest.json` as the starting point. Keep the npm package and lockfile versions aligned with it.
