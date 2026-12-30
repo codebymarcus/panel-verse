@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.8.0] - 2026-12-30
+
 ### Added
 
 - Resume each comic at its last page or scroll position when you reopen it.
