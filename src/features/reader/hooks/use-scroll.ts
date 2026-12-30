@@ -45,6 +45,7 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
     let trackWidth = 0
     let sizeMode = initialSize
     let current: Frame | undefined
+    let bookmark: { index: number; fraction: number; x: number } | undefined
 
     function update() {
       if (!height) return
@@ -59,10 +60,12 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
       setFrame(current)
     }
 
-    function layout(jump?: number, point?: Sizing['point']) {
+    function layout(jump?: number, action?: Sizing) {
+      const point = action?.point
+      const restore = action?.restore && bookmark
       const y = viewport.scrollTop + (point?.y ?? height / 2)
-      const anchor = jump ?? pageAt(offsets, y)
-      const fraction = height ? (y - offsets[anchor]) / (offsets[anchor + 1] - offsets[anchor]) : 0
+      const anchor = jump ?? restore?.index ?? pageAt(offsets, y)
+      const fraction = restore?.fraction ?? (height ? (y - offsets[anchor]) / (offsets[anchor + 1] - offsets[anchor]) : 0)
       const oldLeft = viewport.scrollLeft
       const oldWidth = trackWidth
       height = viewport.clientHeight
@@ -82,9 +85,13 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
       const tail = Math.max(0, (height - size(count - 1)) / 2)
       strip.style.height = offsets[count] + tail + 'px'
       const within = jump === undefined ? fraction * size(anchor) : Math.min(height, size(anchor)) / 2
-      viewport.scrollTop = Math.max(0, offsets[anchor] + within - (point?.y ?? height / 2))
-      if (oldWidth && oldWidth !== trackWidth) {
-        viewport.scrollLeft = zoomOffset(oldLeft, point?.x ?? width / 2, width, oldWidth, trackWidth)
+      const destination = action?.focus ? height / 2 : point?.y ?? height / 2
+      viewport.scrollTop = Math.max(0, offsets[anchor] + within - destination)
+      if (restore) {
+        viewport.scrollLeft = restore.x * trackWidth - width / 2
+      } else if (oldWidth && (oldWidth !== trackWidth || action?.focus)) {
+        viewport.scrollLeft = zoomOffset(oldLeft, point?.x ?? width / 2, width, oldWidth, trackWidth,
+          action?.focus ? width / 2 : undefined)
       }
       update()
     }
@@ -92,8 +99,19 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
     controls.current = {
       jump: layout,
       resize(next) {
+        // Other pages can change height while panning. Save a page-relative position.
+        if (next.focus && height && trackWidth) {
+          const y = viewport.scrollTop + height / 2
+          const index = pageAt(offsets, y)
+          bookmark = {
+            index,
+            fraction: (y - offsets[index]) / (offsets[index + 1] - offsets[index]),
+            x: .5 + (viewport.scrollLeft - Math.max(0, trackWidth - width) / 2) / trackWidth,
+          }
+        }
         sizeMode = next
-        if (height) layout(undefined, next.point)
+        if (height) layout(undefined, next)
+        if (!next.focus) bookmark = undefined
       },
       measure(index, ratio) {
         if (ratios.get(index) === ratio) return

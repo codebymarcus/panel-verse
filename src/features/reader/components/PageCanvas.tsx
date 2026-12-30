@@ -26,7 +26,7 @@ export function PageCanvas({ sizing, loading, children }: Props) {
       const h = viewport.clientHeight
       if (!w || !h) return
       const old = previous.current
-      const zooming = old && old.fit === sizing.fit && old.zoom !== sizing.zoom
+      const zooming = old && old !== sizing && old.fit === sizing.fit && (old.zoom !== sizing.zoom || sizing.focus)
       const before = strip.getBoundingClientRect()
       const left = viewport.scrollLeft
       const top = viewport.scrollTop
@@ -38,9 +38,14 @@ export function PageCanvas({ sizing, loading, children }: Props) {
       }
       const after = strip.getBoundingClientRect()
       viewport.toggleAttribute('data-pannable', viewport.scrollWidth > w || viewport.scrollHeight > h)
-      if (zooming && before.width && before.height) {
-        viewport.scrollLeft = zoomOffset(left, sizing.point?.x ?? w / 2, w, before.width, after.width)
-        viewport.scrollTop = zoomOffset(top, sizing.point?.y ?? h / 2, h, before.height, after.height)
+      if (old && old !== sizing && sizing.restore) {
+        viewport.scrollLeft = sizing.restore.x
+        viewport.scrollTop = sizing.restore.y
+      } else if (zooming && before.width && before.height) {
+        viewport.scrollLeft = zoomOffset(left, sizing.point?.x ?? w / 2, w, before.width, after.width,
+          sizing.focus ? viewport.clientWidth / 2 : undefined)
+        viewport.scrollTop = zoomOffset(top, sizing.point?.y ?? h / 2, h, before.height, after.height,
+          sizing.focus ? viewport.clientHeight / 2 : undefined)
       } else if (!old || old.fit !== sizing.fit) {
         viewport.scrollLeft = Math.max(0, (after.width - w) / 2)
         viewport.scrollTop = 0

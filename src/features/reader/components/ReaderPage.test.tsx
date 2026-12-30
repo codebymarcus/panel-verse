@@ -177,6 +177,28 @@ test('fit selection and zoom controls reset to the selected preset', async () =>
   expect(reset).toHaveTextContent('125%')
 })
 
+test('a double-click through the edge control zooms without turning or firing a delayed click', async () => {
+  render(<ReaderPage />)
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Book.cbz')] } })
+  const cover = await screen.findByRole('img')
+  vi.spyOn(cover, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
+  const edge = screen.getByRole('button', { name: 'Turn forward' })
+  const reset = screen.getByRole('button', { name: 'Reset zoom' })
+  vi.useFakeTimers()
+  try {
+    fireEvent.click(edge, { detail: 1 })
+    fireEvent.click(edge, { detail: 2 })
+    fireEvent.doubleClick(edge, { clientX: 750, clientY: 200 })
+    vi.advanceTimersByTime(600)
+    expect(reset).toHaveTextContent('200%')
+    expect(cover).toBeInTheDocument()
+    fireEvent.doubleClick(cover, { clientX: 400, clientY: 200 })
+    expect(reset).toHaveTextContent('100%')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 test('keeps the opening action inside the main reading area', () => {
   render(<ReaderPage />)
   expect(screen.getByRole('main')).toContainElement(screen.getByRole('button', { name: 'Open CBZ' }))

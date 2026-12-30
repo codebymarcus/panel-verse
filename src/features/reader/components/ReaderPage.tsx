@@ -10,8 +10,8 @@ import styles from './ReaderPage.module.scss'
 
 export function ReaderPage() {
   const pan = usePan()
-  const { sizing, changeZoom, fitTo } = useZoom()
-  const { source, count, index, pages, error, open, close, show, turn, decodeFailed,
+  const { sizing, changeZoom, fitTo, leavePage, edgeClick, doubleClick } = useZoom()
+  const { source, count, index, pages, error, open, close, show, turn: turnPage, decodeFailed,
     paired, togglePair, scroll, toggleScroll, onScrollIndex, rtl, setRtl, imageLoaded } = useReader()
   const first = Math.min(index, ...pages.map(page => page.index))
   const last = Math.max(index, ...pages.map(page => page.index))
@@ -20,6 +20,11 @@ export function ReaderPage() {
   const selection = useRef(0)
 
   useEffect(() => () => { selection.current++ }, [])
+
+  function turn(delta: number) {
+    leavePage()
+    turnPage(delta)
+  }
 
   const onArrow = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
@@ -41,6 +46,7 @@ export function ReaderPage() {
     try {
       const next = files ? fromDrop(files) : await pick()
       if (!next || id !== selection.current) return
+      leavePage()
       setSelectionError('')
       void open(next)
     } catch (reason) {
@@ -51,6 +57,7 @@ export function ReaderPage() {
   }
 
   function closeBook() {
+    leavePage()
     selection.current++
     setSelectionError('')
     close()
@@ -60,6 +67,7 @@ export function ReaderPage() {
   const build = <small className={styles.build} title="Version and Git commit">{import.meta.env.VITE_BUILD_LABEL}</small>
   return (
     <main
+      onDoubleClick={doubleClick}
       className={count ? styles.reading : styles.reader}
       onDragOver={event => event.preventDefault()}
       onDrop={event => {
@@ -78,9 +86,9 @@ export function ReaderPage() {
               {pages.length === 2 ? `Pages ${first + 1}–${last + 1} of ${count}`
                 : <>Page {index + 1} of <span>{count} {count === 1 ? 'page' : 'pages'}</span></>}
             </span>
-            <button aria-pressed={paired && !scroll} onClick={togglePair}>Two pages</button>
-            <button aria-pressed={!!scroll} onClick={toggleScroll}>Continuous</button>
-            <button aria-pressed={rtl} onClick={() => setRtl(!rtl)}>Right to left</button>
+            <button aria-pressed={paired && !scroll} onClick={() => { leavePage(); togglePair() }}>Two pages</button>
+            <button aria-pressed={!!scroll} onClick={() => { leavePage(); toggleScroll() }}>Continuous</button>
+            <button aria-pressed={rtl} onClick={() => { leavePage(); setRtl(!rtl) }}>Right to left</button>
             {openButton}
             <button onClick={closeBook}>Close comic</button>
           </header>
@@ -104,9 +112,9 @@ export function ReaderPage() {
               </PageCanvas>
               {loading && <span className={styles.spinner} role="status" aria-label="Loading page" />}
               <button data-page-edge className={rtl ? styles.forward : styles.back} aria-label="Turn back" tabIndex={-1}
-                disabled={first === 0} onClick={event => { event.currentTarget.blur(); turn(-1) }} />
+                disabled={first === 0} onClick={event => edgeClick(event, () => turn(-1))} />
               <button data-page-edge className={rtl ? styles.back : styles.forward} aria-label="Turn forward" tabIndex={-1}
-                disabled={last === count - 1} onClick={event => { event.currentTarget.blur(); turn(1) }} />
+                disabled={last === count - 1} onClick={event => edgeClick(event, () => turn(1))} />
             </section>
           )}
           <nav className={styles.navigation} aria-label="Page navigation" dir={rtl ? 'rtl' : 'ltr'}>
@@ -115,7 +123,7 @@ export function ReaderPage() {
             </button>
             <input type="range" aria-label="Page" min={1} max={count} value={index + 1}
               aria-valuetext={`Page ${index + 1} of ${count}`} disabled={count === 1}
-              onChange={event => void show(event.currentTarget.valueAsNumber - 1)} />
+              onChange={event => { leavePage(); void show(event.currentTarget.valueAsNumber - 1) }} />
             <button aria-label="Next page" disabled={last === count - 1} onClick={() => turn(1)}>
               Next <span aria-hidden="true">{rtl ? '←' : '→'}</span>
             </button>
