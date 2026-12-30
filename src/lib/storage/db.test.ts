@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { openDatabase, resolveBook } from './db'
-import { IDBFactory } from 'fake-indexeddb'
+import { openDb, resolveBook } from './db'
+import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
 import { loadPosition } from './progress'
+import { readBooks } from './catalog'
 
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory())
@@ -22,11 +23,11 @@ function comic(folder?: string, lastModified = 123) {
   return { file, handle }
 }
 
-test('reopening a Phase 1 database preserves the book handle, ID and fractional progress', async () => {
+async function seedV1() {
   const source = comic('handoff')
   const position = { bookId: 'a', index: 6, offset: .4 }
   // Freeze the original schema independently of the current database opener.
-  await new Promise<void>((resolve, reject) => {
+  return new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open('panel-verse', 1)
     request.onupgradeneeded = () => {
       const db = request.result
@@ -37,11 +38,68 @@ test('reopening a Phase 1 database preserves the book handle, ID and fractional 
       db.createObjectStore('positions', { keyPath: 'bookId' }).add(position)
     }
     request.onerror = () => reject(request.error)
-    request.onsuccess = () => {
-      request.result.close()
-      resolve()
-    }
+    request.onsuccess = () => resolve(request.result)
   })
+}
+
+function verifySchema(db: IDBDatabase) {
+  expect(db.version).toBe(2)
+  expect([...db.objectStoreNames]).toEqual(['bookmarks', 'books', 'covers', 'positions', 'roots'])
+  const tx = db.transaction([...db.objectStoreNames])
+  for (const name of ['books', 'positions', 'covers']) expect(tx.objectStore(name).keyPath).toBe('bookId')
+  expect(tx.objectStore('roots').keyPath).toBe('rootId')
+  expect(tx.objectStore('bookmarks').keyPath).toEqual(['bookId', 'index'])
+  expect(tx.objectStore('bookmarks').index('bookId').keyPath).toBe('bookId')
+  for (const key of ['openedAt', 'rootId']) expect(tx.objectStore('books').index(key).keyPath).toBe(key)
+}
+
+test('fresh catalog has all stores and closes on a later version change', async () => {
+  const db = await openDb()
+  verifySchema(db)
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open('panel-verse', 3)
+    request.onblocked = () => reject(new Error('Stale connection'))
+    request.onerror = () => reject(request.error)
+    request.onsuccess = () => { request.result.close(); resolve() }
+  })
+})
+
+test('blocked upgrade explains how to retry without changing history', async () => {
+  const stale = await seedV1()
+  try {
+    await expect(openDb()).rejects.toThrow(/close.*tabs/i)
+  } finally {
+    stale.close()
+  }
+  expect(await loadPosition('a')).toMatchObject({ index: 6, offset: .4 })
+})
+
+test('an interrupted upgrade rolls back and can be retried', async () => {
+  const original = await seedV1()
+  original.close()
+  const createIndex = IDBObjectStore.prototype.createIndex
+  vi.spyOn(IDBObjectStore.prototype, 'createIndex').mockImplementationOnce(function (this: IDBObjectStore, ...args) {
+    const index = createIndex.apply(this, args)
+    this.transaction.abort()
+    return index
+  })
+  await expect(openDb()).rejects.toMatchObject({ name: 'AbortError' })
+  expect(await indexedDB.databases()).toMatchObject([{ version: 1 }])
+  const db = await openDb()
+  verifySchema(db)
+  expect(await readBooks(db)).toMatchObject([{ bookId: 'a', favorite: false, title: 'Issue', availability: 'unknown' }])
+  db.close()
+  expect(await loadPosition('a')).toMatchObject({ index: 6, offset: .4 })
+})
+
+test('reopening a Phase 1 database preserves the book handle, ID and fractional progress', async () => {
+  const source = comic('handoff')
+  const position = { bookId: 'a', index: 6, offset: .4 }
+  const original = await seedV1()
+  original.close()
+  const db = await openDb()
+  verifySchema(db)
+  db.close()
   expect(await loadPosition('a')).toEqual(position)
   expect(await resolveBook(source)).toBe('a')
   expect(window.confirm).not.toHaveBeenCalled()
@@ -55,12 +113,6 @@ test('separate folders keep distinct IDs even with identical names, sizes and da
   expect(await resolveBook(comic('A', 456))).toBe(a)
   expect(await resolveBook(comic('B'))).toBe(b)
   expect(window.confirm).not.toHaveBeenCalled()
-  const db = await openDatabase()
-  expect(db.version).toBe(1)
-  for (const table of ['books', 'positions']) {
-    expect(db.transaction(table).objectStore(table).keyPath).toBe('bookId')
-  }
-  db.close()
 })
 
 test('metadata alone requires confirmation and declining creates a separate record', async () => {

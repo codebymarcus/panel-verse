@@ -13,7 +13,7 @@ On 2026-12-30 the v0.8.0 reader at 1597d81 passed a clean install, lint, 73 base
 
 For the upgrade check, keep the same absolute unpacked `dist/` path and use the disposable Chrome profile at `.superpowers/phase2/handoff-v1` on the test machine. The profile stays outside Git. A generated ten-page handoff.cbz was opened through a browser file handle in continuous Fit width mode at 1280 × 721. Closing the comic and restarting offline preserved its ID, matching handle, index 6 (page 7) and offset 0.4. The odd viewport height avoided a half-pixel rounding difference at 720 px.
 
-Before loading the upgraded reader, note the original bookId in IndexedDB. After upgrade, check that the same ID, handle and position remain before opening the comic. Then verify visual restoration on page 7. This check is pending the version 2 migration.
+For Task 02, a copy of the disposable profile was opened offline with the rebuilt extension at the same path. Before opening the comic, IndexedDB still showed version 1. Reselecting the stored file triggered the version 2 upgrade. The reader displayed page 7 with the viewport center at 0.4. After closing the comic, the database contained one book with the original ID, a matching file handle and the original position. The five stores were books, positions, roots, covers and bookmarks. The original disposable profile remains at version 1 for repeat checks.
 
 ## Phase 1 test environment
 

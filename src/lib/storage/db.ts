@@ -1,42 +1,37 @@
 import { fileMetadata, type Source } from '../files/source'
+import { readBooks, writeBook, type Book } from './catalog'
 
-type Book = ReturnType<typeof fileMetadata> & {
-  bookId: string
-  createdAt: number
-  handle?: FileSystemFileHandle
-}
-
-export function openDatabase(): Promise<IDBDatabase> {
+export function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('panel-verse', 1)
-    request.onupgradeneeded = () => {
-      for (const table of ['books', 'positions']) {
-        request.result.createObjectStore(table, { keyPath: 'bookId' })
+    const request = indexedDB.open('panel-verse', 2)
+    let blocked = false
+    request.onblocked = () => {
+      blocked = true
+      reject(new DOMException('Close other Comic Reader tabs and reopen this comic to upgrade the library.', 'BlockedError'))
+    }
+    request.onupgradeneeded = event => {
+      // A blocked open cannot be cancelled until its upgrade transaction starts.
+      if (blocked) return request.transaction!.abort()
+      const db = request.result
+      if (event.oldVersion === 0) {
+        db.createObjectStore('books', { keyPath: 'bookId' })
+        db.createObjectStore('positions', { keyPath: 'bookId' })
       }
+      const books = request.transaction!.objectStore('books')
+      books.createIndex('openedAt', 'openedAt')
+      books.createIndex('rootId', 'rootId')
+      db.createObjectStore('roots', { keyPath: 'rootId' })
+      db.createObjectStore('covers', { keyPath: 'bookId' })
+      const bookmarks = db.createObjectStore('bookmarks', { keyPath: ['bookId', 'index'] })
+      bookmarks.createIndex('bookId', 'bookId')
     }
     request.onerror = () => reject(request.error)
     request.onsuccess = () => {
       const db = request.result
+      if (blocked) return db.close()
       db.onversionchange = () => db.close()
       resolve(db)
     }
-  })
-}
-
-function readBooks(db: IDBDatabase): Promise<Book[]> {
-  return new Promise((resolve, reject) => {
-    const request = db.transaction('books').objectStore('books').getAll()
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-  })
-}
-
-function writeBook(db: IDBDatabase, book: Book): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction('books', 'readwrite')
-    tx.oncomplete = () => resolve()
-    tx.onabort = () => reject(tx.error)
-    tx.objectStore('books').put(book)
   })
 }
 
@@ -71,7 +66,7 @@ async function matchBook(books: Book[], source: Source, signal?: AbortSignal) {
 export async function resolveBook(source: Source, signal?: AbortSignal): Promise<string> {
   async function resolve() {
     signal?.throwIfAborted()
-    const db = await openDatabase()
+    const db = await openDb()
     try {
       // Handle comparisons must run outside an IndexedDB transaction.
       const previous = await matchBook(await readBooks(db), source, signal)

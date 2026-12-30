@@ -1,9 +1,9 @@
-import { openDatabase } from './db'
+import { openDb } from './db'
 
 export type Position = { bookId: string; index: number; offset: number }
 
 export async function savePosition(position: Position, connection?: IDBDatabase): Promise<void> {
-  const db = connection ?? await openDatabase()
+  const db = connection ?? await openDb()
   try {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction('positions', 'readwrite')
@@ -17,7 +17,7 @@ export async function savePosition(position: Position, connection?: IDBDatabase)
 }
 
 export async function loadPosition(bookId: string, connection?: IDBDatabase): Promise<Position | null> {
-  const db = connection ?? await openDatabase()
+  const db = connection ?? await openDb()
   try {
     const saved = await new Promise<Position | undefined>((resolve, reject) => {
       const request = db.transaction('positions').objectStore('positions').get(bookId)

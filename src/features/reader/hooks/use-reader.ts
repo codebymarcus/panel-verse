@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { openArchive, type Archive } from '@/lib/archive/archive'
 import type { Source } from '@/lib/files/source'
-import { openDatabase, resolveBook } from '@/lib/storage/db'
+import { openDb, resolveBook } from '@/lib/storage/db'
 import { loadPosition, savePosition, type Position } from '@/lib/storage/progress'
 import { createPageCache } from '../utils/cache'
 import { defaultPrefs, type Prefs } from '../types'
@@ -142,7 +142,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
       let restore: Position | null = null
       try {
         const bookId = await resolveBook(source, session.controller.signal)
-        const db = await openDatabase()
+        const db = await openDb()
         if (active.current !== session) return db.close()
         session.db = db
         restore = await loadPosition(bookId, db)
@@ -165,9 +165,11 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
           if (offset === undefined) flush()
           else timer ??= window.setTimeout(flush, 250)
         }
-      } catch {
+      } catch (error) {
         if (active.current !== session) return
-        setView(previous => ({ ...previous, storageError: 'Could not access saved comic records. You can still read this file.' }))
+        const storageError = error instanceof DOMException && error.name === 'BlockedError'
+          ? error.message : 'Could not access saved comic records. You can still read this file.'
+        setView(previous => ({ ...previous, storageError }))
       }
       if (active.current !== session) return
       await show(restore?.index ?? 0, { continuous: continuousMode, restore })

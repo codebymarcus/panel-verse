@@ -7,7 +7,7 @@ import { loadPosition, savePosition } from '@/lib/storage/progress'
 
 vi.mock('@/lib/storage/db', () => ({
   resolveBook: vi.fn(async () => 'book-id'),
-  openDatabase: async () => ({ close: vi.fn() }),
+  openDb: async () => ({ close: vi.fn() }),
 }))
 vi.mock('@/lib/storage/progress', () => ({
   loadPosition: vi.fn(async () => null), savePosition: vi.fn(async () => {}),

@@ -1,0 +1,43 @@
+import type { fileMetadata } from '../files/source'
+
+export type Book = ReturnType<typeof fileMetadata> & {
+  bookId: string
+  createdAt: number
+  handle?: FileSystemFileHandle
+  rootId?: string
+  relativePath?: string
+  title?: string
+  availability?: 'unknown' | 'available' | 'missing' | 'denied'
+  pageCount?: number
+  favorite?: boolean
+  openedAt?: number
+  completedAt?: number
+  inferredSeries?: string
+  manualSeries?: string
+  inferredVolume?: number
+  manualVolume?: number
+}
+
+// Phase 1 records have only file metadata, identity and creation time.
+export async function readBooks(db: IDBDatabase) {
+  const books = await new Promise<Book[]>((resolve, reject) => {
+    const request = db.transaction('books').objectStore('books').getAll()
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+  return books.map(book => ({
+    ...book,
+    title: book.title ?? book.name.replace(/\.cbz$/i, ''),
+    favorite: book.favorite ?? false,
+    availability: book.availability ?? 'unknown',
+  }))
+}
+
+export function writeBook(db: IDBDatabase, book: Book): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('books', 'readwrite')
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(tx.error)
+    tx.objectStore('books').put(book)
+  })
+}
