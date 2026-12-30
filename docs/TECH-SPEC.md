@@ -32,7 +32,7 @@ Build a desktop Chrome extension for reading local CBZ comics and manga. A reade
 | Read local archives | Sort image paths numerically, skip unrelated entries, decode on demand and report unreadable files. Allow skipping a broken page. | P1-07–10 |
 | Navigate | Provide keyboard and mouse actions, a one-based page indicator, draggable progress and thumbnail jumps. Preserve the logical page across layout changes. | P1-11–13, P1-16 |
 | Reading modes | Single page, two-page spreads and continuous vertical scroll. Show covers alone. Mirror physical navigation and spread order in manga mode. Keep vertical scrolling top to bottom. | P1-12–13 |
-| Presentation | Fit width, height or screen. Support zoom, bounded pan, fullscreen and auto-hiding controls. Respect reduced motion, focus and narrow windows. | P1-14–17 |
+| Presentation | Fit width, height or screen. Double-click to zoom in and center the selected detail, then double-click again to restore the previous view. Support bounded pan, fullscreen and auto-hiding controls. Respect reduced motion, focus and narrow windows. | P1-14–17, including P1-15a |
 | Resume | Persist position, fractional scroll offset and preferences. Restore after restart or file reselection. | P1-18–20 |
 | Import | Link individual files, batches and nested folders. Show progress, allow cancellation and reconcile completed rescans. | P2-01–08 |
 | Browse | Lazy covers, grid/list views, title and series search, status filters, favorites, progress, Continue Reading and Recently Opened. Restore browse context on return. | P2-09–13 |

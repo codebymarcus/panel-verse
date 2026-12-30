@@ -260,6 +260,18 @@ Each numbered task is one commit. Use the listed title as its commit message. Fo
 - [ ] Test simple clicks, pointer cancellation and ordinary wheel scrolling in continuous mode.
 - [ ] Repeat the focused run. Expect green before committing this task.
 
+### 15a · Center and restore zoom on double-click
+
+`R/hooks/use-zoom.ts` · `R/hooks/use-pan.ts` · `R/components/PageCanvas.tsx` · `R/hooks/use-scroll.ts`
+
+- [ ] Write a failing test in `src/features/reader/hooks/use-zoom.test.ts` for double-clicking an off-center detail, then double-clicking again to restore the original view.
+- [ ] Run `npm.cmd run test:run -- src/features/reader/hooks/use-zoom.test.ts` and confirm the missing behavior.
+- [ ] On the first double-click, save the current fit, zoom, page and scroll position. Magnify the clicked image and center the clicked point in the reading area, clamping to the available bounds near edges.
+- [ ] On the next double-click anywhere on the image, restore the saved view, even after panning. Clear the saved view on a book change or explicit page jump.
+- [ ] Keep a double-click in an edge navigation region from turning pages. Preserve single-click navigation, drag panning, Ctrl + wheel zoom and toolbar actions.
+- [ ] Test both halves of a spread, single pages, landscape images, manga direction and continuous scrolling. Verify restoration from a non-default zoom and scroll position.
+- [ ] Repeat the focused run and verify the gesture in the unpacked Chrome extension before committing.
+
 ### 16 · Add thumbnail jumps
 
 `R/components/ThumbnailStrip.tsx` · `R/hooks/use-reader.ts`
@@ -331,6 +343,7 @@ Each numbered task is one commit. Use the listed title as its commit message. Fo
 - [ ] Run `npm.cmd ci`, `npm.cmd run lint`, `npm.cmd run test:run` and `npm.cmd run build`. Each must exit successfully.
 - [ ] Load the rebuilt dist/ in a clean Chrome profile with networking disabled. Confirm no remote requests, missing worker assets, console errors or extension policy violations.
 - [ ] Open a generated 5-page book by picker and drop. Check single, spread, vertical, RTL, zoom, fullscreen, thumbnails and keyboard navigation. Restart Chrome, reselect the file and verify the correct page and settings.
+- [ ] Double-click an off-center detail to bring it into the center, pan, then double-click again to restore the prior view. Repeat near a page edge and verify that neither double-click turns the page.
 - [ ] Follow an invalid archive with a valid one. Confirm no reload is necessary and originals remain unchanged.
 - [ ] Traverse a generated 300-page 4000 × 6000 book three times. Record hardware, Chrome version, first paint, page latency and memory. Check that retained page URLs stay within the viewport plus two neighbors, thumbnails are separately bounded and all URLs are released on close. Investigate sustained memory growth before acceptance.
 - [ ] Record results and any failing scenarios in tests/manual.md. Fix failures and rerun. Commit as `docs: record Phase 1 offline acceptance`.
