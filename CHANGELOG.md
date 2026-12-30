@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Open a CBZ from the new Library screen or drop it anywhere on the page. Back to Library closes the active comic and returns to the home screen.
+
 ### Changed
 
 - Upgraded local storage for the upcoming library while preserving comic records and reading progress. If another tab blocks the upgrade, the reader explains how to retry.

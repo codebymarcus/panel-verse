@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { fromDrop, pick } from '@/lib/files/source'
+import { fromDrop, pick, type Source } from '@/lib/files/source'
 import { useReader } from '../hooks/use-reader'
 import { ContinuousPages } from './ContinuousPages'
 import { PageCanvas } from './PageCanvas'
@@ -12,12 +12,14 @@ import { defaultPrefs, type Prefs } from '../types'
 import styles from './ReaderPage.module.scss'
 
 type Props = {
+  initialSource?: Source
+  onBack?: () => void
   prefs?: Prefs
   update?: (change: Partial<Prefs>) => void
   preferenceError?: string
 }
 
-export function ReaderPage({ prefs = defaultPrefs, update, preferenceError }: Props) {
+export function ReaderPage({ initialSource, onBack, prefs = defaultPrefs, update, preferenceError }: Props) {
   const pan = usePan()
   const { sizing, changeZoom, fitTo, leavePage, edgeClick, doubleClick } = useZoom(prefs.fit)
   const { source, count, index, pages, error, storageError, open, close, show, turn: turnPage, decodeFailed,
@@ -29,7 +31,17 @@ export function ReaderPage({ prefs = defaultPrefs, update, preferenceError }: Pr
   const [selectionError, setSelectionError] = useState('')
   const selection = useRef(0)
 
+  const openInitial = useEffectEvent(open)
   useEffect(() => () => { selection.current++ }, [])
+  useEffect(() => {
+    if (!initialSource) return
+    let cancelled = false
+    // Let a discarded Strict Mode mount cancel before starting an archive worker.
+    queueMicrotask(() => {
+      if (!cancelled) void openInitial(initialSource)
+    })
+    return () => { cancelled = true }
+  }, [initialSource])
 
   function jump(target: number) {
     leavePage()
@@ -79,6 +91,7 @@ export function ReaderPage({ prefs = defaultPrefs, update, preferenceError }: Pr
     selection.current++
     setSelectionError('')
     close()
+    onBack?.()
   }
 
   const openButton = <button onClick={() => void select()}>Open CBZ</button>
@@ -110,7 +123,7 @@ export function ReaderPage({ prefs = defaultPrefs, update, preferenceError }: Pr
             <button aria-pressed={thumbnails} onClick={() => setThumbnails(!thumbnails)}>Thumbnails</button>
             <FullscreenButton />
             {openButton}
-            <button onClick={closeBook}>Close comic</button>
+            <button onClick={closeBook}>{onBack ? 'Back to Library' : 'Close comic'}</button>
           </header>
           {selectionError && <p role="alert">{selectionError}</p>}
           {preferenceError && <p role="alert">{preferenceError}</p>}
@@ -188,6 +201,7 @@ export function ReaderPage({ prefs = defaultPrefs, update, preferenceError }: Pr
           </p>
           {(selectionError || error) && <p role="alert">{selectionError || error}</p>}
           {openButton}
+          {onBack && <button className={styles.returnButton} onClick={closeBook}>Back to Library</button>}
           <small>Files stay on this device.</small>
           {build}
         </section>
