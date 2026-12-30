@@ -10,3 +10,4 @@
 - The reader now shows the page count after selection. A local worker sorts image paths numerically, ignores hidden files and metadata, and extracts individual pages on demand.
 - Empty, encrypted and damaged CBZ files now show specific guidance. You can choose another file immediately without reloading the tab.
 - The reader limits each archive to 10,000 entries and each extracted page to 128 MiB. It checks page sizes during indexing and extraction.
+- Opening a comic now displays its first page fitted to the window. You can skip a damaged image when another page follows, switch files or close the comic.

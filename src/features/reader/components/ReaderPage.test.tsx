@@ -1,13 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ReaderPage } from './ReaderPage'
 
 const close = vi.fn()
 vi.mock('@/lib/archive/archive', () => ({
   openArchive: async (file: File) => {
     if (file.name === 'locked.cbz') throw new Error('Encrypted CBZ. Choose an unencrypted copy.')
-    return { count: 10, close, page: vi.fn() }
+    return { count: 10, close, page: async () => new Blob() }
   },
 }))
 
@@ -19,7 +19,24 @@ test('reports the indexed page count and closes the archive on unmount', async (
   expect(close).toHaveBeenCalledOnce()
 })
 
+beforeEach(() => {
+  let id = 0
+  vi.stubGlobal('URL', { createObjectURL: () => 'blob:' + ++id, revokeObjectURL: vi.fn() })
+})
 afterEach(() => { vi.unstubAllGlobals() })
+
+test('skips an undecodable cover and can close the comic', async () => {
+  render(<ReaderPage />)
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Book.cbz')] } })
+  const cover = await screen.findByRole('img', { name: 'Page 1 of 10' })
+  fireEvent.error(cover)
+  expect(screen.getByRole('alert')).toHaveTextContent(/page 1/i)
+  await userEvent.click(screen.getByRole('button', { name: 'Skip page' }))
+  expect(await screen.findByRole('img', { name: 'Page 2 of 10' })).toHaveAttribute('src', 'blob:2')
+  await userEvent.click(screen.getByRole('button', { name: 'Close comic' }))
+  expect(screen.queryByRole('img')).toBeNull()
+  expect(screen.getByRole('heading', { name: 'Comic Reader' })).toBeVisible()
+})
 
 test('explains archive errors and clears them after a successful retry', async () => {
   render(<ReaderPage />)
@@ -40,9 +57,11 @@ test('prevents drop navigation and preserves the selection across cancellation a
   const main = screen.getByRole('main')
   expect(fireEvent.dragOver(main)).toBe(false)
   expect(fireEvent.drop(main, { dataTransfer: { files: [new File([], 'Original.cbz')] } })).toBe(false)
+  const original = await screen.findByRole('img')
   expect(screen.getByText('Original.cbz')).toBeVisible()
   await userEvent.click(screen.getByRole('button', { name: 'Open CBZ' }))
   expect(picker).toHaveBeenCalledOnce()
+  expect(screen.getByRole('img')).toBe(original)
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByText('Original.cbz')).toBeVisible()
   fireEvent.drop(main, { dataTransfer: { files: [new File([], 'wrong.pdf')] } })
