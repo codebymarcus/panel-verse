@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Comic Reader",
+  "version": "0.1.0",
+  "permissions": ["storage"],
+  "action": { "default_title": "Open Comic Reader" },
+  "background": { "service_worker": "action.js", "type": "module" }
+}
