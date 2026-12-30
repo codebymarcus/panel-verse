@@ -1,6 +1,6 @@
 {
   "name": "comic-reader",
-  "version": "1.0.0",
+  "version": "0.2.0",
   "description": "Offline Chrome extension for local CBZ comics. Files stay on this device. The reader never uploads or modifies originals.",
   "directories": {
     "doc": "docs"

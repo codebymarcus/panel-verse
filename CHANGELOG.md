@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [0.2.0] - 2026-12-30
+
+The first offline reader release supports reading a CBZ from cover to cover. Reload the unpacked extension after rebuilding. No data migration is required.
+
 ### Added
 
 - Open the reader in a dedicated Chrome tab from the extension toolbar.

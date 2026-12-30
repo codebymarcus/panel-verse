@@ -9,7 +9,7 @@ Run `npm ci`, then `npm run build`. Enable Developer mode in `chrome://extension
 
 ## Release checklist
 
-Use the extension version in `public/manifest.json` as the starting point. The initial npm scaffold used a placeholder version. Align it with the extension on the first release.
+Use the extension version in `public/manifest.json` as the starting point. Keep the npm package and lockfile versions aligned with it.
 
 1. Choose a higher `MAJOR.MINOR.PATCH` version. Use a patch for fixes, a minor for new features and a major for breaking changes. Check existing tags with `git tag --list` and never reuse or move a release tag.
 2. Set `version` in `public/manifest.json` and run `npm version X.Y.Z --no-git-tag-version` with the same number to update `package.json` and `package-lock.json`. Leave `manifest_version` unchanged.
