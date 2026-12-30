@@ -8,6 +8,7 @@ export function ReaderPage() {
     paired, togglePair, rtl, setRtl, imageLoaded } = useReader()
   const first = Math.min(...pages.map(page => page.index))
   const last = Math.max(...pages.map(page => page.index))
+  const loading = pages.some(page => !page.ready && !page.error)
   const [selectionError, setSelectionError] = useState('')
   const selection = useRef(0)
 
@@ -77,7 +78,7 @@ export function ReaderPage() {
           </header>
           {selectionError && <p role="alert">{selectionError}</p>}
           <section className={styles.viewport} aria-label="Comic page" data-pair={pages.length === 2}
-            aria-busy={pages.some(page => !page.ready && !page.error)}>
+            aria-busy={loading}>
             {pages.map(({ index: pageIndex, url, error }) => url ? (
               <img key={url} src={url} alt={`Page ${pageIndex + 1} of ${count}`}
                 onLoad={event => imageLoaded(pageIndex, url, event.currentTarget)}
@@ -87,7 +88,8 @@ export function ReaderPage() {
                 <p role="alert">{error}</p>
                 {last < count - 1 && <button onClick={() => turn(1)}>Skip {pages.length === 2 ? 'spread' : 'page'}</button>}
               </div>
-            ) : <p key={pageIndex} role="status">Loading page…</p>)}
+            ) : <span key={pageIndex} aria-hidden="true" />)}
+            {loading && <span className={styles.spinner} role="status" aria-label="Loading page" />}
             <button className={rtl ? styles.forward : styles.back} aria-label="Turn back" tabIndex={-1}
               disabled={first === 0} onClick={event => { event.currentTarget.blur(); turn(-1) }} />
             <button className={rtl ? styles.back : styles.forward} aria-label="Turn forward" tabIndex={-1}

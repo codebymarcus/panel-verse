@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- A single spinner now appears in the center of the reading area while a page or spread loads.
+
 ## [0.3.0] - 2026-12-30
 
 ### Changed

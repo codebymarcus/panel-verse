@@ -84,6 +84,23 @@
   .forward { right: 0; &:enabled { cursor: e-resize; } }
 }
 
+.spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 3px solid #c2abff38;
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: spin .8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(1turn); }
+}
+
 .navigation {
   display: grid;
   grid-template-columns: 8rem minmax(0, 1fr) 8rem;
