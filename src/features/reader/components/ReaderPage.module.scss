@@ -1,0 +1,31 @@
+.reader {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 1rem;
+  background: radial-gradient(ellipse at top, #272039, transparent 70%);
+}
+
+.drop {
+  width: min(100%, 36rem);
+  text-align: center;
+  padding: clamp(2rem, 7vw, 5rem) 1rem;
+  border: 1px dashed #635779;
+  border-radius: 1.5rem;
+  background: #191820;
+
+  svg { color: var(--accent); }
+  h1 { margin: 1rem 0 .4rem; letter-spacing: -.04em; }
+  p, small { color: var(--muted); }
+  p { margin: 0 auto 2rem; max-width: 18rem; }
+  small { display: block; margin-top: 1rem; }
+  button {
+    border: 0;
+    padding: .8rem 2rem;
+    background: var(--accent);
+    color: #191424;
+    border-radius: .75rem;
+    font-weight: 650;
+    &:hover { background: #d6c6ff; }
+  }
+}
