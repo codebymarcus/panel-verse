@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Drag an enlarged comic to pan, including in continuous mode. Moving more than five pixels cancels an edge click so releasing the drag keeps the current page.
+
 ## [0.5.0] - 2026-12-30
 
 ### Added

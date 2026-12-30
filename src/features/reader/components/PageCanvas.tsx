@@ -37,6 +37,7 @@ export function PageCanvas({ sizing, loading, children }: Props) {
         img.style.height = img.naturalHeight * scale + 'px'
       }
       const after = strip.getBoundingClientRect()
+      viewport.toggleAttribute('data-pannable', viewport.scrollWidth > w || viewport.scrollHeight > h)
       if (zooming && before.width && before.height) {
         viewport.scrollLeft = zoomOffset(left, sizing.point?.x ?? w / 2, w, before.width, after.width)
         viewport.scrollTop = zoomOffset(top, sizing.point?.y ?? h / 2, h, before.height, after.height)

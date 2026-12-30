@@ -4,10 +4,12 @@ import { useReader } from '../hooks/use-reader'
 import { ContinuousPages } from './ContinuousPages'
 import { PageCanvas } from './PageCanvas'
 import { useZoom } from '../hooks/use-zoom'
+import { usePan } from '../hooks/use-pan'
 import type { Fit } from '../utils/fit'
 import styles from './ReaderPage.module.scss'
 
 export function ReaderPage() {
+  const pan = usePan()
   const { sizing, changeZoom, fitTo } = useZoom()
   const { source, count, index, pages, error, open, close, show, turn, decodeFailed,
     paired, togglePair, scroll, toggleScroll, onScrollIndex, rtl, setRtl, imageLoaded } = useReader()
@@ -86,11 +88,11 @@ export function ReaderPage() {
           {scroll ? (
             <ContinuousPages {...scroll} count={count} onIndex={onScrollIndex} sizing={sizing} />
           ) : (
-            <section className={styles.viewport} aria-label="Comic page" data-pair={pages.length === 2}
+            <section ref={pan} className={styles.viewport} aria-label="Comic page" data-pair={pages.length === 2}
               aria-busy={loading}>
               <PageCanvas sizing={sizing} loading={loading}>
                 {pages.map(({ index: pageIndex, url, error }) => url ? (
-                  <img key={url} src={url} alt={`Page ${pageIndex + 1} of ${count}`}
+                  <img key={url} src={url} draggable={false} alt={`Page ${pageIndex + 1} of ${count}`}
                     onLoad={event => imageLoaded(pageIndex, url, event.currentTarget)}
                     onError={() => decodeFailed(url)} />
                 ) : error ? (

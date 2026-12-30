@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useScroll } from '../hooks/use-scroll'
+import { usePan } from '../hooks/use-pan'
 import type { createPageCache } from '../utils/cache'
 import type { Sizing } from '../utils/fit'
 import styles from './ContinuousPages.module.scss'
@@ -16,6 +17,7 @@ type Props = {
 type ImageState = { url?: string; error?: string; ready?: boolean }
 
 export function ContinuousPages({ cache, count, target, onIndex, sizing }: Props) {
+  const pan = usePan()
   const { root, track, frame, measure, observe } = useScroll(count, target, onIndex, sizing)
   const first = frame?.first ?? 0
   const last = frame?.last ?? -1
@@ -67,7 +69,7 @@ export function ContinuousPages({ cache, count, target, onIndex, sizing }: Props
       rows.push(
         <div ref={observe} key={index} className={styles.slot} style={{ top, height: frame.offsets[index + 1] - top }}>
           {image?.error ? <p role="alert">{image.error}</p> : image?.url && (
-            <img src={image.url} alt={`Page ${index + 1} of ${count}`}
+            <img src={image.url} draggable={false} alt={`Page ${index + 1} of ${count}`}
               onLoad={event => {
                 measure(index, event.currentTarget)
                 setImages(prev => new Map(prev).set(index, { ...image, ready: true }))
@@ -81,7 +83,7 @@ export function ContinuousPages({ cache, count, target, onIndex, sizing }: Props
   const center = frame && images.get(frame.center)
   const loading = !center?.ready && !center?.error
   return (
-    <div className={styles.container}>
+    <div ref={pan} className={styles.container}>
       <div ref={root} data-zoom className={styles.scroll} role="region" aria-label="Continuous pages" tabIndex={0}>
         <div ref={track} className={styles.track}>{rows}</div>
       </div>

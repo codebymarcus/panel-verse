@@ -1,4 +1,7 @@
 .reading {
+  [data-zoom] { user-select: none; }
+  [data-pannable], [data-zoom][role='region'] { cursor: grab; }
+  [data-panning] [data-zoom], [data-panning] button[data-page-edge]:enabled { cursor: grabbing; }
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -56,6 +59,7 @@
 }
 
 .viewport {
+  touch-action: none;
   position: relative;
   flex: 1;
   min-height: 0;
@@ -68,7 +72,7 @@
     background: transparent;
     border: none;
     padding: 0;
-    &:disabled { cursor: default; }
+    &:disabled { pointer-events: none; }
   }
   .back { left: 1.5rem; &:enabled { cursor: w-resize; } }
   .forward { right: 1.5rem; &:enabled { cursor: e-resize; } }
