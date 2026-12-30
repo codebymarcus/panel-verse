@@ -4,6 +4,7 @@ type Waiting = {
   resolve: (blob: Blob | null) => void
   reject: (error: unknown) => void
 }
+type NeighborReady = (index: number, blob: Blob) => void
 
 export function createPageCache(archive: Pick<Archive, 'count' | 'page'>, budget = 32 * 1024 * 1024) {
   const pages = new Map<number, Blob>()
@@ -12,6 +13,7 @@ export function createPageCache(archive: Pick<Archive, 'count' | 'page'>, budget
   const waiting = new Map<number, Waiting>()
   let neighbors: number[] = []
   let preload: number[] = []
+  let neighborReady: NeighborReady | undefined
   let closed = false
 
   function bytes() {
@@ -50,6 +52,7 @@ export function createPageCache(archive: Pick<Archive, 'count' | 'page'>, budget
         waiting.get(index)?.resolve(blob)
       } else if (neighbors.includes(index) && bytes() + blob.size <= budget) {
         pages.set(index, blob)
+        neighborReady?.(index, blob)
       }
     } catch (error) {
       // Failed speculative reads are retried when explicitly requested.
@@ -66,14 +69,19 @@ export function createPageCache(archive: Pick<Archive, 'count' | 'page'>, budget
     waiting.clear()
   }
 
-  function showPages(indices: number[]): Promise<Blob | null>[] {
+  function showPages(indices: number[], onNeighbor?: NeighborReady): Promise<Blob | null>[] {
     if (closed) return indices.map(() => Promise.resolve(null))
     cancelWaiting()
     visible = indices
+    neighborReady = onNeighbor
     neighbors = [Math.max(...indices) + 1, Math.min(...indices) - 1]
     preload = [...neighbors]
     for (const key of pages.keys()) {
       if (!visible.includes(key) && !neighbors.includes(key)) pages.delete(key)
+    }
+    for (const index of neighbors) {
+      const blob = pages.get(index)
+      if (blob) onNeighbor?.(index, blob)
     }
     const requests = indices.map(index => {
       const cached = pages.get(index)
@@ -90,6 +98,7 @@ export function createPageCache(archive: Pick<Archive, 'count' | 'page'>, budget
 
   function close() {
     closed = true
+    neighborReady = undefined
     cancelWaiting()
     pages.clear()
   }

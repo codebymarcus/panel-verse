@@ -19,6 +19,7 @@ type Session = {
 type Page = { index: number; url?: string; error?: string; ready?: boolean }
 
 type View = {
+  scroll?: { cache: ReturnType<typeof createPageCache>; target: { index: number } }
   source: Source | null
   count: number
   index: number
@@ -58,11 +59,20 @@ export function useReader() {
     setView(empty)
   }
 
-  async function show(target: number, { twoPages = paired, backwards = false, reflow = false } = {}) {
+  async function show(target: number, { twoPages = paired, backwards = false, reflow = false, continuous = !!view.scroll } = {}) {
     const session = active.current
     if (!session?.archive || !session.cache || !Number.isFinite(target)) return
     const { archive } = session
     const index = Math.max(0, Math.min(archive.count - 1, Math.trunc(target)))
+    if (continuous) {
+      session.index = index
+      session.paired = undefined
+      session.request++
+      release(session)
+      const scroll = { cache: session.cache, target: { index } }
+      setView(previous => ({ ...previous, count: archive.count, index, pages: [], scroll }))
+      return
+    }
     if (!reflow && index === session.index && session.paired === twoPages) return
     session.index = index
     session.paired = twoPages
@@ -73,7 +83,7 @@ export function useReader() {
     const isCurrent = () => active.current === session && session.request === request
     release(session)
     setView(previous => ({
-      ...previous, count: archive.count, index, pages: indices.map(index => ({ index })),
+      ...previous, count: archive.count, index, pages: indices.map(index => ({ index })), scroll: undefined,
     }))
     const requests = session.cache.showPages(indices)
     await Promise.all(requests.map(async (pending, position) => {
@@ -144,15 +154,27 @@ export function useReader() {
   function turn(delta: number) {
     const session = active.current
     if (session?.index === undefined || !session.archive) return
-    const target = turnTarget(session.index, session.archive.count, paired, delta, session.wide)
+    const target = turnTarget(session.index, session.archive.count, paired && !view.scroll, delta, session.wide)
     void show(target, { backwards: delta < 0 })
   }
 
   function togglePair() {
-    setPaired(!paired)
-    void show(view.index, { twoPages: !paired })
+    const twoPages = !!view.scroll || !paired
+    setPaired(twoPages)
+    void show(view.index, { twoPages, continuous: false })
+  }
+
+  function toggleScroll() {
+    void show(view.index, { continuous: !view.scroll })
+  }
+
+  function onScrollIndex(index: number) {
+    if (!active.current || !view.scroll) return
+    active.current.index = index
+    setView(previous => previous.index === index ? previous : { ...previous, index })
   }
 
   const pages = rtl ? [...view.pages].reverse() : view.pages
-  return { ...view, pages, paired, togglePair, rtl, setRtl, open, show, turn, close, imageLoaded, decodeFailed }
+  return { ...view, pages, paired, togglePair, toggleScroll, onScrollIndex, rtl, setRtl,
+    open, show, turn, close, imageLoaded, decodeFailed }
 }

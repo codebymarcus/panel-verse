@@ -1,0 +1,69 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
+import { createPageCache } from '../utils/cache'
+import { ContinuousPages } from './ContinuousPages'
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+test('holds the center through measurement and resize, then jumps without decoding intervening pages', async () => {
+  let width = 600
+  let resize!: () => void
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { resize = callback }
+    observe() {}
+    disconnect() {}
+  })
+  vi.stubGlobal('IntersectionObserver', class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  })
+  const live = new Set<string>()
+  let id = 0
+  vi.stubGlobal('URL', {
+    createObjectURL: () => {
+      const url = 'blob:' + ++id
+      live.add(url)
+      return url
+    },
+    revokeObjectURL: (url: string) => live.delete(url),
+  })
+  const page = vi.fn(async (index: number) => new Blob([String(index)]))
+  const cache = createPageCache({ count: 100, page })
+  const onIndex = vi.fn()
+  const props = { count: 100, cache, onIndex }
+  const { rerender, unmount } = render(<ContinuousPages {...props} target={{ index: 12 }} />)
+  const root = screen.getByRole('region', { name: 'Continuous pages' })
+  const img = await screen.findByAltText('Page 13 of 100')
+  await screen.findByAltText('Page 12 of 100')
+  await screen.findByAltText('Page 14 of 100')
+  root.scrollTop += 100
+  fireEvent.scroll(root)
+  const fraction = () => {
+    const slot = img.parentElement!
+    return (root.scrollTop + 200 - parseFloat(slot.style.top)) / parseFloat(slot.style.height)
+  }
+  const before = fraction()
+  Object.defineProperties(img, { naturalWidth: { value: 600 }, naturalHeight: { value: 1200 } })
+  fireEvent.load(img)
+  expect(fraction()).toBeCloseTo(before, 2)
+  width = 480
+  act(() => resize())
+  expect(fraction()).toBeCloseTo(before, 2)
+  expect(onIndex).toHaveBeenLastCalledWith(12)
+  rerender(<ContinuousPages {...props} target={{ index: 80 }} />)
+  await screen.findByAltText('Page 81 of 100')
+  expect(page.mock.calls.every(([i]) => Math.abs(i - 12) <= 1 || Math.abs(i - 80) <= 1)).toBe(true)
+  expect(screen.getAllByRole('img').length).toBeLessThanOrEqual(3)
+  expect(live.size).toBeLessThanOrEqual(3)
+  root.scrollTop += 720
+  fireEvent.scroll(root)
+  await waitFor(() => expect(onIndex).toHaveBeenLastCalledWith(81))
+  unmount()
+  expect(live.size).toBe(0)
+})

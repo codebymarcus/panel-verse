@@ -1,0 +1,28 @@
+.container {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.scroll {
+  height: 100%;
+  overflow: auto;
+  overflow-anchor: none;
+  scrollbar-gutter: stable both-edges;
+  &:focus-visible { outline-offset: -3px; }
+}
+
+.track {
+  position: relative;
+  max-width: 60rem;
+  margin: auto;
+}
+
+.slot {
+  position: absolute;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  img { width: 100%; height: 100%; object-fit: contain; }
+}

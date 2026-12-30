@@ -44,13 +44,14 @@
   }
   [role='status'] { color: var(--accent); font-variant-numeric: tabular-nums; }
   button[aria-pressed='true'] { background: var(--accent); color: #191424; }
-  @media (max-width: 58rem) {
+  @media (max-width: 65rem) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     font-size: .875rem;
     padding: .6rem;
     gap: .5rem;
     [role='status'] { text-align: right; }
+    button:nth-child(5) { grid-column: 1 / -1; grid-row: 3; }
   }
 }
 

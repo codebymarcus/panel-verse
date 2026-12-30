@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Choose **Continuous** to scroll from top to bottom, including in manga mode. The page counter follows the center of the reading area. Use the slider to jump or switch back to the previous layout at the current page.
+
 ## [0.3.1] - 2026-12-30
 
 ### Fixed

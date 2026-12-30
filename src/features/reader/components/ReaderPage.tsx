@@ -1,13 +1,14 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { fromDrop, pick } from '@/lib/files/source'
 import { useReader } from '../hooks/use-reader'
+import { ContinuousPages } from './ContinuousPages'
 import styles from './ReaderPage.module.scss'
 
 export function ReaderPage() {
   const { source, count, index, pages, error, open, close, show, turn, decodeFailed,
-    paired, togglePair, rtl, setRtl, imageLoaded } = useReader()
-  const first = Math.min(...pages.map(page => page.index))
-  const last = Math.max(...pages.map(page => page.index))
+    paired, togglePair, scroll, toggleScroll, onScrollIndex, rtl, setRtl, imageLoaded } = useReader()
+  const first = Math.min(index, ...pages.map(page => page.index))
+  const last = Math.max(index, ...pages.map(page => page.index))
   const loading = pages.some(page => !page.ready && !page.error)
   const [selectionError, setSelectionError] = useState('')
   const selection = useRef(0)
@@ -71,30 +72,35 @@ export function ReaderPage() {
               {pages.length === 2 ? `Pages ${first + 1}–${last + 1} of ${count}`
                 : <>Page {index + 1} of <span>{count} {count === 1 ? 'page' : 'pages'}</span></>}
             </span>
-            <button aria-pressed={paired} onClick={togglePair}>Two pages</button>
+            <button aria-pressed={paired && !scroll} onClick={togglePair}>Two pages</button>
+            <button aria-pressed={!!scroll} onClick={toggleScroll}>Continuous</button>
             <button aria-pressed={rtl} onClick={() => setRtl(!rtl)}>Right to left</button>
             {openButton}
             <button onClick={closeBook}>Close comic</button>
           </header>
           {selectionError && <p role="alert">{selectionError}</p>}
-          <section className={styles.viewport} aria-label="Comic page" data-pair={pages.length === 2}
-            aria-busy={loading}>
-            {pages.map(({ index: pageIndex, url, error }) => url ? (
-              <img key={url} src={url} alt={`Page ${pageIndex + 1} of ${count}`}
-                onLoad={event => imageLoaded(pageIndex, url, event.currentTarget)}
-                onError={() => decodeFailed(url)} />
-            ) : error ? (
-              <div key={pageIndex} className={styles.failure}>
-                <p role="alert">{error}</p>
-                {last < count - 1 && <button onClick={() => turn(1)}>Skip {pages.length === 2 ? 'spread' : 'page'}</button>}
-              </div>
-            ) : <span key={pageIndex} aria-hidden="true" />)}
-            {loading && <span className={styles.spinner} role="status" aria-label="Loading page" />}
-            <button className={rtl ? styles.forward : styles.back} aria-label="Turn back" tabIndex={-1}
-              disabled={first === 0} onClick={event => { event.currentTarget.blur(); turn(-1) }} />
-            <button className={rtl ? styles.back : styles.forward} aria-label="Turn forward" tabIndex={-1}
-              disabled={last === count - 1} onClick={event => { event.currentTarget.blur(); turn(1) }} />
-          </section>
+          {scroll ? (
+            <ContinuousPages {...scroll} count={count} onIndex={onScrollIndex} />
+          ) : (
+            <section className={styles.viewport} aria-label="Comic page" data-pair={pages.length === 2}
+              aria-busy={loading}>
+              {pages.map(({ index: pageIndex, url, error }) => url ? (
+                <img key={url} src={url} alt={`Page ${pageIndex + 1} of ${count}`}
+                  onLoad={event => imageLoaded(pageIndex, url, event.currentTarget)}
+                  onError={() => decodeFailed(url)} />
+              ) : error ? (
+                <div key={pageIndex} className={styles.failure}>
+                  <p role="alert">{error}</p>
+                  {last < count - 1 && <button onClick={() => turn(1)}>Skip {pages.length === 2 ? 'spread' : 'page'}</button>}
+                </div>
+              ) : <span key={pageIndex} aria-hidden="true" />)}
+              {loading && <span className={styles.spinner} role="status" aria-label="Loading page" />}
+              <button className={rtl ? styles.forward : styles.back} aria-label="Turn back" tabIndex={-1}
+                disabled={first === 0} onClick={event => { event.currentTarget.blur(); turn(-1) }} />
+              <button className={rtl ? styles.back : styles.forward} aria-label="Turn forward" tabIndex={-1}
+                disabled={last === count - 1} onClick={event => { event.currentTarget.blur(); turn(1) }} />
+            </section>
+          )}
           <nav className={styles.navigation} aria-label="Page navigation" dir={rtl ? 'rtl' : 'ltr'}>
             <button aria-label="Previous page" disabled={first === 0} onClick={() => turn(-1)}>
               <span aria-hidden="true">{rtl ? '→' : '←'}</span> Previous
