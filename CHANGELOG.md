@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.7.0] - 2026-12-30
+
 ### Added
 
 - Remember the reading layout, right-to-left setting and page fit across tabs and browser restarts on this device.
