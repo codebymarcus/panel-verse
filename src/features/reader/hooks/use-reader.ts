@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { openArchive, type Archive } from '@/lib/archive/archive'
 import type { Source } from '@/lib/files/source'
+import { createPageCache } from '../utils/cache'
 
 type Session = {
   controller: AbortController
   archive?: Archive
+  cache?: ReturnType<typeof createPageCache>
+  index?: number
   request: number
   url?: string
 }
@@ -27,6 +30,7 @@ function release(session: Session) {
 function dispose(session: Session | null) {
   if (!session) return
   release(session)
+  session.cache?.close()
   if (session.archive) session.archive.close()
   else session.controller.abort()
 }
@@ -46,17 +50,20 @@ export function useReader() {
     setView(empty)
   }
 
-  async function show(index: number) {
+  async function show(target: number) {
     const session = active.current
-    if (!session?.archive) return
+    if (!session?.archive || !session.cache || !Number.isFinite(target)) return
     const { archive } = session
+    const index = Math.max(0, Math.min(archive.count - 1, Math.trunc(target)))
+    if (index === session.index) return
+    session.index = index
     const request = ++session.request
     const isCurrent = () => active.current === session && session.request === request
     release(session)
     setView(previous => ({ ...previous, count: archive.count, index, url: null, error: '' }))
     try {
-      const blob = await archive.page(index)
-      if (!isCurrent()) return
+      const blob = await session.cache.show(index)
+      if (!blob || !isCurrent()) return
       const url = URL.createObjectURL(blob)
       session.url = url
       setView(previous => ({ ...previous, url }))
@@ -76,6 +83,7 @@ export function useReader() {
       const archive = await openArchive(source.file, session.controller.signal)
       if (active.current !== session) return archive.close()
       session.archive = archive
+      session.cache = createPageCache(archive)
       await show(0)
     } catch (error) {
       if (active.current !== session) return
@@ -93,5 +101,10 @@ export function useReader() {
     }))
   }
 
-  return { ...view, open, show, close, decodeFailed }
+  function turn(delta: number) {
+    const index = active.current?.index
+    if (index !== undefined) void show(index + delta)
+  }
+
+  return { ...view, open, show, turn, close, decodeFailed }
 }

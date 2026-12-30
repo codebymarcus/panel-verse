@@ -1,14 +1,29 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { fromDrop, pick } from '@/lib/files/source'
 import { useReader } from '../hooks/use-reader'
 import styles from './ReaderPage.module.scss'
 
 export function ReaderPage() {
-  const { source, count, index, url, error, open, close, show, decodeFailed } = useReader()
+  const { source, count, index, url, error, open, close, show, turn, decodeFailed } = useReader()
   const [selectionError, setSelectionError] = useState('')
   const selection = useRef(0)
 
   useEffect(() => () => { selection.current++ }, [])
+
+  const onArrow = useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    if (event.target instanceof HTMLElement &&
+      (event.target.isContentEditable || event.target.matches('input, textarea, select'))) return
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    turn(event.key === 'ArrowLeft' ? -1 : 1)
+  })
+
+  useEffect(() => {
+    if (!count) return
+    window.addEventListener('keydown', onArrow)
+    return () => window.removeEventListener('keydown', onArrow)
+  }, [count])
 
   async function select(files?: FileList) {
     const id = ++selection.current
@@ -58,7 +73,22 @@ export function ReaderPage() {
                 {index + 1 < count && <button onClick={() => void show(index + 1)}>Skip page</button>}
               </div>
             ) : <p role="status">Loading page…</p>}
+            <button className={styles.back} aria-label="Turn back" tabIndex={-1}
+              disabled={index === 0} onClick={() => turn(-1)} />
+            <button className={styles.forward} aria-label="Turn forward" tabIndex={-1}
+              disabled={index === count - 1} onClick={() => turn(1)} />
           </section>
+          <nav className={styles.navigation} aria-label="Page navigation">
+            <button aria-label="Previous page" disabled={index === 0} onClick={() => turn(-1)}>
+              <span aria-hidden="true">←</span> Previous
+            </button>
+            <input type="range" aria-label="Page" min={1} max={count} value={index + 1}
+              aria-valuetext={`Page ${index + 1} of ${count}`} disabled={count === 1}
+              onChange={event => void show(event.currentTarget.valueAsNumber - 1)} />
+            <button aria-label="Next page" disabled={index === count - 1} onClick={() => turn(1)}>
+              Next <span aria-hidden="true">→</span>
+            </button>
+          </nav>
         </>
       ) : (
         <section className={styles.drop}>

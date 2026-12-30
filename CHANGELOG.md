@@ -6,8 +6,9 @@
 
 - Open the reader in a dedicated Chrome tab from the extension toolbar.
 - Select a local CBZ file with the file picker or drag and drop. The reader shows the selected filename and keeps the current selection if you cancel or choose an unsupported file.
-
 - The reader now shows the page count after selection. A local worker sorts image paths numerically, ignores hidden files and metadata, and extracts individual pages on demand.
 - Empty, encrypted and damaged CBZ files now show specific guidance. You can choose another file immediately without reloading the tab.
 - The reader limits each archive to 10,000 entries and each extracted page to 128 MiB. It checks page sizes during indexing and extraction.
 - Opening a comic now displays its first page fitted to the window. You can skip a damaged image when another page follows, switch files or close the comic.
+- Turn pages with the left and right arrow keys, page edges or Previous and Next buttons. Drag the page slider to jump through a comic.
+- The reader preloads neighboring pages and keeps at most three page files in its cache. Rapid jumps prioritize the latest selection.
