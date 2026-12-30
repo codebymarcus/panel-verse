@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Import a folder and its subfolders with live progress, error details and a Cancel button that keeps completed imports.
+
 ## [0.9.0] - 2026-12-30
 
 ### Added

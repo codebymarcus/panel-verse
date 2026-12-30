@@ -11,6 +11,8 @@ New tabs start in **Two pages** mode until you choose another layout. Chrome rem
 
 ## Adding comics
 
+Choose **Import Folder** to scan a directory and its subfolders for .cbz files. The reader asks for read access only. It shows the current path and counts as files are processed. **Cancel** stops the scan and keeps completed imports. Choose the same folder again to pick up remaining files. Files that could not be read appear under **Show errors**.
+
 Choose **Import Files** in Library and select one or more CBZ files. The library stores local references and metadata. Import checks the file extension and access. The reader checks the archive contents when you open it. Selecting the same linked file again counts it as existing. Two files with the same name in different folders can have separate entries.
 
 Click a comic cover or **Read** to open it. Chrome may ask you to allow read access again after a restart or extension reload. If the file moved or access is unavailable, choose **Locate** on its card and select the original CBZ. Confirm the link only if it is the same comic. Its saved position stays with the library entry.

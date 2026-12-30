@@ -72,19 +72,25 @@ export async function resolveBook(source: Source, signal?: AbortSignal): Promise
   return (await resolveBookRecord(source, { signal })).bookId
 }
 
-export async function resolveBookRecord(source: Source, { signal, importing = false }: {
+export async function resolveBookRecord(source: Source, { signal, importing = false, location }: {
   signal?: AbortSignal
   importing?: boolean
+  location?: { rootId: string; relativePath: string }
 } = {}) {
   async function resolve() {
     signal?.throwIfAborted()
     const db = await openDb()
     try {
       // Handle comparisons must run outside an IndexedDB transaction.
-      const previous = await matchBook(await readBooks(db), source, signal)
+      const books = await readBooks(db)
+      // Other paths under this same directory cannot be this entry.
+      const candidates = location ? books.filter(book =>
+        book.rootId !== location.rootId || book.relativePath === location.relativePath) : books
+      const previous = await matchBook(candidates, source, signal)
       signal?.throwIfAborted()
       const book = {
         ...previous,
+        ...location,
         ...fileMetadata(source.file),
         bookId: previous?.bookId ?? crypto.randomUUID(),
         createdAt: previous?.createdAt ?? Date.now(),

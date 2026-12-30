@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { fromDrop, pick } from '@/lib/files/source'
 import { BookCard } from './BookCard'
+import { ImportStatus } from './ImportStatus'
+import { useImport } from '../hooks/use-import'
 import { importedBooks } from '../api/import'
 import type { ImportSummary, LibraryPageProps } from '../types'
 import styles from './LibraryPage.module.scss'
@@ -11,8 +13,10 @@ export function LibraryPage({ onOpen, onImport }: LibraryPageProps) {
   const selection = useRef(0)
   const [books, setBooks] = useState<Awaited<ReturnType<typeof importedBooks>>>([])
   const [summary, setSummary] = useState<ImportSummary>()
-  const [busy, setBusy] = useState(false)
+  const [importingFiles, setBusy] = useState(false)
   const [revision, setRevision] = useState(0)
+  const folder = useImport(() => setRevision(value => value + 1))
+  const busy = importingFiles || !!folder.progress?.running
 
   useEffect(() => {
     let active = true
@@ -25,6 +29,7 @@ export function LibraryPage({ onOpen, onImport }: LibraryPageProps) {
   }, [revision])
 
   async function startImport() {
+    folder.clear()
     selection.current++
     setBusy(true)
     setError('')
@@ -83,8 +88,15 @@ export function LibraryPage({ onOpen, onImport }: LibraryPageProps) {
           {books.length > 0 && <button disabled={busy} className={styles.secondary}
             onClick={() => void select()}>Open CBZ</button>}
           <button disabled={busy} onClick={() => void startImport()}>Import Files</button>
+          <button disabled={busy} className={styles.secondary} onClick={() => {
+            selection.current++
+            setError('')
+            setSummary(undefined)
+            void folder.startFolder()
+          }}>Import Folder</button>
         </div>
-        {busy && <p role="status">Importing files…</p>}
+        {folder.progress && <ImportStatus progress={folder.progress} cancel={folder.cancel} />}
+        {importingFiles && <p role="status">Importing files…</p>}
         {summary && <p role="status" className={styles.summary}>
           {summary.added} added · {summary.existing} existing · {summary.failed} failed · {summary.cancelled} cancelled
           {summary.failed > 0 && ' — Check file access and select .cbz files.'}
