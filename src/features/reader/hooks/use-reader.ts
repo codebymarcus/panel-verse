@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { openArchive, type Archive } from '@/lib/archive/archive'
 import type { Source } from '@/lib/files/source'
+import { resolveBook } from '@/lib/storage/db'
 import { createPageCache } from '../utils/cache'
 import { defaultPrefs, type Prefs } from '../types'
 import { spread, turnTarget } from '../utils/layout'
 
 type Session = {
+  bookId?: string
   controller: AbortController
   archive?: Archive
   cache?: ReturnType<typeof createPageCache>
@@ -20,6 +22,7 @@ type Session = {
 type Page = { index: number; url?: string; error?: string; ready?: boolean }
 
 type View = {
+  storageError?: string
   scroll?: { cache: ReturnType<typeof createPageCache>; target: { index: number } }
   source: Source | null
   count: number
@@ -39,8 +42,8 @@ function dispose(session: Session | null) {
   if (!session) return
   release(session)
   session.cache?.close()
-  if (session.archive) session.archive.close()
-  else session.controller.abort()
+  session.archive?.close()
+  session.controller.abort()
 }
 
 export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial<Prefs>) => void) {
@@ -122,6 +125,13 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
       if (active.current !== session) return archive.close()
       session.archive = archive
       session.cache = createPageCache(archive)
+      try {
+        session.bookId = await resolveBook(source, session.controller.signal)
+      } catch {
+        if (active.current !== session) return
+        setView(previous => ({ ...previous, storageError: 'Could not access saved comic records. You can still read this file.' }))
+      }
+      if (active.current !== session) return
       await show(0, { continuous: continuousMode })
     } catch (error) {
       if (active.current !== session) return

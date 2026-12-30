@@ -20,7 +20,7 @@ type Props = {
 export function ReaderPage({ prefs = defaultPrefs, update, preferenceError }: Props) {
   const pan = usePan()
   const { sizing, changeZoom, fitTo, leavePage, edgeClick, doubleClick } = useZoom(prefs.fit)
-  const { source, count, index, pages, error, open, close, show, turn: turnPage, decodeFailed,
+  const { source, count, index, pages, error, storageError, open, close, show, turn: turnPage, decodeFailed,
     paired, togglePair, scroll, toggleScroll, onScrollIndex, rtl, setRtl, imageLoaded, thumbnail } = useReader(prefs, update)
   const [thumbnails, setThumbnails] = useState(false)
   const first = Math.min(index, ...pages.map(page => page.index))
@@ -114,6 +114,7 @@ export function ReaderPage({ prefs = defaultPrefs, update, preferenceError }: Pr
           </header>
           {selectionError && <p role="alert">{selectionError}</p>}
           {preferenceError && <p role="alert">{preferenceError}</p>}
+          {storageError && <p role="alert">{storageError}</p>}
           {scroll ? (
             <ContinuousPages {...scroll} count={count} onIndex={onScrollIndex} sizing={sizing} />
           ) : (

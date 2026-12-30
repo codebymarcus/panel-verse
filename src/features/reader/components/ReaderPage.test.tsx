@@ -2,6 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ReaderPage } from './ReaderPage'
+import { resolveBook } from '@/lib/storage/db'
+
+vi.mock('@/lib/storage/db', () => ({ resolveBook: vi.fn(async () => 'book-id') }))
 
 const close = vi.fn()
 vi.mock('@/lib/archive/archive', () => ({
@@ -10,6 +13,14 @@ vi.mock('@/lib/archive/archive', () => ({
     return { count: 10, close, page: async () => new Blob() }
   },
 }))
+
+test('keeps the comic readable if local storage fails', async () => {
+  vi.mocked(resolveBook).mockRejectedValueOnce(new Error('Unavailable'))
+  render(<ReaderPage />)
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Book.cbz')] } })
+  expect(await screen.findByRole('alert')).toHaveTextContent('You can still read this file')
+  expect(await screen.findByAltText('Page 1 of 10')).toBeInTheDocument()
+})
 
 test('reports the indexed page count and closes the archive on unmount', async () => {
   const { unmount } = render(<ReaderPage />)
@@ -24,6 +35,7 @@ test('reports the indexed page count and closes the archive on unmount', async (
 })
 
 beforeEach(() => {
+  close.mockClear()
   let id = 0
   vi.stubGlobal('URL', { createObjectURL: () => 'blob:' + ++id, revokeObjectURL: vi.fn() })
 })

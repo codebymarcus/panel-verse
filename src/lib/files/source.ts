@@ -3,6 +3,10 @@ export type Source = {
   handle?: FileSystemFileHandle
 }
 
+export function fileMetadata({ name, size, lastModified }: File) {
+  return { name, size, lastModified }
+}
+
 function validate(file: File | undefined): Source {
   if (!file || !/\.cbz$/i.test(file.name)) {
     throw new Error('Choose one CBZ file (.cbz).')
