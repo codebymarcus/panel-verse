@@ -4,6 +4,8 @@
 
 ### Added
 
+- Choose Single page, Two pages or Continuous from an animated switch in the reader header. The footer groups thumbnails and bookmarks, page navigation and zoom. Compact controls have hover labels and keyboard focus indicators.
+
 - Save page bookmarks for each comic, including either side of a spread. Jump to saved pages in reading order and remove bookmarks even if the page is no longer available.
 
 - Folder imports use the parent folder and a clear volume or chapter number to group and sort comics. Use Edit to correct the title, series or order, or reset to suggestions. Corrections survive folder sync and leave original files untouched.

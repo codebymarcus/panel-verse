@@ -43,9 +43,15 @@ Drag-and-drop and the fallback file picker may provide only a file. If the name,
 
 Chrome stores settings, file references, metadata and progress locally in your profile. To erase all reader data, close the reader tabs, open `chrome://extensions`, choose **Remove** on Comic Reader and confirm. This also removes the extension. You can load `dist` again for a fresh start. Original CBZ files stay on disk.
 
+## Reader controls
+
+Use the top switch to choose **Single page**, **Two pages** or **Continuous**. The back arrow returns to the library. The top-right icons switch reading direction, open a CBZ and toggle fullscreen. Hover over an icon to see its label.
+
+The footer groups thumbnails and bookmarks on the left, page navigation in the middle and fit and zoom on the right. Click the zoom percentage to reset it.
+
 ## Page bookmarks
 
-Open **Bookmarks** in the reader toolbar and choose **Bookmark page** for the page you want. In Two pages mode you can save either page independently. In Continuous mode the button follows the page at the center of the screen.
+Open **Bookmarks** in the footer and choose **Bookmark page** for the page you want. In Two pages mode you can save either page independently. In Continuous mode the button follows the page at the center of the screen.
 
 Select a saved page to jump to it or choose **Remove** to delete the bookmark. Bookmarks are stored locally for each comic. If a replacement file has fewer pages, out-of-range bookmarks appear as **Unavailable** and can still be removed.
 

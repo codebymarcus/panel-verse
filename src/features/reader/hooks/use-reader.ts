@@ -244,18 +244,13 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
     void show(target, { backwards: delta < 0 })
   }
 
-  function togglePair() {
-    const twoPages = !!view.scroll || !paired
+  function setMode(mode: Prefs['mode']) {
+    const twoPages = mode === 'spread'
+    const continuous = mode === 'continuous'
     setPaired(twoPages)
-    setContinuousMode(false)
-    update?.({ mode: twoPages ? 'spread' : 'single' })
-    void show(view.index, { twoPages, continuous: false })
-  }
-
-  function toggleScroll() {
-    setContinuousMode(!view.scroll)
-    update?.({ mode: view.scroll ? (paired ? 'spread' : 'single') : 'continuous' })
-    void show(view.index, { continuous: !view.scroll })
+    setContinuousMode(continuous)
+    update?.({ mode })
+    void show(view.index, { twoPages, continuous })
   }
 
   function onScrollIndex(index: number, offset: number) {
@@ -270,6 +265,6 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
     active.current?.cache?.thumbnail(index, signal) ?? Promise.resolve(null), [])
 
   const pages = rtl ? [...view.pages].reverse() : view.pages
-  return { ...view, pages, paired, togglePair, toggleScroll, onScrollIndex, rtl, setRtl,
+  return { ...view, pages, paired, setMode, onScrollIndex, rtl, setRtl,
     open, show, turn, close, imageLoaded, decodeFailed, thumbnail, onScrollDisplay }
 }
