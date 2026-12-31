@@ -9,6 +9,7 @@
 
 ### Added
 
+- Search by title or series across the library or inside a folder. Combine search with favorites and reading status, then clear filters to restore the collection.
 - Choose Grid or List for comics and keep that choice across visits. Both layouts show saved progress and file availability. Large collections load in batches as you scroll.
 
 - Browse linked folders as stacks of up to three covers. Hover or focus to fan them out, then open a folder to spread the covers into its grid. Folder sync and reconnect controls are under Manage folders.

@@ -2,6 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { fromDrop, pick } from '@/lib/files/source'
 import { libraryPages } from '@/lib/storage/progress'
 import { BookCard } from './BookCard'
+import { LibraryControls } from './LibraryControls'
+import { useLibrary } from '../hooks/use-library'
+import { emptyQuery } from '../utils/filter'
 import { animate, useReducedMotion } from 'framer-motion'
 import { FolderStack, previewCount } from './FolderStack'
 import { ImportStatus } from './ImportStatus'
@@ -56,7 +59,8 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
     else individual.push(book)
   }
   const current = sync.roots.find(root => root.rootId === folderId)
-  const visible = current ? groups.get(current.rootId)! : individual
+  const { active: filtering, matches, query, setQuery } = useLibrary(books, pages, current?.rootId)
+  const visible = filtering ? matches : current ? groups.get(current.rootId)! : individual
   useEffect(() => {
     if (!more.current || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(([entry]) => {
@@ -89,6 +93,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
   }, [folderId, reduced, view])
 
   function browse(id?: string, origin?: DOMRect) {
+    setQuery(emptyQuery)
     setLimit(batchSize)
     stackOrigin.current = origin
     selection.current++
@@ -104,6 +109,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
     setError('')
     try {
       await clearImports()
+      setQuery(emptyQuery)
       onFolder()
       sync.clear()
       folder.clear()
@@ -210,7 +216,12 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
           <button id="all-folders" className={styles.secondary} onClick={() => browse()}>← All folders</button>
           <h2>{current.name}</h2>
           <small>{visible.length} {visible.length === 1 ? 'comic' : 'comics'}</small>
-        </div> : sync.roots.length > 0 && <>
+        </div> : null}
+        {books.length > 0 && <LibraryControls folder={current?.name} query={query} onChange={next => {
+          setLimit(batchSize)
+          setQuery(next)
+        }} />}
+        {!current && !filtering && sync.roots.length > 0 && <>
           <h2>Folders</h2>
           <ul className={styles.books} aria-label="Folders">
             {sync.roots.map(root => <FolderStack key={root.rootId} id={'folder-' + root.rootId}
@@ -219,7 +230,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
           {individual.length > 0 && <h2>Individual comics</h2>}
         </>}
         {visible.length > 0 && <div className={styles.views} role="group" aria-label="Comic layout">
-          <small>{Math.min(limit, visible.length)} of {visible.length} shown</small>
+          <small role="status">{Math.min(limit, visible.length)} of {visible.length} shown</small>
           <button aria-pressed={view === 'grid'} onClick={() => switchView('grid')}>
             <svg aria-hidden="true" width="16" height="16" fill="currentColor"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg>Grid
           </button>
@@ -237,7 +248,9 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
               const source = await resolve()
               if (source && id === selection.current) onOpen(source)
             }} />)}
-        </ul> : current ? <p>No comics in this folder. Sync after adding CBZ files.</p>
+        </ul> : filtering && books.length ? <p role="status" className={styles.empty}>
+          No matching comics. Try another title or clear filters.
+        </p> : current ? <p>No comics in this folder. Sync after adding CBZ files.</p>
           : !sync.roots.length && <section className={styles.empty} aria-labelledby="open-title">
           <svg width="230" viewBox="0 0 240 142" aria-hidden="true">
             <defs>

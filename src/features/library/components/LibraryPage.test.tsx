@@ -19,6 +19,21 @@ function Library() {
     openBook={vi.fn()} onImport={vi.fn()} onOpen={vi.fn()} />
 }
 
+test('search spans folders at home, stays scoped inside a folder and clears without losing the folder', async () => {
+  const user = userEvent.setup()
+  render(<Library />)
+  const search = await screen.findByRole('searchbox')
+  await user.type(search, 'issue 4')
+  expect(screen.getByRole('button', { name: 'Read Issue 4' })).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+  await user.click(screen.getByRole('button', { name: /Issues 4 comics/ }))
+  await user.type(screen.getByRole('searchbox'), 'issue 4')
+  expect(screen.getByText(/No matching comics/)).toBeVisible()
+  expect(screen.queryByText(/Your library is empty/)).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+  expect(screen.getAllByRole('button', { name: /^Read Issue/ })).toHaveLength(4)
+})
+
 test('keyboard view switch preserves comic order and persists across visits', async () => {
   const user = userEvent.setup()
   const { unmount } = render(<Library />)
