@@ -14,6 +14,8 @@ import { useImport } from '../hooks/use-import'
 import { useSync } from '../hooks/use-sync'
 import { SyncPanel } from './SyncPanel'
 import { clearImports, libraryBooks } from '../api/import'
+import { reconnect } from '../api/reconnect'
+import { EditBook } from './EditBook'
 import type { ImportSummary, LibraryContext, LibraryPageProps } from '../types'
 import styles from './LibraryPage.module.scss'
 
@@ -26,7 +28,7 @@ function savedView(): LibraryView {
   catch { return 'grid' }
 }
 
-export function LibraryPage({ onOpen, onImport, openBook, startup = false, folderId, onFolder, context }: LibraryPageProps) {
+export function LibraryPage({ onOpen, onImport, openBook, startup = false, recoveryId, folderId, onFolder, context }: LibraryPageProps) {
   const reduced = useReducedMotion()
   const [view, setView] = useState(() => context?.view ?? savedView())
   const [limit, setLimit] = useState(context?.limit ?? batchSize)
@@ -43,6 +45,9 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
   const selection = useRef(0)
   useEffect(() => () => { selection.current++ }, [])
   const [books, setBooks] = useState<Book[]>([])
+  const recovery = recoveryId && books.find(book => book.bookId === recoveryId)
+  const [recovering, setRecovering] = useState(false)
+  const [editing, setEditing] = useState<Book>()
   const imported = books.filter(book => book.importedAt != null)
   const favorites = useFavorites((id, favorite) => {
     setBooks(items => items.map(item => item.bookId === id ? { ...item, favorite } : item))
@@ -58,7 +63,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
     folder.clear()
     setRevision(value => value + 1)
   })
-  const busy = importing || !!sync.current
+  const busy = importing || !!sync.current || recovering
   const groups = new Map(sync.roots.map(root => [root.rootId, [] as typeof books]))
   const individual: typeof books = []
   for (const book of imported) {
@@ -180,6 +185,18 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
     }
   }
 
+  async function resume(bookId: string, locate: boolean) {
+    const id = ++selection.current
+    setRecovering(true)
+    setError('')
+    try {
+      const source = await (locate ? reconnect(bookId) : openBook(bookId))
+      if (source && selection.current === id) onOpen(source, { query, view, limit, top: window.scrollY })
+    } catch (reason) {
+      if (selection.current === id) setError(reason instanceof Error ? reason.message : 'Could not resume this comic.')
+    } finally { setRecovering(false) }
+  }
+
   async function select(files?: FileList) {
     if (busy) return
     const id = ++selection.current
@@ -199,6 +216,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
     return <BookCard key={book.bookId} id={cardId} book={book} disabled={busy} openBook={openBook}
       page={pages.get(book.bookId)}
       saving={!!favorites.pending} onFavorite={() => void favorites.toggle(book)}
+      onEdit={() => setEditing(book)}
       shared={view === 'grid' && !!current && index < previewCount && !reduced}
       reveal={view === 'grid' && !!current && index >= spreadLimit && !reduced}
       onSelect={async resolve => {
@@ -224,6 +242,8 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
         setDragging(false)
         void select(event.dataTransfer.files)
       }}>
+      {editing && <EditBook book={editing} onClose={() => setEditing(undefined)}
+        onSaved={() => setRevision(value => value + 1)} />}
       <header className={styles.bar}>
         <div className={styles.brand}>
           <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
@@ -248,6 +268,13 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
             void folder.startFolder()
           }}>Import Folder</button>
         </div>
+        {recovery && <section className={styles.recovery} aria-label="Resume last comic">
+          <span>Restore access to <strong>{recovery.title}</strong> to resume
+            {pages.has(recovery.bookId) && ` on page ${pages.get(recovery.bookId)}`}.</span>
+          {recovery.handle && recovery.availability !== 'missing' &&
+            <button disabled={busy} onClick={() => void resume(recovery.bookId, false)}>Reconnect</button>}
+          <button disabled={busy} onClick={() => void resume(recovery.bookId, true)}>Locate</button>
+        </section>}
         <SyncPanel sync={sync} disabled={importing} />
         {folder.progress && !sync.current && <ImportStatus progress={folder.progress} cancel={folder.cancel} />}
         {importingFiles && <p role="status">Importing files…</p>}

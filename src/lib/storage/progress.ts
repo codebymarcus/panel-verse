@@ -1,6 +1,33 @@
 import { openDb } from './db'
+import type { Book } from './catalog'
 
 export type Position = { bookId: string; index: number; offset: number }
+
+function writeReadingState(db: IDBDatabase, position: Position, completedAt?: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['positions', 'books'], 'readwrite')
+    const books = tx.objectStore('books')
+    const request = books.get(position.bookId)
+    let title: string
+    tx.onabort = () => reject(tx.error)
+    tx.oncomplete = () => resolve(title)
+    request.onsuccess = () => {
+      const book: Book | undefined = request.result
+      if (!book) return tx.abort()
+      title = book.manualTitle ?? book.title ?? book.name.replace(/\.cbz$/i, '')
+      books.put({ ...book, completedAt })
+      tx.objectStore('positions').put(position)
+    }
+  })
+}
+
+export function finishBook(db: IDBDatabase, bookId: string, lastIndex: number) {
+  return writeReadingState(db, { bookId, index: lastIndex, offset: 1 }, Date.now())
+}
+
+export function restartBook(db: IDBDatabase, bookId: string) {
+  return writeReadingState(db, { bookId, index: 0, offset: 0 })
+}
 
 export async function libraryPages() {
   const db = await openDb()

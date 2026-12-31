@@ -68,6 +68,18 @@
   progress { width: 100%; accent-color: var(--accent); margin: .4rem 0; }
   summary { cursor: pointer; }
 }
+.recovery {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  background: #272134;
+  border-radius: .8rem;
+  span { flex: 1 1 16rem; overflow-wrap: anywhere; }
+}
+
 .summary { color: var(--accent); }
 .manage { padding-bottom: .85rem; color: var(--muted); }
 .path {
@@ -196,6 +208,30 @@
   > button.secondary { padding: .5rem .85rem; font-size: .85rem; }
 }
 .item { position: relative; }
+.library button.edit {
+  position: absolute;
+  top: .45rem;
+  left: .45rem;
+  padding: .45rem .65rem;
+  font-size: .8rem;
+  background: #15131ded;
+  color: white;
+}
+.editor {
+  width: min(26rem, 92vw);
+  background: #211c2c;
+  color: white;
+  border: 1px solid #51455f;
+  border-radius: 1rem;
+  padding: 1.4rem;
+  overflow-wrap: anywhere;
+  &::backdrop { background: #090710ba; }
+  form, label { display: grid; gap: .6rem; }
+  h2 { margin: 0; }
+  small { color: var(--muted); }
+  input { width: 100%; background: #15131d; color: white; border: 1px solid #675a76; border-radius: .5rem; padding: .7rem; }
+  footer { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+}
 .library button.star {
   position: absolute;
   top: .45rem;

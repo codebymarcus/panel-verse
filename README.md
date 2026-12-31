@@ -21,7 +21,7 @@ The library caches reduced first-page images locally. A cover may be unavailable
 
 ## Syncing folders
 
-Choose **Sync Folder** beside one linked directory or **Sync All** to check every linked directory. **Sync on Startup** is optional and off by default. It runs once when the extension page opens, including on reload. It does not run when you return from reading or continuously watch the filesystem.
+Choose **Sync Folder** beside one linked directory or **Sync All** to check every linked directory. **Sync on Startup** is optional and off by default. It runs the first time the library appears in a new reader tab or after a reload. If a comic resumes automatically, the check waits until you return to the library.
 
 The summary counts added, updated, missing, unchanged and failed items. Each folder shows its last successful sync time. Changed comics receive fresh cover previews. If a folder is inaccessible or a possible rename or replacement needs confirmation, use **Review sync issues** and run **Sync Folder** manually. Startup sync never asks for file permissions or confirmation.
 
@@ -35,11 +35,39 @@ For one missing comic, choose **Locate** on its card. If you select a different 
 
 ## Resuming a comic
 
-Use **Open CBZ** to select the original file again after closing a tab or restarting Chrome. The reader remembers the last page or the point in continuous mode that was centered on screen. It keeps separate records for files in different folders when Chrome provides file handles.
+Refreshing the reader tab reopens the current comic at its saved position. For a dropped comic without a file handle, the reader keeps the file in the tab's history state until you choose **Back to Library**. If Chrome no longer has read access, open the comic again from the library.
+
+Opening Panel Verse in a new tab automatically resumes the last comic you successfully viewed, including after a browser restart. It restores your saved reading preferences and page or centered position in Continuous mode. If the last comic is finished or removed, the library opens without selecting an older comic.
+
+If Chrome needs permission, choose **Reconnect** to grant access or **Locate** to select the original CBZ. Dropped files without a saved handle need **Locate** after closing the tab. Confirm only if it is the same comic. Your progress stays with the original library entry.
 
 Drag-and-drop and the fallback file picker may provide only a file. If the name, size and modification date match a saved comic, confirm only when you recognize it. Cancel skips that match. If you skip all matches, the reader creates a separate record. Changing the file or moving it may prevent automatic recognition.
 
 Chrome stores settings, file references, metadata and progress locally in your profile. To erase all reader data, close the reader tabs, open `chrome://extensions`, choose **Remove** on Comic Reader and confirm. This also removes the extension. You can load `dist` again for a fresh start. Original CBZ files stay on disk.
+
+## Reader controls
+
+Use the top switch to choose **Single page**, **Two pages** or **Continuous**. The back arrow returns to the library. The top-right icons switch reading direction, open a CBZ and toggle fullscreen. Hover over an icon to see its label.
+
+The footer groups thumbnails and bookmarks on the left, page navigation in the middle and fit and zoom on the right. Click the zoom percentage to reset it.
+
+## Finishing a comic
+
+Viewing the last page keeps the comic in Reading. Choose **Finish**, click the forward edge or press the forward arrow again (Left in right-to-left mode) to finish the comic. In Continuous mode, pause at the bottom and scroll down again or swipe up.
+
+On the End of Book screen, **Back to Library** keeps the comic marked Finished. Use the library's **Finished** filter to find it. **Read Again** clears the completion mark and restarts on page 1. Your bookmarks stay intact.
+
+When the library has a unique next issue, select **Read Next Chapter** on the End of Book screen. The button shows the next title and its cover when available. If the order is unclear, use **Edit** to give both comics the same series and distinct numeric orders. Import or link the next file so the reader can open it.
+
+**Auto-advance** is off by default. Turn it on in the reader header using the skip-forward icon to open the next issue automatically after you finish. Chrome saves this preference locally. The reader checks the next file without requesting permissions and resumes its saved page if available. Holding the forward arrow through the transition won't skip pages in the new issue.
+
+If there is no unique next issue, the End of Book screen appears. If opening fails, your finished comic stays marked Finished. Try **Read Next Chapter** to grant access or use **Back to Library** to locate or reconnect the file.
+
+## Page bookmarks
+
+Open **Bookmarks** in the footer and choose **Bookmark page** for the page you want. In Two pages mode you can save either page independently. In Continuous mode the button follows the page at the center of the screen.
+
+Select a saved page to jump to it or choose **Remove** to delete the bookmark. Bookmarks are stored locally for each comic. If a replacement file has fewer pages, out-of-range bookmarks appear as **Unavailable** and can still be removed.
 
 ## Verification and licenses
 

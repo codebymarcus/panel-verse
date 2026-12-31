@@ -1,0 +1,67 @@
+# Panel Verse progress
+
+## Current checkpoint
+
+**Next up is Phase 2, Task 19 — Remove a local library entry safely.** No implementation task is in progress.
+
+Start with the [Task 19 acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#19--remove-a-local-library-entry-safely). Confirm history and bookmark loss, cancel pending covers, remove local records atomically and verify original file bytes remain unchanged.
+
+- Last verified on 2026-12-31. Working branch `phase-2/organization`.
+- Latest release [v0.11.0](CHANGELOG.md#0110---2026-12-31) on `phase-2/organization`. The annotated tag identifies the release commit. The previous `phase-2/library` branch was merged into `main` in PR #1 at `47c5cd9`.
+- Release checks passed with a clean install, lint, 152 tests and production build. Chrome for Testing loaded the unpacked v0.11.0 extension, displayed the sample comic on page 7, saved Auto-advance in Chrome storage and offered Locate for page 7 after closing and reopening the tab.
+- Task 18 passed six focused chapter tests, 152 tests overall, lint and production build. Headless Edge verified the default off state, direct transition to issue 2 without showing End of Book, the final issue message and recovery when the next file disappeared. Preference persistence tested with simulated Chrome storage. Reload the unpacked extension and verify Auto-advance persists across reader tabs.
+- Task 17a passed lint, 145 tests and production build. Headless Edge launches with a shared temporary profile restored the last comic, skipped older unfinished books after completion and resumed a dropped file through Locate on page 5. Closing and opening test tabs restored page 7 at scroll offset 4538 in Continuous RTL mode with simulated preferences. Check native Chrome permission prompts and saved preferences in the unpacked extension. Startup sync runs when the library first appears.
+- Task 17 passed focused reader and scroll tests, 140 tests overall, lint and production build. Headless Edge verified Finish on page 10, a cover and title, Read Again on page 1, continuous completion after a new wheel gesture, Back to Library and the Finished filter. Test the unpacked Chrome extension with sample-10-pages.cbz. Physical touch and trackpad gestures still need manual verification.
+- Task 16 passed focused storage tests, all 136 tests, lint and production build. Headless Edge saved pages 3 and 2 of sample-10-pages.cbz, restored them in order after refresh, jumped from pages 4–5 to 2–3 and removed page 3. Repeat with Bookmarks in the reader toolbar in Chrome after reloading the extension.
+- Task 15 passed 3 focused tests, all 129 tests, lint and the production build. The library resolves the next unique order using manual corrections and ignores UI filters. Ties at the current or next order stop navigation.
+- Task 14 passed lint, 126 tests and the production build. Tests cover numeric order 1, 2, 10, ambiguous names, editing, reset and a manual correction to 7 surviving rescan. Native dialog methods were simulated in jsdom. Chrome smoke testing remains pending for this change.
+
+## Roadmap
+
+The [project roadmap](docs/superpowers/plans/2026-12-30-cbz-reader.md) describes the broader scope. The phase plans contain the task requirements.
+
+### [Phase 1 — Offline reader](docs/superpowers/plans/2026-12-30-phase-1-reader.md)
+
+Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the user's request. Leave it skipped unless requested.
+
+### [Phase 2 — Personal library](docs/superpowers/plans/2026-12-30-phase-2-library.md)
+
+| Task | Work | Status |
+| --- | --- | --- |
+| 01–04 | Verify handoff, migrate the catalog, connect screens and import files | Complete |
+| 05–07 | Scan folders, sync changes and reconnect files or folders | Complete |
+| 08–10 | Restore saved pages, cache covers and offer accessible Grid and List views | Complete |
+| 11–13 | Search, filters, favorites, browsing context and reading shelves | Complete |
+| 14 | Infer editable series and volume order | Complete |
+| 15 | Resolve the next chapter safely | Complete |
+| 16 | Add persistent page bookmarks | Complete |
+| 17 | Mark completion on explicit forward intent and show End of Book | Complete |
+| 17a | Automatically reopen the last unfinished session on launch | Complete |
+| 18 | Advance once and recover on failure | Complete |
+| 19 | Remove a local library entry safely | Next |
+| 20 | Audit the offline package | Pending |
+| 21 | Accept the release in Chrome | Pending |
+
+## Extra enhancements already delivered
+
+- Brought the Task 18 manual preview and Read Next Chapter button forward. Lint, 142 tests and build passed. Headless Edge with sample files named 648 Hunger Issue #1 and 649 Hunger Issue #2 verified the preview cover, handoff to page 1 and last-issue message. Test in Chrome by importing the pair and finishing issue 1.
+
+- Reader toolbar redesign with a sliding mode selector, compact actions and grouped footer controls. Lint, production build and 136 tests passed. Headless Edge found no control overlap at nine widths from 320 to 1920 px and verified mode selection and bookmark save, refresh, jump and removal. The local browser test lacked extension preferences. Reload the unpacked Chrome extension to check saved mode, hover labels and reduced motion.
+
+- Extended vertical panning to clear the fixed controls. Lint, 133 tests and production build passed. Headless Edge pointer drags left about 12 px of clearance at each end in Fit screen, a zoomed spread, a spread with thumbnails and Continuous. The page stayed at y=12 and height 744 through idle and wake. Reload the Chrome extension and drag a zoomed spread down and up with thumbnails open to verify manually.
+
+- Refresh restores the current tab's displayed comic and saved position. Back to Library clears the selection. Lint, 132 tests and build passed. Headless Edge restored pages 2–3 after reload for both a dropped sample and a browser file handle, then stayed in the library after Back and refresh. Chrome extension testing pending.
+
+- Reduced pinch and modified-wheel sensitivity. Lint, 130 tests and production build passed. Headless Edge with synthetic events on sample-10-pages.cbz confirmed 100% → 101% for ten tiny deltas, then 111% for one large delta and back to the original page size on reversal. Physical trackpad feel remains to be checked in Chrome.
+
+- Fixed reader overlays keep the comic steady as controls and thumbnails slide away and return. Lint, 129 tests and production build passed. Headless Edge with sample-10-pages.cbz measured the same 496 × 744 page at (423, 12) before idle, while hidden and after movement. Chrome extension smoke test pending.
+
+- Clear imports unlinks folders and keeps original files, reading history and preferences.
+- Framer Motion folder stacks preview three covers without a surrounding box. Up to ten covers spread into the grid. Later covers animate once as they load. Respect reduced motion.
+
+## Decisions to preserve
+
+- Keep comics and processing local. Package dependencies with the extension.
+- A fresh launch checks only the last successfully displayed comic. Refresh restores the current tab, including a tab deliberately left in the library.
+- Reading shelves use explicit completion status. Showing the last page alone does not mark a comic finished.
+- Follow [AGENTS.md](AGENTS.md) and the [release checklist](README.md#release-checklist). Use the `codebymarcus` GitHub account and its no-reply identity for published work.

@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+## [0.11.0] - 2026-12-31
+
+### Added
+
+- Edit comic titles, series and reading order in the library. Folder imports infer numeric order from clear volume, chapter and issue labels. Manual corrections survive folder sync.
+- Bookmark individual pages, including either side of a spread. Jump to saved pages in reading order and remove unavailable bookmarks.
+- Finish a comic by advancing past its last page or choosing Finish. The End of Book screen offers Read Again, Back to Library and a preview of the next issue when the order is clear.
+- Enable Auto-advance to open the next comic after finishing. It starts off. If access fails, the completed comic stays marked Finished and you can retry from the end screen.
+- Reopen the last unfinished comic on launch at its saved page or continuous scroll position. If Chrome needs access, use Reconnect or Locate. Finishing the most recent comic returns you to the library on the next launch.
+
+### Changed
+
+- Switch between Single page, Two pages and Continuous in the reader header. The footer groups thumbnails, bookmarks, navigation and zoom. Animations respect reduced motion.
+- Sync on Startup runs when the library first appears, including after returning from an automatically resumed comic.
+
+### Fixed
+
+- Refreshing a reader tab restores its comic. Refreshing the library keeps the library open.
+- Controls and thumbnails slide over the comic without resizing it. Drag page edges clear of the controls even with thumbnails open.
+- Trackpad pinch and Ctrl/Cmd + wheel zoom respond to gesture size, capped at 10 percentage points per event.
+
+### Updating
+
+Reload the unpacked extension after rebuilding. No data migration or reimport is required. Open a comic once to set the new launch preference.
+
 ## [0.10.0] - 2026-12-31
 
 ### Added

@@ -3,6 +3,10 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { openArchive } from '@/lib/archive/archive'
 import { useReader } from './use-reader'
+import { IDBFactory } from 'fake-indexeddb'
+import * as progress from '@/lib/storage/progress'
+import { openDb } from '@/lib/storage/db'
+import { readBooks } from '@/lib/storage/catalog'
 
 vi.mock('@/lib/archive/archive', () => ({ openArchive: vi.fn() }))
 const source = (name: string) => ({ file: new File([], name) })
@@ -16,6 +20,35 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.clearAllMocks()
+})
+
+test.each([1, 3])('only explicit forward completes a %i-page RTL book once', async count => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  const finish = vi.spyOn(progress, 'finishBook')
+  vi.mocked(openArchive).mockResolvedValueOnce({ count, close: vi.fn(), page: async () => new Blob() })
+  const { result } = renderHook(() => useReader({ mode: 'spread', rtl: true, fit: 'screen' }))
+  await act(() => result.current.open(source('End.cbz')))
+  await act(() => result.current.show(count - 1))
+  act(() => {
+    for (const page of result.current.pages) result.current.imageLoaded(page.index, page.url!, new Image())
+  })
+  expect(finish).not.toHaveBeenCalled()
+  await act(async () => {
+    result.current.turn(1)
+    result.current.turn(1)
+    await finish.mock.results[0].value
+  })
+  expect(finish).toHaveBeenCalledOnce()
+  finish.mockRestore()
+  const db = await openDb()
+  const [book] = await readBooks(db)
+  expect(book.completedAt).toBeTypeOf('number')
+  expect(await progress.loadPosition(book.bookId)).toMatchObject({ index: count - 1 })
+  await act(() => result.current.readAgain())
+  expect(result.current.index).toBe(0)
+  expect((await readBooks(db))[0].completedAt).toBeUndefined()
+  expect(await progress.loadPosition(book.bookId)).toMatchObject({ index: 0 })
+  db.close()
 })
 
 test('a slow first page cannot replace a newer comic', async () => {

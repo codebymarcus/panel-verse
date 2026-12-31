@@ -8,6 +8,7 @@ export type Book = ReturnType<typeof fileMetadata> & {
   rootId?: string
   relativePath?: string
   title?: string
+  manualTitle?: string
   availability?: 'unknown' | 'available' | 'missing' | 'denied'
   pageCount?: number
   favorite?: boolean
@@ -38,7 +39,9 @@ export function recordDisplay(db: IDBDatabase, bookId: string, pageCount: number
   return updateBook(db, bookId, { openedAt: Date.now(), pageCount })
 }
 
-export function updateBook(db: IDBDatabase, bookId: string, changes: Pick<Book, 'favorite' | 'openedAt' | 'pageCount'>): Promise<void> {
+export type Overrides = Pick<Book, 'manualTitle' | 'manualSeries' | 'manualVolume'>
+
+export function updateBook(db: IDBDatabase, bookId: string, changes: Overrides & Pick<Book, 'favorite' | 'openedAt' | 'pageCount'>): Promise<void> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction('books', 'readwrite')
     tx.oncomplete = () => resolve()

@@ -313,6 +313,8 @@ Task 08 checkpoint — allow 2.5–5 working days for the remaining work, includ
 - [ ] Trigger only on forward past the last page or spread, or a new downward gesture after reaching the bottom.
 - [ ] Test RTL, single-page books, scrubbing and scroll inertia.
 - [ ] Reaching the final image alone never advances.
+- [ ] After explicit completion, show an accessible End of Book screen with “Reading completed”, the current cover and title, Read Again (restart on page 1) and Back to Library. Keep this screen separate from the archive page count, bookmarks and progress.
+- [ ] Verify the screen appears once after advancing past the end in paged and continuous modes. Test both actions and a missing cover.
 - [ ] Repeat the focused test and commit when green.
 
 ### 17a · Automatically reopen the last unfinished session
@@ -332,7 +334,8 @@ Task 08 checkpoint — allow 2.5–5 working days for the remaining work, includ
 - [ ] Run `npm.cmd run test:run -- src/app/chapters.test.ts` and confirm the missing behavior.
 - [ ] null>
 - [ ] Add an auto-advance preference, proposed off by default.
-- [ ] Offer Next Chapter manually.
+- [ ] On the End of Book screen, preview the unique next comic's cover and title and offer Read Next Chapter using Task 15. Show an end-of-series message for a known final volume. Avoid guessing a successor or claiming the series has ended when ordering is ambiguous.
+- [ ] Skip the screen only when auto-advance is enabled and a unique successor opens successfully. On failure keep completion intact and show the screen with recovery options. Test manual advance, automatic advance, ties, missing access and a final volume.
 - [ ] Guard handoff by session ID and ignore repeated input until release.
 - [ ] Repeat the focused test and commit when green.
 

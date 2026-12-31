@@ -4,7 +4,9 @@ import { useReader } from '../hooks/use-reader'
 import { ContinuousPages } from './ContinuousPages'
 import { PageCanvas } from './PageCanvas'
 import { ThumbnailStrip } from './ThumbnailStrip'
-import { ReaderControls, FullscreenButton } from './ReaderControls'
+import { AutoAdvanceButton, BookmarksButton, ReaderControls, FullscreenButton, ReadingMode } from './ReaderControls'
+import { ReaderIcon } from './ReaderIcon'
+import { EndOfBook, type NextChapter } from './EndOfBook'
 import { useZoom } from '../hooks/use-zoom'
 import { usePan } from '../hooks/use-pan'
 import type { Fit } from '../utils/fit'
@@ -12,19 +14,29 @@ import { defaultPrefs, type Prefs } from '../types'
 import styles from './ReaderPage.module.scss'
 
 type Props = {
+  autoNext?: (bookId: string) => Promise<Source | null>
+  nextChapter?: NextChapter
   initialSource?: Source
+  onDisplayed?: (bookId: string, source: Source) => void
   onBack?: () => void
   prefs?: Prefs
   update?: (change: Partial<Prefs>) => void
   preferenceError?: string
 }
 
-export function ReaderPage({ initialSource, onBack, prefs = defaultPrefs, update, preferenceError }: Props) {
+export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, onBack, prefs = defaultPrefs, update, preferenceError }: Props) {
   const pan = usePan()
   const { sizing, changeZoom, fitTo, leavePage, edgeClick, doubleClick } = useZoom(prefs.fit)
-  const { source, count, index, pages, error, storageError, open, close, show, turn: turnPage, decodeFailed,
-    paired, togglePair, scroll, toggleScroll, onScrollIndex, rtl, setRtl, imageLoaded, thumbnail, onScrollDisplay } = useReader(prefs, update)
   const [thumbnails, setThumbnails] = useState(false)
+  const { source, bookId, count, index, pages, error, storageError, open, close, show, turn: turnPage, decodeFailed,
+    end, atEnd, readAgain, advance,
+    paired, setMode, scroll, onScrollIndex, rtl, setRtl, imageLoaded, thumbnail, onScrollDisplay } = useReader(
+    prefs, update, onDisplayed, autoNext && (id => {
+      setThumbnails(false)
+      fitTo(sizing.fit)
+      return autoNext(id)
+    }))
+  const heldAtEnd = useRef(false)
   const first = Math.min(index, ...pages.map(page => page.index))
   const last = Math.max(index, ...pages.map(page => page.index))
   const loading = pages.some(page => !page.ready && !page.error)
@@ -54,12 +66,17 @@ export function ReaderPage({ initialSource, onBack, prefs = defaultPrefs, update
   }
 
   const onArrow = useEffectEvent((event: KeyboardEvent) => {
+    if (end) return
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     if (event.target instanceof HTMLElement &&
-      (event.target.isContentEditable || event.target.matches('input, textarea, select'))) return
+      (event.target.isContentEditable || event.target.closest('dialog, input, textarea, select'))) return
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
-    turn((event.key === 'ArrowLeft') === rtl ? 1 : -1)
+    const forward = (event.key === 'ArrowLeft') === rtl
+    if (!event.repeat) heldAtEnd.current = false
+    if (forward && event.repeat && (atEnd || heldAtEnd.current)) return
+    if (forward && atEnd) heldAtEnd.current = true
+    turn(forward ? 1 : -1)
   })
 
   useEffect(() => {
@@ -106,30 +123,48 @@ export function ReaderPage({ initialSource, onBack, prefs = defaultPrefs, update
         void select(event.dataTransfer.files)
       }}
     >
-      {count ? (
+      {end?.saving && prefs.autoAdvance && autoNext ? <section className={styles.end}>
+        <p role="status">Checking for the next comic…</p>
+        <button onClick={closeBook}>Back to Library</button>
+      </section> : end ? <EndOfBook {...end} bookId={bookId} nextChapter={nextChapter}
+        advance={async load => {
+          setThumbnails(false)
+          fitTo(sizing.fit)
+          await advance(load)
+        }} thumbnail={thumbnail} back={closeBook} readAgain={async () => {
+        setThumbnails(false)
+        fitTo(sizing.fit)
+        await readAgain()
+      }} /> : count ? (
         <ReaderControls>
-          <header data-controls className={styles.toolbar}>
-            <div className={styles.book}>
-              <strong title={source?.file.name}>{source?.file.name}</strong>
-              {build}
-            </div>
-            <span role="status">
-              {pages.length === 2 ? `Pages ${first + 1}–${last + 1} of ${count}`
-                : <>Page {index + 1} of <span>{count} {count === 1 ? 'page' : 'pages'}</span></>}
-            </span>
-            <button aria-pressed={paired && !scroll} onClick={() => { leavePage(); togglePair() }}>Two pages</button>
-            <button aria-pressed={!!scroll} onClick={() => { leavePage(); toggleScroll() }}>Continuous</button>
-            <button aria-pressed={rtl} onClick={() => { leavePage(); setRtl(!rtl) }}>Right to left</button>
-            <button aria-pressed={thumbnails} onClick={() => setThumbnails(!thumbnails)}>Thumbnails</button>
-            <FullscreenButton />
-            {openButton}
-            <button onClick={closeBook}>{onBack ? 'Back to Library' : 'Close comic'}</button>
-          </header>
-          {selectionError && <p role="alert">{selectionError}</p>}
-          {preferenceError && <p role="alert">{preferenceError}</p>}
-          {storageError && <p role="alert">{storageError}</p>}
+          <div data-controls="top">
+            <header className={styles.toolbar}>
+              <div className={styles.book}>
+                <button title={onBack ? 'Back to Library' : 'Close comic'} onClick={closeBook}
+                  aria-label={onBack ? 'Back to Library' : 'Close comic'}><ReaderIcon name="back" /></button>
+                <div>
+                  <strong title={source?.file.name}>{source?.file.name}</strong>
+                  {build}
+                </div>
+              </div>
+              <ReadingMode mode={scroll ? 'continuous' : paired ? 'spread' : 'single'}
+                select={mode => { leavePage(); setMode(mode) }} />
+              <div className={styles.tools}>
+                {autoNext && update && <AutoAdvanceButton enabled={!!prefs.autoAdvance}
+                  toggle={() => update({ autoAdvance: !prefs.autoAdvance })} />}
+                <button aria-pressed={rtl} title="Right to left" aria-label="Right to left"
+                  onClick={() => { leavePage(); setRtl(!rtl) }}><ReaderIcon name="rtl" /></button>
+                <button title="Open CBZ" aria-label="Open CBZ" onClick={() => void select()}><ReaderIcon name="open" /></button>
+                <FullscreenButton />
+              </div>
+            </header>
+            {selectionError && <p role="alert">{selectionError}</p>}
+            {preferenceError && <p role="alert">{preferenceError}</p>}
+            {storageError && <p role="alert">{storageError}</p>}
+          </div>
           {scroll ? (
-            <ContinuousPages {...scroll} count={count} onIndex={onScrollIndex} onDisplay={onScrollDisplay} sizing={sizing} />
+            <ContinuousPages {...scroll} count={count} onIndex={onScrollIndex} onDisplay={onScrollDisplay}
+              onForward={() => turn(1)} sizing={sizing} />
           ) : (
             <section ref={pan} className={styles.viewport} aria-label="Comic page" data-pair={pages.length === 2}
               aria-busy={loading}>
@@ -149,37 +184,55 @@ export function ReaderPage({ initialSource, onBack, prefs = defaultPrefs, update
               <button data-page-edge className={rtl ? styles.forward : styles.back} aria-label="Turn back" tabIndex={-1}
                 disabled={first === 0} onClick={event => edgeClick(event, () => turn(-1))} />
               <button data-page-edge className={rtl ? styles.back : styles.forward} aria-label="Turn forward" tabIndex={-1}
-                disabled={last === count - 1} onClick={event => edgeClick(event, () => turn(1))} />
+                disabled={atEnd && loading} onClick={event => edgeClick(event, () => turn(1))} />
             </section>
           )}
-          {thumbnails && <div data-controls className={styles.previews}>
-            <ThumbnailStrip count={count} index={index} rtl={rtl} show={jump} thumbnail={thumbnail} />
-          </div>}
-          <nav data-controls className={styles.navigation} aria-label="Page navigation" dir={rtl ? 'rtl' : 'ltr'}>
-            <button aria-label="Previous page" disabled={first === 0} onClick={() => turn(-1)}>
-              <span aria-hidden="true">{rtl ? '→' : '←'}</span> Previous
-            </button>
-            <input type="range" aria-label="Page" min={1} max={count} value={index + 1}
-              aria-valuetext={`Page ${index + 1} of ${count}`} disabled={count === 1}
-              onChange={event => jump(event.currentTarget.valueAsNumber - 1)} />
-            <button aria-label="Next page" disabled={last === count - 1} onClick={() => turn(1)}>
-              Next <span aria-hidden="true">{rtl ? '←' : '→'}</span>
-            </button>
-            <div className={styles.zoom} dir="ltr" role="group" aria-label="Page size" title="Ctrl + mouse wheel to zoom at the pointer">
-              <select aria-label="Fit" value={sizing.fit} onChange={e => {
-                const fit = e.target.value as Fit
-                fitTo(fit)
-                update?.({ fit })
-              }}>
-                <option value="screen">Fit screen</option>
-                <option value="width">Fit width</option>
-                <option value="height">Fit height</option>
-              </select>
-              <button aria-label="Zoom out" disabled={sizing.zoom <= .25} onClick={() => changeZoom(-1)}>−</button>
-              <button aria-label="Reset zoom" title="Reset zoom" onClick={() => fitTo(sizing.fit)}>{sizing.zoom * 100}%</button>
-              <button aria-label="Zoom in" disabled={sizing.zoom >= 4} onClick={() => changeZoom(1)}>+</button>
-            </div>
-          </nav>
+          <div data-controls="bottom">
+            {thumbnails && (
+              <ThumbnailStrip count={count} index={index} rtl={rtl} show={jump} thumbnail={thumbnail} />
+            )}
+            <nav className={styles.navigation} aria-label="Page navigation">
+              <div className={styles.shortcuts}>
+                <button aria-pressed={thumbnails} title="Thumbnails" aria-label="Thumbnails"
+                  onClick={() => setThumbnails(!thumbnails)}><ReaderIcon name="thumbnails" /><span>Thumbnails</span></button>
+                {bookId && <BookmarksButton key={bookId} bookId={bookId} count={count}
+                  visible={pages.length === 2 ? pages.map(page => page.index) : [index]} jump={jump} />}
+              </div>
+              <div className={styles.pager} dir={rtl ? 'rtl' : 'ltr'}>
+                <button title="Previous page" aria-label="Previous page" disabled={first === 0} onClick={() => turn(-1)}>
+                  <ReaderIcon name={rtl ? 'right' : 'left'} />
+                </button>
+                <input type="range" aria-label="Page" min={1} max={count} value={index + 1}
+                  style={{ backgroundSize: (count === 1 ? 100 : index * 100 / (count - 1)) + '% 3px, 100% 3px' }}
+                  aria-valuetext={`Page ${index + 1} of ${count}`} disabled={count === 1}
+                  onChange={event => jump(event.currentTarget.valueAsNumber - 1)} />
+                <span role="status" dir="ltr">
+                  {pages.length === 2 ? `Pages ${first + 1}–${last + 1} of ${count}`
+                    : <>Page {index + 1} of <span>{count} {count === 1 ? 'page' : 'pages'}</span></>}
+                </span>
+                <button title={atEnd ? 'Finish reading' : 'Next page'}
+                  aria-label={atEnd && !loading ? 'Finish reading' : 'Next page'}
+                  disabled={atEnd && loading} onClick={() => turn(1)}>
+                  {atEnd && !loading && 'Finish'}
+                  <ReaderIcon name={rtl ? 'left' : 'right'} />
+                </button>
+              </div>
+              <div className={styles.zoom} dir="ltr" role="group" aria-label="Page size" title="Ctrl + mouse wheel to zoom at the pointer">
+                <select aria-label="Fit" value={sizing.fit} onChange={e => {
+                  const fit = e.target.value as Fit
+                  fitTo(fit)
+                  update?.({ fit })
+                }}>
+                  <option value="screen">Fit screen</option>
+                  <option value="width">Fit width</option>
+                  <option value="height">Fit height</option>
+                </select>
+                <button aria-label="Zoom out" disabled={sizing.zoom <= .25} onClick={() => changeZoom(-1)}>−</button>
+                <button aria-label="Reset zoom" title="Reset zoom" onClick={() => fitTo(sizing.fit)}>{Math.round(sizing.zoom * 100)}%</button>
+                <button aria-label="Zoom in" disabled={sizing.zoom >= 4} onClick={() => changeZoom(1)}>+</button>
+              </div>
+            </nav>
+          </div>
         </ReaderControls>
       ) : (
         <section className={styles.drop}>

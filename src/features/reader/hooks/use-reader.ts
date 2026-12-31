@@ -3,12 +3,18 @@ import { openArchive, type Archive } from '@/lib/archive/archive'
 import type { Source } from '@/lib/files/source'
 import { openDb, resolveBook } from '@/lib/storage/db'
 import { recordDisplay } from '@/lib/storage/catalog'
-import { loadPosition, savePosition, type Position } from '@/lib/storage/progress'
+import { finishBook, restartBook, loadPosition, savePosition, type Position } from '@/lib/storage/progress'
 import { createPageCache } from '../utils/cache'
 import { defaultPrefs, type Prefs } from '../types'
 import { spread, turnTarget } from '../utils/layout'
 
+type Prepared = { archive: Archive; cache: ReturnType<typeof createPageCache> }
+
 type Session = {
+  ending?: boolean
+  advancing?: boolean
+  restarting?: boolean
+  displayedIndex?: number
   displayed?: () => void
   remember?: (index: number, offset?: number) => void
   flush?: () => void
@@ -27,6 +33,8 @@ type Session = {
 type Page = { index: number; url?: string; error?: string; ready?: boolean }
 
 type View = {
+  end?: { title: string; saving?: boolean; error?: string }
+  bookId?: string
   storageError?: string
   scroll?: { cache: ReturnType<typeof createPageCache>; target: { index: number; offset?: number } }
   source: Source | null
@@ -53,7 +61,9 @@ function dispose(session: Session | null) {
   session.controller.abort()
 }
 
-export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial<Prefs>) => void) {
+export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial<Prefs>) => void,
+  onDisplayed?: (bookId: string, source: Source) => void,
+  autoNext?: (bookId: string) => Promise<Source | null>) {
   const active = useRef<Session | null>(null)
   const [view, setView] = useState(empty)
   const [paired, setPaired] = useState(prefs.mode !== 'single')
@@ -69,7 +79,10 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
 
   function onScrollDisplay(index: number) {
     const session = active.current
-    if (view.scroll && session?.cache === view.scroll.cache && session.index === index) session.displayed?.()
+    if (view.scroll && session?.cache === view.scroll.cache && session.index === index) {
+      session.displayedIndex = index
+      session.displayed?.()
+    }
   }
 
   function setRtl(rtl: boolean) {
@@ -98,7 +111,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
   async function show(target: number, { twoPages = paired, backwards = false, reflow = false,
     continuous = !!view.scroll, restore = null as Position | null } = {}) {
     const session = active.current
-    if (!session?.archive || !session.cache || !Number.isFinite(target)) return
+    if (!session?.archive || !session.cache || session.ending || !Number.isFinite(target)) return
     const { archive } = session
     const index = Math.max(0, Math.min(archive.count - 1, Math.trunc(target)))
     if (continuous) {
@@ -143,22 +156,61 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
     }))
   }
 
-  async function open(source: Source) {
+  // Keep the completed session alive until the new file is readable and indexed.
+  async function advance(load: () => Promise<Source | null>) {
+    const session = active.current
+    if (!session?.ending || session.advancing || session.restarting) return
+    session.advancing = true
+    try {
+      const source = await load()
+      if (!source || active.current !== session) return
+      const controller = new AbortController()
+      const cancel = () => controller.abort()
+      session.controller.signal.addEventListener('abort', cancel)
+      let prepared: Prepared | undefined
+      try {
+        const archive = await openArchive(source.file, controller.signal)
+        prepared = { archive, cache: createPageCache(archive) }
+        // Validate the resume page before disposing the completed book.
+        if (source.linkedBookId) {
+          const position = await loadPosition(source.linkedBookId, session.db)
+          const index = Math.min(position?.index ?? 0, archive.count - 1)
+          const blob = await prepared.cache.show(index)
+          if (!blob) throw Error('Cannot read the next comic.')
+          const bitmap = await createImageBitmap(blob)
+          bitmap.close()
+        }
+        controller.signal.throwIfAborted()
+      } catch (reason) {
+        prepared?.cache.close()
+        prepared?.archive.close()
+        throw reason
+      } finally {
+        session.controller.signal.removeEventListener('abort', cancel)
+      }
+      await open(source, prepared)
+    } finally {
+      session.advancing = false
+    }
+  }
+
+  async function open(source: Source, prepared?: Prepared) {
     dispose(active.current)
     const session: Session = { controller: new AbortController(), request: 0, urls: new Set(), wide: new Set() }
     active.current = session
     setView({ ...empty, source })
     try {
-      const archive = await openArchive(source.file, session.controller.signal)
+      const archive = prepared?.archive ?? await openArchive(source.file, session.controller.signal)
       if (active.current !== session) return archive.close()
       session.archive = archive
-      session.cache = createPageCache(archive)
+      session.cache = prepared?.cache ?? createPageCache(archive)
       let restore: Position | null = null
       try {
         const bookId = await resolveBook(source, session.controller.signal)
         const db = await openDb()
         if (active.current !== session) return db.close()
         session.db = db
+        setView(previous => ({ ...previous, bookId }))
         restore = await loadPosition(bookId, db)
         let pending: Position | undefined
         let timer: number | undefined
@@ -178,6 +230,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
         session.displayed = () => {
           if (displayed || active.current !== session) return
           displayed = true
+          onDisplayed?.(bookId, source)
           flush()
           void recordDisplay(db, bookId, archive.count).catch(() => {
             if (active.current === session) {
@@ -233,29 +286,77 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
     }))
   }
 
+  async function onEnd() {
+    const session = active.current
+    if (!session?.archive || session.ending) return
+    session.ending = true
+    session.flush?.()
+    let title = view.source!.file.name.replace(/\.cbz$/i, '')
+    setView(previous => ({ ...previous, end: { title, saving: true } }))
+    let error: string | undefined
+    try {
+      if (!session.db || !view.bookId) throw Error('Storage unavailable')
+      title = await finishBook(session.db, view.bookId, session.archive.count - 1)
+    } catch {
+      error = 'Could not save completion to your library.'
+    }
+    const bookId = view.bookId
+    if (!error && bookId && prefs.autoAdvance && autoNext && active.current === session) {
+      try {
+        await advance(() => autoNext(bookId))
+      } catch {
+        error = 'Could not open the next comic automatically. Try Read Next Chapter or restore access in the library.'
+      }
+    }
+    if (active.current === session) setView(previous => ({ ...previous, end: { title, error } }))
+  }
+
+  async function readAgain() {
+    const session = active.current
+    if (!session?.ending || session.advancing || session.restarting || view.end?.saving) return
+    session.restarting = true
+    let storageError: string | undefined
+    try {
+      if (!session.db || !view.bookId) throw Error('Storage unavailable')
+      await restartBook(session.db, view.bookId)
+    } catch {
+      storageError = 'Could not reset saved progress.'
+    }
+    if (active.current !== session) return
+    session.ending = false
+    session.restarting = false
+    session.displayedIndex = undefined
+    setView(previous => ({ ...previous, end: undefined, storageError }))
+    await show(0, { reflow: true })
+  }
+
+  const finalPage = view.count - 1
+  const atEnd = view.scroll ? view.index === finalPage : view.pages.some(page => page.index === finalPage)
+
   function turn(delta: number) {
     const session = active.current
-    if (session?.index === undefined || !session.archive) return
+    if (session?.index === undefined || !session.archive || session.ending) return
+    if (delta > 0 && atEnd) {
+      const ready = view.scroll ? session.displayedIndex === finalPage
+        : view.pages.every(page => page.ready || page.error)
+      if (ready && session.index === view.index) void onEnd()
+      return
+    }
     const target = turnTarget(session.index, session.archive.count, paired && !view.scroll, delta, session.wide)
     void show(target, { backwards: delta < 0 })
   }
 
-  function togglePair() {
-    const twoPages = !!view.scroll || !paired
+  function setMode(mode: Prefs['mode']) {
+    const twoPages = mode === 'spread'
+    const continuous = mode === 'continuous'
     setPaired(twoPages)
-    setContinuousMode(false)
-    update?.({ mode: twoPages ? 'spread' : 'single' })
-    void show(view.index, { twoPages, continuous: false })
-  }
-
-  function toggleScroll() {
-    setContinuousMode(!view.scroll)
-    update?.({ mode: view.scroll ? (paired ? 'spread' : 'single') : 'continuous' })
-    void show(view.index, { continuous: !view.scroll })
+    setContinuousMode(continuous)
+    update?.({ mode })
+    void show(view.index, { twoPages, continuous })
   }
 
   function onScrollIndex(index: number, offset: number) {
-    if (!active.current || active.current.cache !== view.scroll?.cache || !view.scroll) return
+    if (!active.current || active.current.ending || active.current.cache !== view.scroll?.cache || !view.scroll) return
     active.current.remember?.(index, offset)
     if (active.current.index === index) return
     active.current.index = index
@@ -266,6 +367,6 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
     active.current?.cache?.thumbnail(index, signal) ?? Promise.resolve(null), [])
 
   const pages = rtl ? [...view.pages].reverse() : view.pages
-  return { ...view, pages, paired, togglePair, toggleScroll, onScrollIndex, rtl, setRtl,
-    open, show, turn, close, imageLoaded, decodeFailed, thumbnail, onScrollDisplay }
+  return { ...view, pages, paired, setMode, onScrollIndex, rtl, setRtl,
+    open, show, turn, close, imageLoaded, decodeFailed, thumbnail, onScrollDisplay, atEnd, readAgain, advance }
 }

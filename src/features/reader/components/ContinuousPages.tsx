@@ -13,11 +13,12 @@ type Props = {
   sizing?: Sizing
   onIndex(index: number, offset: number): void
   onDisplay?(index: number): void
+  onForward?(): void
 }
 
 type ImageState = { url?: string; error?: string; ready?: boolean }
 
-export function ContinuousPages({ cache, count, target, onIndex, onDisplay, sizing }: Props) {
+export function ContinuousPages({ cache, count, target, onIndex, onDisplay, onForward, sizing }: Props) {
   const pan = usePan()
   const { root, track, frame, measure, observe } = useScroll(count, target, onIndex, sizing)
   const first = frame?.first ?? 0
@@ -86,9 +87,41 @@ export function ContinuousPages({ cache, count, target, onIndex, onDisplay, sizi
     if (frame && center?.ready) onDisplay?.(frame.center)
   }, [frame, center, onDisplay])
   const loading = !center?.ready && !center?.error
+  const lastMotion = useRef(-Infinity)
+  const swipe = useRef<number | null>(null)
+  function atBottom() {
+    const el = root.current
+    return frame?.center === count - 1 && center?.ready && el &&
+      el.scrollHeight - el.scrollTop - el.clientHeight <= 1
+  }
+  function move(y: number) {
+    if (swipe.current === null || swipe.current - y < 40) return
+    swipe.current = null
+    if (atBottom()) onForward?.()
+  }
   return (
     <div ref={pan} className={styles.container}>
-      <div ref={root} data-zoom className={styles.scroll} role="region" aria-label="Continuous pages" tabIndex={0}>
+      <div ref={root} data-zoom className={styles.scroll} role="region" aria-label="Continuous pages" tabIndex={0}
+        onScroll={() => { lastMotion.current = performance.now() }}
+        onWheel={event => {
+          const now = performance.now()
+          // A wheel burst can keep firing well after the last scroll event.
+          const fresh = now - lastMotion.current > 300
+          lastMotion.current = now
+          if (fresh && event.deltaY > Math.abs(event.deltaX) && !event.ctrlKey && !event.metaKey && atBottom()) {
+            onForward?.()
+          }
+        }}
+        onPointerDown={event => {
+          swipe.current = event.pointerType !== 'touch' && event.button === 0 && atBottom() ? event.clientY : null
+        }}
+        onPointerMove={event => { if (event.buttons === 1) move(event.clientY) }}
+        onPointerUp={() => { swipe.current = null }}
+        onTouchStart={event => {
+          swipe.current = event.touches.length === 1 && atBottom() ? event.touches[0].clientY : null
+        }}
+        onTouchMove={event => { if (event.touches.length === 1) move(event.touches[0].clientY) }}
+        onTouchEnd={() => { swipe.current = null }}>
         <div ref={track} className={styles.track}>{rows}</div>
       </div>
       {loading && <span className={readerStyles.spinner} role="status" aria-label="Loading page" />}

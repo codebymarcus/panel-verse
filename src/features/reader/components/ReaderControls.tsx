@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import styles from './ReaderPage.module.scss'
+import { motion, useReducedMotion } from 'framer-motion'
+import type { Prefs } from '../types'
+import { ReaderIcon } from './ReaderIcon'
+import { BookmarkList, type BookmarkProps } from './BookmarkList'
 
 export function ReaderControls({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
@@ -49,6 +53,38 @@ export function ReaderControls({ children }: { children: ReactNode }) {
   return <div className={styles.controls} ref={root} data-idle={idle}>{children}</div>
 }
 
+const modes = [['single', 'Single page'], ['spread', 'Two pages'], ['continuous', 'Continuous']] as const
+
+export function ReadingMode({ mode, select }: { mode: Prefs['mode']; select(mode: Prefs['mode']): void }) {
+  const reduced = useReducedMotion()
+  const index = modes.findIndex(([value]) => value === mode)
+  return <div role="group" aria-label="Reading mode" className={styles.modes}>
+    <motion.span aria-hidden="true" initial={false} animate={{ x: index * 100 + '%' }}
+      transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 430, damping: 36 }} />
+    {modes.map(([value, label]) => <button key={value} title={label} aria-label={label}
+      aria-pressed={value === mode} onClick={() => { if (mode !== value) select(value) }}>
+      <ReaderIcon name={value} /><span>{label}</span>
+    </button>)}
+  </div>
+}
+
+export function AutoAdvanceButton({ enabled, toggle }: { enabled: boolean; toggle(): void }) {
+  return <button aria-label="Auto-advance" aria-pressed={enabled} className={styles.autoAdvance}
+    title={`Auto-advance: ${enabled ? 'on' : 'off'} · Open the next comic when you finish`} onClick={toggle}>
+    <ReaderIcon name="advance" /><span>Auto-advance</span>
+  </button>
+}
+
+export function BookmarksButton(props: BookmarkProps) {
+  const [open, setOpen] = useState(false)
+  return <>
+    <button aria-haspopup="dialog" title="Bookmarks" aria-label="Bookmarks" onClick={() => setOpen(true)}>
+      <ReaderIcon name="bookmark" /><span>Bookmarks</span>
+    </button>
+    {open && <BookmarkList {...props} onClose={() => setOpen(false)} />}
+  </>
+}
+
 export function FullscreenButton() {
   const [active, setActive] = useState(!!document.fullscreenElement)
   const [error, setError] = useState('')
@@ -59,6 +95,7 @@ export function FullscreenButton() {
       setError('')
     }
     function escape(event: KeyboardEvent) {
+      if (event.target instanceof Element && event.target.closest('dialog')) return
       if (event.key === 'Escape' && !event.defaultPrevented && document.fullscreenElement) {
         void document.exitFullscreen().catch(() => {
           if (document.fullscreenElement) setError('Could not exit fullscreen. Try again.')
@@ -83,10 +120,12 @@ export function FullscreenButton() {
   }
 
   return <>
-    <button onClick={event => {
+    <button title={active ? 'Exit fullscreen' : 'Fullscreen'} onClick={event => {
       if (event.detail) event.currentTarget.blur()
       void toggle()
-    }}>{active ? 'Exit fullscreen' : 'Fullscreen'}</button>
+    }}><ReaderIcon name={active ? 'exit' : 'fullscreen'} />
+      <span className={styles.srOnly}>{active ? 'Exit fullscreen' : 'Fullscreen'}</span>
+    </button>
     {error && <span role="alert">{error}</span>}
   </>
 }

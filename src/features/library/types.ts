@@ -11,6 +11,7 @@ export type LibraryContext = {
 }
 
 export type LibraryPageProps = {
+  recoveryId?: string
   folderId?: string
   onFolder(id?: string): void
   openBook(bookId: string): Promise<Source>

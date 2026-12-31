@@ -1,6 +1,7 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { openDb } from '@/lib/storage/db'
+import { updateBook } from '@/lib/storage/catalog'
 import { savePosition, loadPosition } from '@/lib/storage/progress'
 import { importedBooks } from './import'
 import { scan } from './scan'
@@ -40,6 +41,23 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 function sync(signal = new AbortController().signal, automatic = false) {
   return rescan(rootId, signal, { handle: root, automatic })
 }
+
+test('manual metadata survives a changed file and resets to root folder suggestions', async () => {
+  files.push('Vol 002.cbz')
+  await sync()
+  const find = async () => (await importedBooks()).find(book => book.name === files[1])!
+  const { bookId } = await find()
+  const db = await openDb()
+  const edits = { manualTitle: 'Second', manualSeries: 'Orbit', manualVolume: 7 }
+  await updateBook(db, bookId, edits)
+  modified++
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  expect((await sync()).updated).toBe(2)
+  expect(await find()).toMatchObject({ ...edits, title: 'Second', inferredVolume: 2 })
+  await updateBook(db, bookId, { manualTitle: undefined, manualSeries: undefined, manualVolume: undefined })
+  expect(await find()).toMatchObject({ title: 'Vol 002', inferredSeries: 'Series', inferredVolume: 2 })
+  db.close()
+})
 
 test('new files, unchanged repeat, missing and restored, with a persistent sync date', async () => {
   files.push('new.cbz')

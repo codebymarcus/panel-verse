@@ -4,8 +4,9 @@ import { defaultPrefs, type Prefs } from '@/features/reader'
 export async function readPrefs(): Promise<Prefs> {
   const { prefs } = await chrome.storage.local.get('prefs')
   if (!prefs || typeof prefs !== 'object') return defaultPrefs
-  const { mode, rtl, fit } = prefs as Partial<Prefs>
+  const { mode, rtl, fit, autoAdvance } = prefs as Partial<Prefs>
   return {
+    autoAdvance: autoAdvance === true,
     mode: mode === 'spread' || mode === 'single' || mode === 'continuous' ? mode : defaultPrefs.mode,
     rtl: typeof rtl === 'boolean' ? rtl : defaultPrefs.rtl,
     fit: fit === 'width' || fit === 'height' || fit === 'screen' ? fit : defaultPrefs.fit,

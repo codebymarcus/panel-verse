@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ReaderPage } from './ReaderPage'
 import { resolveBook } from '@/lib/storage/db'
-import { loadPosition, savePosition } from '@/lib/storage/progress'
+import { finishBook, loadPosition, savePosition } from '@/lib/storage/progress'
 vi.mock('@/lib/storage/catalog', () => ({ recordDisplay: async () => {} }))
 
 vi.mock('@/lib/storage/db', () => ({
@@ -11,6 +11,7 @@ vi.mock('@/lib/storage/db', () => ({
   openDb: async () => ({ close: vi.fn() }),
 }))
 vi.mock('@/lib/storage/progress', () => ({
+  finishBook: vi.fn(async () => 'Edited title'), restartBook: vi.fn(async () => 'Edited title'),
   loadPosition: vi.fn(async () => null), savePosition: vi.fn(async () => {}),
 }))
 
@@ -61,6 +62,75 @@ beforeEach(() => {
   vi.stubGlobal('URL', { createObjectURL: () => 'blob:' + ++id, revokeObjectURL: vi.fn() })
 })
 afterEach(() => { vi.unstubAllGlobals() })
+
+test('scrubbing and held arrows do not finish a comic, explicit RTL forward does, even without a cover', async () => {
+  const back = vi.fn()
+  render(<ReaderPage onBack={back} prefs={{ rtl: true, mode: 'single', fit: 'screen' }} />)
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Book.cbz')] } })
+  await screen.findByRole('img')
+  async function lastPage() {
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '10' } })
+    fireEvent.load(await screen.findByAltText('Page 10 of 10'))
+  }
+  await lastPage()
+  fireEvent.keyDown(window, { key: 'ArrowLeft', repeat: true })
+  expect(finishBook).not.toHaveBeenCalled()
+  fireEvent.keyDown(window, { key: 'ArrowLeft' })
+  expect(await screen.findByText('Edited title')).toBeVisible()
+  expect(screen.getAllByRole('heading', { name: 'End of Book' })).toHaveLength(1)
+  expect(screen.queryByRole('slider')).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Read Again' }))
+  expect(await screen.findByAltText('Page 1 of 10')).toBeInTheDocument()
+  await lastPage()
+  await userEvent.click(screen.getByRole('button', { name: 'Finish reading' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Back to Library' }))
+  expect(back).toHaveBeenCalledOnce()
+})
+
+test('next chapter keeps completion available on failure and opens the next comic once on retry', async () => {
+  const open = vi.fn().mockRejectedValueOnce(new Error('Check access'))
+    .mockResolvedValue({ file: new File([], 'Second.cbz') })
+  const nextChapter = async () => ({ title: 'Second issue', cover: async () => null, open })
+  render(<ReaderPage nextChapter={nextChapter} />)
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'First.cbz')] } })
+  await screen.findByRole('img')
+  fireEvent.change(screen.getByRole('slider'), { target: { value: '10' } })
+  fireEvent.load(await screen.findByAltText('Page 10 of 10'))
+  fireEvent.click(screen.getByRole('button', { name: 'Finish reading' }))
+  const next = await screen.findByRole('button', { name: /Second issue.*Read Next Chapter/ })
+  await userEvent.click(next)
+  expect(await screen.findByText('Check access')).toBeVisible()
+  expect(screen.getByText('End of Book')).toBeVisible()
+  fireEvent.click(next)
+  fireEvent.click(next)
+  expect(await screen.findByText('Second.cbz')).toBeVisible()
+  expect(open).toHaveBeenCalledTimes(2)
+  expect(await screen.findByAltText('Page 1 of 10')).toBeInTheDocument()
+})
+
+test('automatic handoff skips the end screen and a held arrow cannot turn the next comic', async () => {
+  const autoNext = vi.fn(async () => ({ file: new File([], 'Next.cbz') }))
+  const update = vi.fn()
+  render(<ReaderPage prefs={{ rtl: false, mode: 'single', fit: 'screen', autoAdvance: true }}
+    autoNext={autoNext} update={update} />)
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'First.cbz')] } })
+  await screen.findByRole('img')
+  fireEvent.change(screen.getByRole('slider'), { target: { value: '10' } })
+  fireEvent.load(await screen.findByAltText('Page 10 of 10'))
+  expect(autoNext).not.toHaveBeenCalled()
+  fireEvent.keyDown(window, { key: 'ArrowRight' })
+  expect(screen.queryByText('End of Book')).toBeNull()
+  await screen.findByText('Next.cbz')
+  await screen.findByAltText('Page 1 of 10')
+  fireEvent.keyDown(window, { key: 'ArrowRight', repeat: true })
+  expect(screen.getByRole('slider')).toHaveValue('1')
+  fireEvent.keyUp(window, { key: 'ArrowRight' })
+  fireEvent.keyDown(window, { key: 'ArrowRight' })
+  await screen.findByAltText('Page 2 of 10')
+  expect(autoNext).toHaveBeenCalledOnce()
+  fireEvent.click(screen.getByRole('button', { name: 'Auto-advance', pressed: true }))
+  expect(update).toHaveBeenCalledWith({ autoAdvance: false })
+})
 
 test('shows one loading indicator until the entire spread is ready', async () => {
   render(<ReaderPage />)
@@ -144,7 +214,8 @@ test('preserves selection through layout changes and mirrors manga keys and page
   expect(images()).toEqual(['Page 5 of 10', 'Page 4 of 10'])
   fireEvent.change(screen.getByRole('slider'), { target: { value: '9' } })
   await screen.findByRole('img', { name: 'Page 9 of 10' })
-  await userEvent.click(paired)
+  await userEvent.click(screen.getByRole('button', { name: 'Single page' }))
+  expect(paired).toHaveAttribute('aria-pressed', 'false')
   expect(images()).toEqual(['Page 9 of 10'])
   await userEvent.click(paired)
   await userEvent.keyboard('{ArrowLeft}')
@@ -207,7 +278,23 @@ test('fit selection and zoom controls reset to the selected preset', async () =>
   await userEvent.selectOptions(fit, 'height')
   expect(reset).toHaveTextContent('100%')
   fireEvent.wheel(screen.getByRole('button', { name: 'Turn forward' }), { ctrlKey: true, deltaY: -120 })
-  expect(reset).toHaveTextContent('125%')
+  expect(reset).toHaveTextContent('110%')
+})
+
+test('small pinch events accumulate smoothly and reverse without changing the fit', async () => {
+  render(<ReaderPage />)
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Book.cbz')] } })
+  const page = await screen.findByRole('img')
+  const reset = screen.getByRole('button', { name: 'Reset zoom' })
+  for (let i = 0; i < 10; i++) {
+    expect(fireEvent.wheel(page, { ctrlKey: true, deltaY: -1, cancelable: true })).toBe(false)
+  }
+  expect(reset).toHaveTextContent(/^101%$/)
+  fireEvent.wheel(page, { metaKey: true, deltaY: 10 })
+  expect(reset).toHaveTextContent(/^100%$/)
+  fireEvent.wheel(page, { ctrlKey: true, deltaY: 3, deltaMode: 1 })
+  expect(reset).toHaveTextContent(/^95%$/)
+  expect(screen.getByRole('combobox', { name: 'Fit' })).toHaveValue('screen')
 })
 
 test('a double-click through the edge control zooms without turning or firing a delayed click', async () => {
@@ -242,7 +329,7 @@ test('turns pages by keyboard, buttons, edge clicks and slider without crossing 
   fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Book.cbz')] } })
   const at = (page: number) => screen.findByRole('img', { name: `Page ${page} of 10` })
   await at(1)
-  await userEvent.click(screen.getByRole('button', { name: 'Two pages' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Single page' }))
   const previous = screen.getByRole('button', { name: 'Previous page' })
   const next = screen.getByRole('button', { name: 'Next page' })
   expect(previous).toBeDisabled()
