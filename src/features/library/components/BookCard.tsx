@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { reopen, type Source } from '@/lib/files/source'
+import type { Source } from '@/lib/files/source'
 import { reconnect } from '../api/reconnect'
 import type { Book } from '@/lib/storage/catalog'
 import { useCover } from '../hooks/use-cover'
@@ -9,10 +9,11 @@ import styles from './LibraryPage.module.scss'
 type Props = {
   book: Book
   disabled: boolean
-  onOpen(source: Source): void
+  openBook(bookId: string): Promise<Source>
+  onSelect(resolve: () => Promise<Source | null>): Promise<void>
 }
 
-export function BookCard({ book, disabled, onOpen }: Props) {
+export function BookCard({ book, disabled, onSelect, openBook }: Props) {
   const { ref, url } = useCover(book)
   const [error, setError] = useState('')
   const [opening, setOpening] = useState(false)
@@ -24,10 +25,11 @@ export function BookCard({ book, disabled, onOpen }: Props) {
   async function open() {
     setOpening(true)
     try {
-      const source = !locate && book.handle ? await reopen(book.handle) : await reconnect(book.bookId)
-      if (!source) return
-      if (!source.handle) await getCover(book, new AbortController().signal, source.file)
-      onOpen({ ...source, linkedBookId: book.bookId })
+      await onSelect(async () => {
+        const source = locate ? await reconnect(book.bookId) : await openBook(book.bookId)
+        if (source && !source.handle) await getCover(book, new AbortController().signal, source.file)
+        return source
+      })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Choose Locate to select the original comic.')
     } finally {

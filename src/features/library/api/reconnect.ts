@@ -18,7 +18,7 @@ export async function reconnect(bookId: string): Promise<Source | null> {
       }
     }
   }
-  if ((!same || source.file.size !== book.size) &&
+  if ((!same || source.file.size !== book.size || source.file.lastModified !== book.lastModified) &&
       !window.confirm(`Link “${source.file.name}” to “${book.relativePath ?? book.name}” and keep its reading progress?`)) return null
   return { ...source, linkedBookId: bookId, relocated: !same }
 }

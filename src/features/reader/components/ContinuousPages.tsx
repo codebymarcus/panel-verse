@@ -12,11 +12,12 @@ type Props = {
   target: { index: number; offset?: number }
   sizing?: Sizing
   onIndex(index: number, offset: number): void
+  onDisplay?(index: number): void
 }
 
 type ImageState = { url?: string; error?: string; ready?: boolean }
 
-export function ContinuousPages({ cache, count, target, onIndex, sizing }: Props) {
+export function ContinuousPages({ cache, count, target, onIndex, onDisplay, sizing }: Props) {
   const pan = usePan()
   const { root, track, frame, measure, observe } = useScroll(count, target, onIndex, sizing)
   const first = frame?.first ?? 0
@@ -81,6 +82,9 @@ export function ContinuousPages({ cache, count, target, onIndex, sizing }: Props
     }
   }
   const center = frame && images.get(frame.center)
+  useEffect(() => {
+    if (frame && center?.ready) onDisplay?.(frame.center)
+  }, [frame, center, onDisplay])
   const loading = !center?.ready && !center?.error
   return (
     <div ref={pan} className={styles.container}>

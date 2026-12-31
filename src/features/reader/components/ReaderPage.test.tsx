@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ReaderPage } from './ReaderPage'
 import { resolveBook } from '@/lib/storage/db'
 import { loadPosition, savePosition } from '@/lib/storage/progress'
+vi.mock('@/lib/storage/catalog', () => ({ recordDisplay: async () => {} }))
 
 vi.mock('@/lib/storage/db', () => ({
   resolveBook: vi.fn(async () => 'book-id'),
@@ -18,6 +19,8 @@ test('reopens at the saved page without overwriting it with the cover', async ()
   render(<ReaderPage />)
   fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Book.cbz')] } })
   expect(await screen.findByAltText('Page 8 of 10')).toBeInTheDocument()
+  fireEvent.load(screen.getByAltText('Page 8 of 10'))
+  fireEvent.load(await screen.findByAltText('Page 9 of 10'))
   expect(savePosition).not.toHaveBeenCalled()
   await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
   expect(savePosition).toHaveBeenCalledWith({ bookId: 'book-id', index: 9, offset: 0 }, expect.anything())

@@ -187,6 +187,8 @@ For 02–20 each listed test is a scenario for a sibling test file. Implement fi
 
 ## C · Browsing
 
+Task 08 checkpoint — allow 2.5–5 working days for the remaining work, including verification of the existing covers and grid. Chrome restored linked files in an isolated profile. Native Windows permission prompts and large folder scans remain sources of uncertainty.
+
 ### 09 · Generate and cache covers lazily
 
 `F/api/covers.ts` · `F/hooks/use-cover.ts`

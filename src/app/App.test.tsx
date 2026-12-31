@@ -7,6 +7,7 @@ import { savePosition } from '@/lib/storage/progress'
 import { App } from './App'
 
 vi.mock('@/lib/archive/archive', () => ({ openArchive: vi.fn() }))
+vi.mock('@/lib/storage/catalog', () => ({ recordDisplay: async () => {}, readBooks: async () => [] }))
 vi.mock('@/lib/storage/db', () => ({
   openDb: async () => ({ close: vi.fn() }),
   resolveBook: async () => 'a',
@@ -27,7 +28,7 @@ test('opening from Library and returning releases each session without duplicate
   await user.click(await screen.findByRole('button', { name: 'Open CBZ' }))
   for (const visit of [1, 2]) {
     if (visit === 2) fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [file] } })
-    await screen.findByAltText('Page 1 of 3')
+    fireEvent.load(await screen.findByAltText('Page 1 of 3'))
     await user.click(screen.getByRole('button', { name: 'Back to Library' }))
     expect(screen.getByRole('heading', { name: 'Library' })).toBeVisible()
     expect(openArchive).toHaveBeenCalledTimes(visit)

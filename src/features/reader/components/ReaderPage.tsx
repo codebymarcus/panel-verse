@@ -23,7 +23,7 @@ export function ReaderPage({ initialSource, onBack, prefs = defaultPrefs, update
   const pan = usePan()
   const { sizing, changeZoom, fitTo, leavePage, edgeClick, doubleClick } = useZoom(prefs.fit)
   const { source, count, index, pages, error, storageError, open, close, show, turn: turnPage, decodeFailed,
-    paired, togglePair, scroll, toggleScroll, onScrollIndex, rtl, setRtl, imageLoaded, thumbnail } = useReader(prefs, update)
+    paired, togglePair, scroll, toggleScroll, onScrollIndex, rtl, setRtl, imageLoaded, thumbnail, onScrollDisplay } = useReader(prefs, update)
   const [thumbnails, setThumbnails] = useState(false)
   const first = Math.min(index, ...pages.map(page => page.index))
   const last = Math.max(index, ...pages.map(page => page.index))
@@ -129,7 +129,7 @@ export function ReaderPage({ initialSource, onBack, prefs = defaultPrefs, update
           {preferenceError && <p role="alert">{preferenceError}</p>}
           {storageError && <p role="alert">{storageError}</p>}
           {scroll ? (
-            <ContinuousPages {...scroll} count={count} onIndex={onScrollIndex} sizing={sizing} />
+            <ContinuousPages {...scroll} count={count} onIndex={onScrollIndex} onDisplay={onScrollDisplay} sizing={sizing} />
           ) : (
             <section ref={pan} className={styles.viewport} aria-label="Comic page" data-pair={pages.length === 2}
               aria-busy={loading}>

@@ -4,6 +4,7 @@
 
 ### Added
 
+- Reopening a linked comic restores its saved page. The reader records the last opened time and page count only after a page displays successfully.
 - Reconnect a moved folder or restore read access from the library. Locate can also relink an individual comic while keeping its reading history and manual edits.
 
 - Sync one linked folder or all folders, see last successful sync times and review added, updated, missing, unchanged and failed counts. Optional Sync on Startup checks accessible folders when the reader opens.

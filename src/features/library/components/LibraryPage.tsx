@@ -9,10 +9,11 @@ import { clearImports, importedBooks } from '../api/import'
 import type { ImportSummary, LibraryPageProps } from '../types'
 import styles from './LibraryPage.module.scss'
 
-export function LibraryPage({ onOpen, onImport, startup = false }: LibraryPageProps) {
+export function LibraryPage({ onOpen, onImport, openBook, startup = false }: LibraryPageProps) {
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const selection = useRef(0)
+  useEffect(() => () => { selection.current++ }, [])
   const [books, setBooks] = useState<Awaited<ReturnType<typeof importedBooks>>>([])
   const [summary, setSummary] = useState<ImportSummary>()
   const [importingFiles, setBusy] = useState(false)
@@ -132,7 +133,12 @@ export function LibraryPage({ onOpen, onImport, startup = false }: LibraryPagePr
         </p>}
         {error && <p role="alert">{error}</p>}
         {books.length ? <ul className={styles.books} aria-label="Imported comics">
-          {books.map(book => <BookCard key={book.bookId} book={book} disabled={busy} onOpen={onOpen} />)}
+          {books.map(book => <BookCard key={book.bookId} book={book} disabled={busy} openBook={openBook}
+            onSelect={async resolve => {
+              const id = ++selection.current
+              const source = await resolve()
+              if (source && id === selection.current) onOpen(source)
+            }} />)}
         </ul> : <section className={styles.empty} aria-labelledby="open-title">
           <svg width="230" viewBox="0 0 240 142" aria-hidden="true">
             <defs>
