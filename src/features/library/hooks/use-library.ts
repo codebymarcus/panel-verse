@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { updateBook, type Book } from '@/lib/storage/catalog'
 import { openDb } from '@/lib/storage/db'
 import { emptyQuery, filterBooks } from '../utils/filter'
+import { buildShelves } from '../utils/shelves'
 
 export async function setFavorite(bookId: string, value: boolean) {
   const db = await openDb()
@@ -38,5 +39,6 @@ export function useLibrary(books: Book[], pages: Map<string, number>, rootId?: s
   const matches = useMemo(() => active ? filterBooks(
     rootId ? summaries.filter(book => book.rootId === rootId) : summaries, query,
   ) : [], [active, summaries, rootId, query])
-  return { query, setQuery, active, matches }
+  const shelves = useMemo(() => buildShelves(summaries), [summaries])
+  return { query, setQuery, active, matches, shelves }
 }

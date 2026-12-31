@@ -3,14 +3,17 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { LibraryPage } from './LibraryPage'
+import { libraryBooks } from '../api/import'
+import { libraryPages } from '@/lib/storage/progress'
 
 vi.mock('../hooks/use-cover', () => ({ useCover: () => ({ url: 'blob:preview' }) }))
 vi.mock('../hooks/use-sync', () => ({
   useSync: () => ({ ready: true, roots: ['one', 'two'].map(rootId => ({ rootId, name: 'Issues' })), automatic: false }),
 }))
+vi.mock('@/lib/storage/progress', () => ({ libraryPages: vi.fn(async () => new Map()) }))
 vi.mock('../api/import', () => ({
-  importedBooks: async () => ['one', 'one', 'one', 'one', 'two', undefined].map((rootId, i) =>
-    ({ rootId, handle: {}, name: 'Issue ' + i, bookId: String(i) })),
+  libraryBooks: vi.fn(async () => ['one', 'one', 'one', 'one', 'two', undefined].map((rootId, i) =>
+    ({ rootId, importedAt: 1, handle: {}, name: 'Issue ' + i, bookId: String(i) }))),
 }))
 
 function Library() {
@@ -18,6 +21,24 @@ function Library() {
   return <LibraryPage folderId={folderId} onFolder={onFolder}
     openBook={vi.fn()} onImport={vi.fn()} onOpen={vi.fn()} />
 }
+
+test('direct reads join positions by ID and completed books only appear in history', async () => {
+  const base = { name: 'Issue.cbz', createdAt: 1, lastModified: 1, size: 1,
+    availability: 'unknown' as const, favorite: false }
+  vi.mocked(libraryBooks).mockResolvedValueOnce([
+    { ...base, bookId: 'a', title: 'Alpha', openedAt: 3, pageCount: 10 },
+    { ...base, bookId: 'b', title: 'Beta', openedAt: 4, completedAt: 2 },
+  ])
+  vi.mocked(libraryPages).mockResolvedValueOnce(new Map([['b', 9], ['a', 7]]))
+  render(<Library />)
+  const continuing = within(await screen.findByRole('region', { name: /Continue Reading/ }))
+  expect(continuing.getByText(/Page 7 of 10/)).toBeVisible()
+  expect(continuing.queryByText('Beta')).toBeNull()
+  const recent = within(screen.getByRole('region', { name: /Recently Opened/ }))
+  expect(recent.getByText(/Finished · Page 9/)).toBeVisible()
+  expect(recent.getAllByRole('button', { name: /^Locate/ })[0]).toHaveAccessibleName('Locate Beta')
+  expect(screen.queryByRole('list', { name: 'Imported comics' })).toBeNull()
+})
 
 test('returning to an empty result set restores the query and focuses search', async () => {
   render(<LibraryPage onFolder={vi.fn()} openBook={vi.fn()} onImport={vi.fn()} onOpen={vi.fn()}

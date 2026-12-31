@@ -1,5 +1,5 @@
 import { canRead, pick, type Source } from '@/lib/files/source'
-import { importedBooks } from './import'
+import { libraryBooks } from './import'
 import { emptySummary, listRoots, rescan, type SyncSummary } from './rescan'
 import { chooseFolder, type Root } from './scan'
 
@@ -7,7 +7,7 @@ import { chooseFolder, type Root } from './scan'
 export async function reconnect(bookId: string): Promise<Source | null> {
   const source = await pick()
   if (!source) return null
-  const books = await importedBooks()
+  const books = await libraryBooks()
   const book = books.find(item => item.bookId === bookId)
   if (!book) throw Error('This comic is no longer in the library.')
   const same = source.handle && book.handle && await source.handle.isSameEntry(book.handle).catch(() => false)

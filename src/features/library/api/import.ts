@@ -34,14 +34,18 @@ export async function clearImports() {
   return navigator.locks ? navigator.locks.request('panel-verse:books', clear) : clear()
 }
 
-export async function importedBooks() {
+export async function libraryBooks() {
   const db = await openDb()
   try {
-    return (await readBooks(db)).filter(book => book.importedAt !== undefined)
+    return (await readBooks(db)).filter(book => book.importedAt != null || book.openedAt != null)
       .sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }))
   } finally {
     db.close()
   }
+}
+
+export async function importedBooks() {
+  return (await libraryBooks()).filter(book => book.importedAt != null)
 }
 
 async function runImport(items: (Source | File | FileSystemFileHandle)[]): Promise<ImportSummary> {

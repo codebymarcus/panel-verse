@@ -14,7 +14,7 @@ export async function openBook(bookId: string): Promise<Source> {
   } finally {
     db.close()
   }
-  if (book?.importedAt === undefined) throw Error('This comic is no longer in the library.')
+  if (!book || (book.importedAt == null && book.openedAt == null)) throw Error('This comic is no longer in the library.')
   if (!book.handle || book.availability === 'missing') throw Error('Choose Locate to select the original comic.')
   const source = await reopen(book.handle)
   if (source.file.size !== book.size || source.file.lastModified !== book.lastModified) {

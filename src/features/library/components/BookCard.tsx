@@ -8,6 +8,7 @@ import { getCover } from '../api/covers'
 import styles from './LibraryPage.module.scss'
 
 type Props = {
+  id: string
   book: Book
   disabled: boolean
   saving: boolean
@@ -19,7 +20,7 @@ type Props = {
   onSelect(resolve: () => Promise<Source | null>): Promise<void>
 }
 
-export function BookCard({ book, disabled, onSelect, openBook, shared, reveal, page, saving, onFavorite }: Props) {
+export function BookCard({ id, book, disabled, onSelect, openBook, shared, reveal, page, saving, onFavorite }: Props) {
   const description = useId()
   const { ref, url } = useCover(book)
   const [loaded, setLoaded] = useState(false)
@@ -33,9 +34,11 @@ export function BookCard({ book, disabled, onSelect, openBook, shared, reveal, p
   const label = locate ? 'Locate' : 'Read'
   const status = missing ? 'Missing' : locate || book.availability === 'denied' ? 'Needs access'
     : book.availability === 'available' ? 'Available' : 'Linked'
-  const progress = book.completedAt ? 'Finished' : page
+  const position = page
     ? book.pageCount ? `Page ${Math.min(page, book.pageCount)} of ${book.pageCount}` : `Page ${page}`
-    : 'Unread'
+    : undefined
+  const progress = book.completedAt != null ? ['Finished', position].filter(Boolean).join(' · ')
+    : position ?? (book.openedAt != null ? 'Opened' : 'Unread')
 
   async function open() {
     setOpening(true)
@@ -54,7 +57,7 @@ export function BookCard({ book, disabled, onSelect, openBook, shared, reveal, p
 
   return (
     <li className={styles.item}>
-      <button id={'read-' + book.bookId} ref={ref} className={styles.card} disabled={disabled || opening}
+      <button id={id} ref={ref} className={styles.card} disabled={disabled || opening}
         aria-label={`${label} ${title}`} aria-describedby={description} title={book.name} onClick={() => void open()}>
         <motion.span className={styles.cover} layoutId={shared ? book.bookId : undefined}
           transition={{ type: 'spring', stiffness: 270, damping: 29 }}>

@@ -9,6 +9,8 @@
 
 ### Added
 
+- Continue Reading shows unfinished comics with saved positions. Recently Opened lists successful reads, including finished comics and files opened directly. Both shelves show the newest reads first.
+
 - Star comics in Grid or List and find them through Favorites after restarting. Returning from the reader restores the folder, filters, layout, focus and scroll position.
 
 - Search by title or series across the library or inside a folder. Combine search with favorites and reading status, then clear filters to restore the collection.

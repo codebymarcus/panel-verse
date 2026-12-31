@@ -6,6 +6,7 @@ export type LibraryContext = {
   view: 'grid' | 'list'
   limit: number
   bookId?: string
+  shelf?: 'recent' | 'continuing'
   top: number
 }
 

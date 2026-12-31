@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { fromDrop, pick } from '@/lib/files/source'
 import { libraryPages } from '@/lib/storage/progress'
 import { BookCard } from './BookCard'
+import { ReadingShelf } from './ReadingShelf'
+import type { Book } from '@/lib/storage/catalog'
 import { LibraryControls } from './LibraryControls'
 import { useFavorites, useLibrary } from '../hooks/use-library'
 import { emptyQuery } from '../utils/filter'
@@ -11,7 +13,7 @@ import { ImportStatus } from './ImportStatus'
 import { useImport } from '../hooks/use-import'
 import { useSync } from '../hooks/use-sync'
 import { SyncPanel } from './SyncPanel'
-import { clearImports, importedBooks } from '../api/import'
+import { clearImports, libraryBooks } from '../api/import'
 import type { ImportSummary, LibraryContext, LibraryPageProps } from '../types'
 import styles from './LibraryPage.module.scss'
 
@@ -40,7 +42,8 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
   const [dragging, setDragging] = useState(false)
   const selection = useRef(0)
   useEffect(() => () => { selection.current++ }, [])
-  const [books, setBooks] = useState<Awaited<ReturnType<typeof importedBooks>>>([])
+  const [books, setBooks] = useState<Book[]>([])
+  const imported = books.filter(book => book.importedAt != null)
   const favorites = useFavorites((id, favorite) => {
     setBooks(items => items.map(item => item.bookId === id ? { ...item, favorite } : item))
   })
@@ -58,13 +61,13 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
   const busy = importing || !!sync.current
   const groups = new Map(sync.roots.map(root => [root.rootId, [] as typeof books]))
   const individual: typeof books = []
-  for (const book of books) {
+  for (const book of imported) {
     const group = book.rootId ? groups.get(book.rootId) : undefined
     if (group) group.push(book)
     else individual.push(book)
   }
   const current = sync.roots.find(root => root.rootId === folderId)
-  const { active: filtering, matches, query, setQuery } = useLibrary(books, pages, current?.rootId, context?.query)
+  const { active: filtering, matches, query, setQuery, shelves } = useLibrary(books, pages, current?.rootId, context?.query)
   const visible = filtering ? matches : current ? groups.get(current.rootId)! : individual
   useEffect(() => {
     if (!more.current || typeof IntersectionObserver === 'undefined') return
@@ -84,7 +87,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
       if (window.scrollY !== snapshot.top) window.scrollTo(0, snapshot.top)
       return
     }
-    const anchor = document.getElementById('read-' + snapshot.bookId)
+    const anchor = document.getElementById((snapshot.shelf ?? 'read') + '-' + snapshot.bookId)
     if (anchor) {
       anchor.focus({ preventScroll: true })
       window.scrollBy(0, anchor.getBoundingClientRect().top - snapshot.top)
@@ -128,7 +131,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
   }
 
   async function resetLibrary() {
-    if (!window.confirm(`Clear all ${books.length} imported comics and unlink synced folders? Original files, saved reading progress and preferences will be kept.`)) return
+    if (!window.confirm(`Clear all ${imported.length} imported comics and unlink synced folders? Original files, reading history, progress and preferences will be kept.`)) return
     setClearing(true)
     setError('')
     try {
@@ -148,7 +151,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
 
   useEffect(() => {
     let active = true
-    void Promise.all([importedBooks(), libraryPages().catch(() => new Map<string, number>())]).then(([items, saved]) => {
+    void Promise.all([libraryBooks(), libraryPages().catch(() => new Map<string, number>())]).then(([items, saved]) => {
       if (!active) return
       setPages(saved)
       setBooks(items)
@@ -189,6 +192,23 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
         setError(reason instanceof Error ? reason.message : 'Could not select a comic.')
       }
     }
+  }
+
+  function renderBook(book: Book, index: number, shelf?: LibraryContext['shelf']) {
+    const cardId = (shelf ?? 'read') + '-' + book.bookId
+    return <BookCard key={book.bookId} id={cardId} book={book} disabled={busy} openBook={openBook}
+      page={pages.get(book.bookId)}
+      saving={!!favorites.pending} onFavorite={() => void favorites.toggle(book)}
+      shared={view === 'grid' && !!current && index < previewCount && !reduced}
+      reveal={view === 'grid' && !!current && index >= spreadLimit && !reduced}
+      onSelect={async resolve => {
+        const id = ++selection.current
+        const source = await resolve()
+        if (source && id === selection.current) {
+          const top = document.getElementById(cardId)?.getBoundingClientRect().top ?? 0
+          onOpen(source, { query, view, limit, bookId: book.bookId, shelf, top })
+        }
+      }} />
   }
 
   return (
@@ -246,6 +266,12 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
           setLimit(batchSize)
           setQuery(next)
         }} />}
+        {!current && !filtering && <>
+          <ReadingShelf title="Continue Reading" books={shelves.continuing}
+            renderBook={book => renderBook(book, 0, 'continuing')} />
+          <ReadingShelf title="Recently Opened" books={shelves.recent}
+            renderBook={book => renderBook(book, 0, 'recent')} />
+        </>}
         {!current && !filtering && sync.roots.length > 0 && <>
           <h2>Folders</h2>
           <ul className={styles.books} aria-label="Folders">
@@ -264,23 +290,11 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
           </button>
         </div>}
         {visible.length ? <ul ref={grid} className={styles.books} data-view={view} aria-label="Imported comics">
-          {visible.slice(0, limit).map((book, index) => <BookCard key={book.bookId} book={book} disabled={busy} openBook={openBook}
-            page={pages.get(book.bookId)}
-            saving={!!favorites.pending} onFavorite={() => void favorites.toggle(book)}
-            shared={view === 'grid' && !!current && index < previewCount && !reduced}
-            reveal={view === 'grid' && !!current && index >= spreadLimit && !reduced}
-            onSelect={async resolve => {
-              const id = ++selection.current
-              const source = await resolve()
-              if (source && id === selection.current) {
-                const top = document.getElementById('read-' + book.bookId)?.getBoundingClientRect().top ?? 0
-                onOpen(source, { query, view, limit, bookId: book.bookId, top })
-              }
-            }} />)}
+          {visible.slice(0, limit).map((book, index) => renderBook(book, index))}
         </ul> : filtering && books.length ? <p role="status" className={styles.empty}>
           No matching comics. Try another title or clear filters.
         </p> : current ? <p>No comics in this folder. Sync after adding CBZ files.</p>
-          : !sync.roots.length && <section className={styles.empty} aria-labelledby="open-title">
+          : !books.length && !sync.roots.length && <section className={styles.empty} aria-labelledby="open-title">
           <svg width="230" viewBox="0 0 240 142" aria-hidden="true">
             <defs>
               <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">
@@ -313,7 +327,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
           onClick={() => setLimit(limit + batchSize)}>Show more comics</button>}
         <footer>
           Comics and reading progress stay on this device.
-          {books.length > 0 && <button className={styles.clear} disabled={busy}
+          {imported.length > 0 && <button className={styles.clear} disabled={busy}
             onClick={() => void resetLibrary()}>Clear imports</button>}
         </footer>
       </div>

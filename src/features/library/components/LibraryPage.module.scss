@@ -184,6 +184,17 @@
   text-align: center;
 }
 .action { color: var(--accent); font-size: .875rem; }
+.shelf {
+  margin-bottom: 1.75rem;
+  h2 { margin: 0; font-size: 1.2rem; }
+  small { color: var(--muted); font-size: .85rem; margin-left: .35rem; }
+  .books[data-view='list'] {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+    margin: .75rem 0;
+    button.card { height: 100%; }
+  }
+  > button.secondary { padding: .5rem .85rem; font-size: .85rem; }
+}
 .item { position: relative; }
 .library button.star {
   position: absolute;
