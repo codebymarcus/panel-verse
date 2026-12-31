@@ -41,6 +41,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 
 ## Extra enhancements already delivered
 
+- Extended vertical panning to clear the fixed controls. Lint, 133 tests and production build passed. Headless Edge pointer drags left about 12 px of clearance at each end in Fit screen, a zoomed spread, a spread with thumbnails and Continuous. The page stayed at y=12 and height 744 through idle and wake. Reload the Chrome extension and drag a zoomed spread down and up with thumbnails open to verify manually. Task 16 remains paused.
+
 - Refresh restores the current tab's displayed comic and saved position. Back to Library clears the selection. Lint, 132 tests and build passed. Headless Edge restored pages 2–3 after reload for both a dropped sample and a browser file handle, then stayed in the library after Back and refresh. Chrome extension testing pending. Task 16 remains paused and Task 17a still covers fresh launches.
 
 - Reduced pinch and modified-wheel sensitivity. Lint, 130 tests and production build passed. Headless Edge with synthetic events on sample-10-pages.cbz confirmed 100% → 101% for ten tiny deltas, then 111% for one large delta and back to the original page size on reversal. Physical trackpad feel remains to be checked in Chrome. Task 16 stays paused.

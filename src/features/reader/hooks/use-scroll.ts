@@ -1,5 +1,6 @@
 import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { scaleFor, zoomOffset, type Sizing } from '../utils/fit'
+import { readerBars } from '../utils/controls'
 
 type Frame = { offsets: number[]; first: number; last: number; center: number }
 type Target = { index: number; offset?: number }
@@ -38,6 +39,7 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
   useLayoutEffect(() => {
     const viewport = root.current!
     const strip = track.current!
+    const bars = readerBars(viewport)
     const ratios = new Map<number, number>()
     let offsets: number[] = []
     let height = 0
@@ -81,9 +83,11 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
         const ratio = ratios.get(i) ?? 1.5
         return Math.max(32, Math.round(pageWidth(ratio) * ratio))
       }
-      offsets = [Math.max(0, (height - size(0)) / 2)]
+      // Continuous mode has no outer canvas inset, so leave a small gap at both ends.
+      const gap = 12
+      offsets = [Math.max(bars.top + gap, (height - size(0)) / 2)]
       for (let i = 0; i < count; i++) offsets.push(offsets[i] + size(i))
-      const tail = Math.max(0, (height - size(count - 1)) / 2)
+      const tail = Math.max(bars.bottom + gap, (height - size(count - 1)) / 2)
       strip.style.height = offsets[count] + tail + 'px'
       const within = jump && jump.offset === undefined ? Math.min(height, size(anchor)) / 2
         : (jump?.offset ?? fraction) * size(anchor)
@@ -121,10 +125,9 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
         layout()
       },
     }
-    const resize = new ResizeObserver(() => {
-      if (height !== viewport.clientHeight || width !== viewport.clientWidth) layout()
-    })
+    const resize = new ResizeObserver(() => layout())
     resize.observe(viewport)
+    bars.observe(resize)
     viewport.addEventListener('scroll', update, { passive: true })
     observer.current = new IntersectionObserver(update, { root: viewport })
     return () => {

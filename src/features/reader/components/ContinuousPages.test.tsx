@@ -8,6 +8,44 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+test('the first and last pages clear both overlays even when the thumbnail strip expands', async () => {
+  let resize!: () => void
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(callback: () => void) { resize = callback }
+    observe() {}
+    disconnect() {}
+  })
+  vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+  vi.stubGlobal('URL', { createObjectURL: () => 'blob:page', revokeObjectURL: vi.fn() })
+  const cache = createPageCache({ count: 1, page: async () => new Blob() })
+  const { container, unmount } = render(<div data-idle="false">
+    <div data-controls="top" />
+    <ContinuousPages count={1} cache={cache} onIndex={vi.fn()} target={{ index: 0 }} />
+    <div data-controls="bottom" />
+  </div>)
+  const slot = (await screen.findByAltText('Page 1 of 1')).parentElement!
+  const track = slot.parentElement!
+  const viewport = track.parentElement!
+  const [top, bottom] = container.querySelectorAll('[data-controls]')
+  Object.defineProperty(top, 'offsetHeight', { value: 60 })
+  let height = 65
+  Object.defineProperty(bottom, 'offsetHeight', { get: () => height })
+  act(resize)
+  const start = parseFloat(slot.style.top)
+  const end = start + parseFloat(slot.style.height)
+  expect(start).toBeGreaterThan(60)
+  expect(parseFloat(track.style.height) - end).toBeGreaterThan(height)
+  const position = viewport.scrollTop
+  height = 180
+  act(resize)
+  expect(parseFloat(track.style.height) - end).toBeGreaterThan(height)
+  expect(viewport.scrollTop).toBe(position)
+  unmount()
+  cache.close()
+})
+
 test('holds the center through measurement and resize, then jumps without decoding intervening pages', async () => {
   let width = 600
   let resize!: () => void

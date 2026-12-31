@@ -8,6 +8,8 @@
 
 ### Fixed
 
+- Drag or scroll the top and bottom of a comic clear of the reader controls, even with thumbnails open. The page stays steady when controls hide or return.
+
 - Refreshing the reader tab reopens its comic at the saved position when the file is still accessible. Back to Library clears the tab's selection.
 
 - Trackpad pinch and Ctrl/Cmd + wheel zoom now respond to gesture size, with a maximum change of 10 percentage points per event. The zoom buttons still adjust by 25 points.
