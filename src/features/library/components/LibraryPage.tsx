@@ -11,6 +11,8 @@ import { clearImports, importedBooks } from '../api/import'
 import type { ImportSummary, LibraryPageProps } from '../types'
 import styles from './LibraryPage.module.scss'
 
+const spreadLimit = 10
+
 export function LibraryPage({ onOpen, onImport, openBook, startup = false, folderId, onFolder }: LibraryPageProps) {
   const reduced = useReducedMotion()
   const [error, setError] = useState('')
@@ -47,7 +49,8 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
     stackOrigin.current = undefined
     if (!origin?.width || reduced || !grid.current) return
     // Preview covers already have shared layouts. Start the others behind the front cover.
-    const covers = Array.from(grid.current.querySelectorAll<HTMLElement>('.' + styles.cover)).slice(previewCount)
+    const covers = Array.from(grid.current.children).slice(previewCount, spreadLimit)
+      .map(item => item.querySelector<HTMLElement>('.' + styles.cover)!)
     const targets = covers.map(cover => cover.getBoundingClientRect())
     const animations = covers.map((cover, index) => {
       const target = targets[index]
@@ -190,6 +193,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
         {visible.length ? <ul ref={grid} className={styles.books} aria-label="Imported comics">
           {visible.map((book, index) => <BookCard key={book.bookId} book={book} disabled={busy} openBook={openBook}
             shared={!!current && index < previewCount && !reduced}
+            reveal={!!current && index >= spreadLimit && !reduced}
             onSelect={async resolve => {
               const id = ++selection.current
               const source = await resolve()

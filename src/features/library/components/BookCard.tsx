@@ -11,12 +11,16 @@ type Props = {
   book: Book
   disabled: boolean
   shared?: boolean
+  reveal?: boolean
   openBook(bookId: string): Promise<Source>
   onSelect(resolve: () => Promise<Source | null>): Promise<void>
 }
 
-export function BookCard({ book, disabled, onSelect, openBook, shared }: Props) {
+export function BookCard({ book, disabled, onSelect, openBook, shared, reveal }: Props) {
   const { ref, url } = useCover(book)
+  const [loaded, setLoaded] = useState(false)
+  const [entered, setEntered] = useState(false)
+  const hidden = reveal && !(loaded && entered)
   const [error, setError] = useState('')
   const [opening, setOpening] = useState(false)
   const missing = book.availability === 'missing'
@@ -45,7 +49,13 @@ export function BookCard({ book, disabled, onSelect, openBook, shared }: Props) 
         aria-label={`${label} ${title}`} title={book.name} onClick={() => void open()}>
         <motion.span className={styles.cover} layoutId={shared ? book.bookId : undefined}
           transition={{ type: 'spring', stiffness: 270, damping: 29 }}>
-          {url ? <img src={url} alt="" /> : <span className={styles.placeholder}>
+          {url ? reveal ? <motion.img src={url} alt="" initial={false}
+            animate={hidden ? { opacity: 0, y: 12, scale: .96 } : { opacity: 1, y: 0, scale: 1 }}
+            onLoad={() => setLoaded(true)}
+            onViewportEnter={() => setEntered(true)}
+            viewport={{ once: true }}
+            transition={{ duration: .25, ease: 'easeOut' }}
+          /> : <img src={url} alt="" /> : <span className={styles.placeholder}>
             <svg viewBox="0 0 48 48" width="42" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d="M5 7l19 4 19-4v31l-19 4-19-4zM24 11v31M10 14l9 2v10l-9-2zM29 16l9-2m-9 9 9-2m-9 9 9-2"/>
             </svg>
