@@ -103,6 +103,11 @@
     .build { font-size: .68rem; }
   }
   .tools { display: flex; justify-self: end; gap: .25rem; }
+  @media (max-width: 72rem) { .autoAdvance span { display: none; } }
+  @media (max-width: 25rem) {
+    .tools { gap: 0; }
+    .tools > button { min-width: 2rem; padding: 0 .3rem; }
+  }
   .modes {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

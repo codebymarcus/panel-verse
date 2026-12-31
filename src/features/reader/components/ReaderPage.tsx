@@ -4,7 +4,7 @@ import { useReader } from '../hooks/use-reader'
 import { ContinuousPages } from './ContinuousPages'
 import { PageCanvas } from './PageCanvas'
 import { ThumbnailStrip } from './ThumbnailStrip'
-import { BookmarksButton, ReaderControls, FullscreenButton, ReadingMode } from './ReaderControls'
+import { AutoAdvanceButton, BookmarksButton, ReaderControls, FullscreenButton, ReadingMode } from './ReaderControls'
 import { ReaderIcon } from './ReaderIcon'
 import { EndOfBook, type NextChapter } from './EndOfBook'
 import { useZoom } from '../hooks/use-zoom'
@@ -14,6 +14,7 @@ import { defaultPrefs, type Prefs } from '../types'
 import styles from './ReaderPage.module.scss'
 
 type Props = {
+  autoNext?: (bookId: string) => Promise<Source | null>
   nextChapter?: NextChapter
   initialSource?: Source
   onDisplayed?: (bookId: string, source: Source) => void
@@ -23,13 +24,19 @@ type Props = {
   preferenceError?: string
 }
 
-export function ReaderPage({ initialSource, nextChapter, onDisplayed, onBack, prefs = defaultPrefs, update, preferenceError }: Props) {
+export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, onBack, prefs = defaultPrefs, update, preferenceError }: Props) {
   const pan = usePan()
   const { sizing, changeZoom, fitTo, leavePage, edgeClick, doubleClick } = useZoom(prefs.fit)
+  const [thumbnails, setThumbnails] = useState(false)
   const { source, bookId, count, index, pages, error, storageError, open, close, show, turn: turnPage, decodeFailed,
     end, atEnd, readAgain, advance,
-    paired, setMode, scroll, onScrollIndex, rtl, setRtl, imageLoaded, thumbnail, onScrollDisplay } = useReader(prefs, update, onDisplayed)
-  const [thumbnails, setThumbnails] = useState(false)
+    paired, setMode, scroll, onScrollIndex, rtl, setRtl, imageLoaded, thumbnail, onScrollDisplay } = useReader(
+    prefs, update, onDisplayed, autoNext && (id => {
+      setThumbnails(false)
+      fitTo(sizing.fit)
+      return autoNext(id)
+    }))
+  const heldAtEnd = useRef(false)
   const first = Math.min(index, ...pages.map(page => page.index))
   const last = Math.max(index, ...pages.map(page => page.index))
   const loading = pages.some(page => !page.ready && !page.error)
@@ -66,7 +73,9 @@ export function ReaderPage({ initialSource, nextChapter, onDisplayed, onBack, pr
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
     const forward = (event.key === 'ArrowLeft') === rtl
-    if (forward && atEnd && event.repeat) return
+    if (!event.repeat) heldAtEnd.current = false
+    if (forward && event.repeat && (atEnd || heldAtEnd.current)) return
+    if (forward && atEnd) heldAtEnd.current = true
     turn(forward ? 1 : -1)
   })
 
@@ -114,7 +123,10 @@ export function ReaderPage({ initialSource, nextChapter, onDisplayed, onBack, pr
         void select(event.dataTransfer.files)
       }}
     >
-      {end ? <EndOfBook {...end} bookId={bookId} nextChapter={nextChapter}
+      {end?.saving && prefs.autoAdvance && autoNext ? <section className={styles.end}>
+        <p role="status">Checking for the next comic…</p>
+        <button onClick={closeBook}>Back to Library</button>
+      </section> : end ? <EndOfBook {...end} bookId={bookId} nextChapter={nextChapter}
         advance={async load => {
           setThumbnails(false)
           fitTo(sizing.fit)
@@ -138,6 +150,8 @@ export function ReaderPage({ initialSource, nextChapter, onDisplayed, onBack, pr
               <ReadingMode mode={scroll ? 'continuous' : paired ? 'spread' : 'single'}
                 select={mode => { leavePage(); setMode(mode) }} />
               <div className={styles.tools}>
+                {autoNext && update && <AutoAdvanceButton enabled={!!prefs.autoAdvance}
+                  toggle={() => update({ autoAdvance: !prefs.autoAdvance })} />}
                 <button aria-pressed={rtl} title="Right to left" aria-label="Right to left"
                   onClick={() => { leavePage(); setRtl(!rtl) }}><ReaderIcon name="rtl" /></button>
                 <button title="Open CBZ" aria-label="Open CBZ" onClick={() => void select()}><ReaderIcon name="open" /></button>

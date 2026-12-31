@@ -8,6 +8,8 @@ import { createPageCache } from '../utils/cache'
 import { defaultPrefs, type Prefs } from '../types'
 import { spread, turnTarget } from '../utils/layout'
 
+type Prepared = { archive: Archive; cache: ReturnType<typeof createPageCache> }
+
 type Session = {
   ending?: boolean
   advancing?: boolean
@@ -60,7 +62,8 @@ function dispose(session: Session | null) {
 }
 
 export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial<Prefs>) => void,
-  onDisplayed?: (bookId: string, source: Source) => void) {
+  onDisplayed?: (bookId: string, source: Source) => void,
+  autoNext?: (bookId: string) => Promise<Source | null>) {
   const active = useRef<Session | null>(null)
   const [view, setView] = useState(empty)
   const [paired, setPaired] = useState(prefs.mode !== 'single')
@@ -154,36 +157,53 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
   }
 
   // Keep the completed session alive until the new file is readable and indexed.
-  async function advance(load: () => Promise<Source>) {
+  async function advance(load: () => Promise<Source | null>) {
     const session = active.current
     if (!session?.ending || session.advancing || session.restarting) return
     session.advancing = true
     try {
       const source = await load()
-      if (active.current !== session) return
+      if (!source || active.current !== session) return
       const controller = new AbortController()
       const cancel = () => controller.abort()
       session.controller.signal.addEventListener('abort', cancel)
-      const archive = await openArchive(source.file, controller.signal).finally(() => {
+      let prepared: Prepared | undefined
+      try {
+        const archive = await openArchive(source.file, controller.signal)
+        prepared = { archive, cache: createPageCache(archive) }
+        // Validate the resume page before disposing the completed book.
+        if (source.linkedBookId) {
+          const position = await loadPosition(source.linkedBookId, session.db)
+          const index = Math.min(position?.index ?? 0, archive.count - 1)
+          const blob = await prepared.cache.show(index)
+          if (!blob) throw Error('Cannot read the next comic.')
+          const bitmap = await createImageBitmap(blob)
+          bitmap.close()
+        }
+        controller.signal.throwIfAborted()
+      } catch (reason) {
+        prepared?.cache.close()
+        prepared?.archive.close()
+        throw reason
+      } finally {
         session.controller.signal.removeEventListener('abort', cancel)
-      })
-      if (active.current !== session) return archive.close()
-      await open(source, archive)
+      }
+      await open(source, prepared)
     } finally {
       session.advancing = false
     }
   }
 
-  async function open(source: Source, prepared?: Archive) {
+  async function open(source: Source, prepared?: Prepared) {
     dispose(active.current)
     const session: Session = { controller: new AbortController(), request: 0, urls: new Set(), wide: new Set() }
     active.current = session
     setView({ ...empty, source })
     try {
-      const archive = prepared ?? await openArchive(source.file, session.controller.signal)
+      const archive = prepared?.archive ?? await openArchive(source.file, session.controller.signal)
       if (active.current !== session) return archive.close()
       session.archive = archive
-      session.cache = createPageCache(archive)
+      session.cache = prepared?.cache ?? createPageCache(archive)
       let restore: Position | null = null
       try {
         const bookId = await resolveBook(source, session.controller.signal)
@@ -279,6 +299,14 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
       title = await finishBook(session.db, view.bookId, session.archive.count - 1)
     } catch {
       error = 'Could not save completion to your library.'
+    }
+    const bookId = view.bookId
+    if (!error && bookId && prefs.autoAdvance && autoNext && active.current === session) {
+      try {
+        await advance(() => autoNext(bookId))
+      } catch {
+        error = 'Could not open the next comic automatically. Try Read Next Chapter or restore access in the library.'
+      }
     }
     if (active.current === session) setView(previous => ({ ...previous, end: { title, error } }))
   }

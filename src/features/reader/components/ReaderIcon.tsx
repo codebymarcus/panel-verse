@@ -1,4 +1,5 @@
 const paths = {
+  advance: 'M4 5v14l11-7zM19 5v14',
   back: 'M20 12H4m7-7-7 7 7 7',
   open: 'M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8H3Z',
   fullscreen: 'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',

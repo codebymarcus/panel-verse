@@ -59,6 +59,10 @@ On the End of Book screen, **Back to Library** keeps the comic marked Finished. 
 
 When the library has a unique next issue, select **Read Next Chapter** on the End of Book screen. The button shows the next title and its cover when available. If the order is unclear, use **Edit** to give both comics the same series and distinct numeric orders. Import or link the next file so the reader can open it.
 
+**Auto-advance** is off by default. Turn it on in the reader header using the skip-forward icon to open the next issue automatically after you finish. Chrome saves this preference locally. The reader checks the next file without requesting permissions and resumes its saved page if available. Holding the forward arrow through the transition won't skip pages in the new issue.
+
+If there is no unique next issue, the End of Book screen appears. If opening fails, your finished comic stays marked Finished. Try **Read Next Chapter** to grant access or use **Back to Library** to locate or reconnect the file.
+
 ## Page bookmarks
 
 Open **Bookmarks** in the footer and choose **Bookmark page** for the page you want. In Two pages mode you can save either page independently. In Continuous mode the button follows the page at the center of the screen.

@@ -68,6 +68,13 @@ export function ReadingMode({ mode, select }: { mode: Prefs['mode']; select(mode
   </div>
 }
 
+export function AutoAdvanceButton({ enabled, toggle }: { enabled: boolean; toggle(): void }) {
+  return <button aria-label="Auto-advance" aria-pressed={enabled} className={styles.autoAdvance}
+    title={`Auto-advance: ${enabled ? 'on' : 'off'} · Open the next comic when you finish`} onClick={toggle}>
+    <ReaderIcon name="advance" /><span>Auto-advance</span>
+  </button>
+}
+
 export function BookmarksButton(props: BookmarkProps) {
   const [open, setOpen] = useState(false)
   return <>

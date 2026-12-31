@@ -4,6 +4,8 @@
 
 ### Added
 
+- Turn on Auto-advance in the reader to open the next comic when you finish. It defaults to off. If the next issue is ambiguous or inaccessible, the End of Book screen stays available.
+
 - Opening Panel Verse resumes your last unfinished comic at the saved reading position. If the last comic was finished or removed, the library opens. Reconnect or locate inaccessible files from the library to keep reading.
 
 - Preview and open the next comic from End of Book. Numbered collection names like 648 Hunger Issue #1 now use the explicit issue number for ordering.

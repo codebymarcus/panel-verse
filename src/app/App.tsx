@@ -4,6 +4,7 @@ import type { Source } from '@/lib/files/source'
 import { ReaderPage } from '@/features/reader'
 import { usePreferences } from './use-preferences'
 import { openBook, resumeBook } from './open-book'
+import { advancePastEnd } from './chapters'
 
 type TabComic = { bookId: string; file?: File }
 
@@ -74,7 +75,7 @@ export function App() {
       setContext(snapshot)
       setSource(comic)
     }} onImport={selectImports} openBook={openBook} />
-  return <ReaderPage initialSource={source} nextChapter={nextChapter}
+  return <ReaderPage initialSource={source} nextChapter={nextChapter} autoNext={advancePastEnd}
     onDisplayed={rememberDisplay}
     onBack={() => { rememberTab(); setSource(null) }}
     prefs={prefs} update={update} preferenceError={error} />

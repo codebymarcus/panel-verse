@@ -108,6 +108,30 @@ test('next chapter keeps completion available on failure and opens the next comi
   expect(await screen.findByAltText('Page 1 of 10')).toBeInTheDocument()
 })
 
+test('automatic handoff skips the end screen and a held arrow cannot turn the next comic', async () => {
+  const autoNext = vi.fn(async () => ({ file: new File([], 'Next.cbz') }))
+  const update = vi.fn()
+  render(<ReaderPage prefs={{ rtl: false, mode: 'single', fit: 'screen', autoAdvance: true }}
+    autoNext={autoNext} update={update} />)
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'First.cbz')] } })
+  await screen.findByRole('img')
+  fireEvent.change(screen.getByRole('slider'), { target: { value: '10' } })
+  fireEvent.load(await screen.findByAltText('Page 10 of 10'))
+  expect(autoNext).not.toHaveBeenCalled()
+  fireEvent.keyDown(window, { key: 'ArrowRight' })
+  expect(screen.queryByText('End of Book')).toBeNull()
+  await screen.findByText('Next.cbz')
+  await screen.findByAltText('Page 1 of 10')
+  fireEvent.keyDown(window, { key: 'ArrowRight', repeat: true })
+  expect(screen.getByRole('slider')).toHaveValue('1')
+  fireEvent.keyUp(window, { key: 'ArrowRight' })
+  fireEvent.keyDown(window, { key: 'ArrowRight' })
+  await screen.findByAltText('Page 2 of 10')
+  expect(autoNext).toHaveBeenCalledOnce()
+  fireEvent.click(screen.getByRole('button', { name: 'Auto-advance', pressed: true }))
+  expect(update).toHaveBeenCalledWith({ autoAdvance: false })
+})
+
 test('shows one loading indicator until the entire spread is ready', async () => {
   render(<ReaderPage />)
   fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Book.cbz')] } })

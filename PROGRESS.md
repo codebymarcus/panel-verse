@@ -2,11 +2,12 @@
 
 ## Current checkpoint
 
-**Next up is Phase 2, Task 18 — Advance once and recover on failure.** No implementation task is in progress.
+**Next up is Phase 2, Task 19 — Remove a local library entry safely.** No implementation task is in progress.
 
-Start with the [Task 18 acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#18--advance-once-and-recover-on-failure). The manual preview and button are present. Add optional auto-advance, guard repeated input until release and verify recovery on failed handoff.
+Start with the [Task 19 acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#19--remove-a-local-library-entry-safely). Confirm history and bookmark loss, cancel pending covers, remove local records atomically and verify original file bytes remain unchanged.
 
 - Last verified on 2026-12-31. Working branch `phase-2/library`.
+- Task 18 passed six focused chapter tests, 152 tests overall, lint and production build. Headless Edge verified the default off state, direct transition to issue 2 without showing End of Book, the final issue message and recovery when the next file disappeared. Preference persistence tested with simulated Chrome storage. Reload the unpacked extension and verify Auto-advance persists across reader tabs.
 - Task 17a passed lint, 145 tests and production build. Headless Edge launches with a shared temporary profile restored the last comic, skipped older unfinished books after completion and resumed a dropped file through Locate on page 5. Closing and opening test tabs restored page 7 at scroll offset 4538 in Continuous RTL mode with simulated preferences. Check native Chrome permission prompts and saved preferences in the unpacked extension. Startup sync runs when the library first appears.
 - Task 17 passed focused reader and scroll tests, 140 tests overall, lint and production build. Headless Edge verified Finish on page 10, a cover and title, Read Again on page 1, continuous completion after a new wheel gesture, Back to Library and the Finished filter. Test the unpacked Chrome extension with sample-10-pages.cbz. Physical touch and trackpad gestures still need manual verification.
 - Task 16 passed focused storage tests, all 136 tests, lint and production build. Headless Edge saved pages 3 and 2 of sample-10-pages.cbz, restored them in order after refresh, jumped from pages 4–5 to 2–3 and removed page 3. Repeat with Bookmarks in the reader toolbar in Chrome after reloading the extension.
@@ -37,8 +38,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 16 | Add persistent page bookmarks | Complete |
 | 17 | Mark completion on explicit forward intent and show End of Book | Complete |
 | 17a | Automatically reopen the last unfinished session on launch | Complete |
-| 18 | Manual next comic delivered early. Auto-advance and remaining safeguards | Next |
-| 19 | Remove a local library entry safely | Pending |
+| 18 | Advance once and recover on failure | Complete |
+| 19 | Remove a local library entry safely | Next |
 | 20 | Audit the offline package | Pending |
 | 21 | Accept the release in Chrome | Pending |
 
