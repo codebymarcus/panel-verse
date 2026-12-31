@@ -19,6 +19,14 @@ Click a comic cover or **Read** to open it. Chrome may ask you to allow read acc
 
 The library caches reduced first-page images locally. A cover may be unavailable until you grant access or locate the file. For direct reading without adding a library entry, use **Open CBZ** or drop one file onto the page.
 
+## Syncing folders
+
+Choose **Sync Folder** beside one linked directory or **Sync All** to check every linked directory. **Sync on Startup** is optional and off by default. It runs once when the extension page opens, including on reload. It does not run when you return from reading or continuously watch the filesystem.
+
+The summary counts added, updated, missing, unchanged and failed items. Each folder shows its last successful sync time. Changed comics receive fresh cover previews. If a folder is inaccessible or a possible rename or replacement needs confirmation, use **Review sync issues** and run **Sync Folder** manually. Startup sync never asks for file permissions or confirmation.
+
+Missing comics retain their library entries and reading progress. A cancelled or incomplete scan does not mark unseen files missing. **Clear imports** also unlinks synced folders so the next launch leaves the library empty. It keeps your files and reading progress.
+
 ## Resuming a comic
 
 Use **Open CBZ** to select the original file again after closing a tab or restarting Chrome. The reader remembers the last page or the point in continuous mode that was centered on screen. It keeps separate records for files in different folders when Chrome provides file handles.

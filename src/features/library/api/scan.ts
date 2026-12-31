@@ -2,7 +2,7 @@ import { selectedSource } from '@/lib/files/source'
 import { openDb, resolveBookRecord } from '@/lib/storage/db'
 import type { ImportEvent } from '../types'
 
-type Root = { rootId: string; name: string; handle: FileSystemDirectoryHandle }
+export type Root = { rootId: string; name: string; handle: FileSystemDirectoryHandle; lastSynced?: number }
 
 export function chooseFolder() {
   const browser = window as Window & {
@@ -49,7 +49,28 @@ export async function* scan(root: FileSystemDirectoryHandle, signal: AbortSignal
   if (signal.aborted) return
   const rootId = await rememberRoot(root, signal)
 
-  async function* walk(dir: FileSystemDirectoryHandle, prefix: string): AsyncGenerator<ImportEvent> {
+  for await (const entry of walkFolder(root, signal)) {
+    if ('type' in entry) {
+      yield entry
+      continue
+    }
+    const { source, path } = entry
+    try {
+      const { added, bookId } = await resolveBookRecord(source, {
+        importing: true, signal, location: { rootId, relativePath: path },
+      })
+      yield { type: added ? 'added' : 'existing', path, bookId }
+    } catch (error) {
+      if (signal.aborted) return
+      yield failure(path, error)
+    }
+  }
+}
+
+export type ScannedFile = { path: string; source: Awaited<ReturnType<typeof selectedSource>> }
+
+export async function* walkFolder(root: FileSystemDirectoryHandle, signal: AbortSignal) {
+  async function* walk(dir: FileSystemDirectoryHandle, prefix: string): AsyncGenerator<ScannedFile | ImportEvent> {
     try {
       for await (const entry of dir.values()) {
         if (signal.aborted) return
@@ -59,10 +80,8 @@ export async function* scan(root: FileSystemDirectoryHandle, signal: AbortSignal
         } else if (/\.cbz$/i.test(entry.name)) {
           try {
             const source = await selectedSource(entry)
-            const { added, bookId } = await resolveBookRecord(source, {
-              importing: true, signal, location: { rootId, relativePath: path },
-            })
-            yield { type: added ? 'added' : 'existing', path, bookId }
+            if (signal.aborted) return
+            yield { source, path }
           } catch (error) {
             if (signal.aborted) return
             yield failure(path, error)

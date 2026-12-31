@@ -49,7 +49,7 @@
   h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); letter-spacing: -.045em; margin: 0 auto 0 0; }
   @media (max-width: 42rem) {
     h1 { flex-basis: 100%; }
-    button { flex: 1; padding-inline: .5rem; }
+    button { flex: 1; padding-inline: .5rem; font-size: .875rem; align-self: stretch; }
   }
 }
 .scan {
@@ -69,6 +69,39 @@
   summary { cursor: pointer; }
 }
 .summary { color: var(--accent); }
+.sync {
+  margin-bottom: 1.5rem;
+  padding: 0 1rem;
+  border: 1px solid #383344;
+  border-radius: 1rem;
+  background: #191820;
+  overflow-wrap: anywhere;
+  button { padding: .55rem .95rem; font-size: .9rem; }
+  small { display: block; color: var(--muted); }
+  input { accent-color: var(--accent); vertical-align: middle; }
+  summary, label { cursor: pointer; }
+  label { font-size: .9rem; }
+}
+.syncBar, .syncRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .8rem;
+  padding: .85rem 0;
+  > :first-child { margin-right: auto; min-width: 0; }
+}
+.syncBar > strong { color: var(--accent); }
+.syncBar, .syncRow {
+  @media (max-width: 32rem) {
+    gap: .45rem;
+    button { font-size: .8rem; padding: .55rem .65rem; }
+    > :first-child { flex-basis: 100%; }
+    label { margin-right: auto; }
+    small { font-size: .75rem; }
+  }
+}
+.syncRow, .results { border-top: 1px solid #383344; }
+.results { padding: .85rem 0; font-size: .9rem; strong { color: var(--accent); } }
 .content [role='alert'] { color: #ffb2ad; }
 .books {
   list-style: none;

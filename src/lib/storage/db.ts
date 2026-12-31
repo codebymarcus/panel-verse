@@ -92,6 +92,7 @@ export async function resolveBookRecord(source: Source, { signal, importing = fa
         ...previous,
         ...location,
         ...fileMetadata(source.file),
+        availability: 'available' as const,
         bookId: previous?.bookId ?? crypto.randomUUID(),
         createdAt: previous?.createdAt ?? Date.now(),
         importedAt: previous?.importedAt ?? (importing ? Date.now() : undefined),

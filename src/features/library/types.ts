@@ -1,6 +1,7 @@
 import type { Source } from '@/lib/files/source'
 
 export type LibraryPageProps = {
+  startup?: boolean
   onOpen(source: Source): void
   onImport: () => Promise<ImportSummary>
 }

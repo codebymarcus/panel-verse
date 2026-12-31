@@ -3,11 +3,13 @@ import { fromDrop, pick } from '@/lib/files/source'
 import { BookCard } from './BookCard'
 import { ImportStatus } from './ImportStatus'
 import { useImport } from '../hooks/use-import'
+import { useSync } from '../hooks/use-sync'
+import { SyncPanel } from './SyncPanel'
 import { clearImports, importedBooks } from '../api/import'
 import type { ImportSummary, LibraryPageProps } from '../types'
 import styles from './LibraryPage.module.scss'
 
-export function LibraryPage({ onOpen, onImport }: LibraryPageProps) {
+export function LibraryPage({ onOpen, onImport, startup = false }: LibraryPageProps) {
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const selection = useRef(0)
@@ -17,14 +19,21 @@ export function LibraryPage({ onOpen, onImport }: LibraryPageProps) {
   const [revision, setRevision] = useState(0)
   const folder = useImport(() => setRevision(value => value + 1))
   const [clearing, setClearing] = useState(false)
-  const busy = clearing || importingFiles || !!folder.progress?.running
+  const importing = clearing || importingFiles || !!folder.progress?.running
+  const sync = useSync(revision, startup, importing, () => {
+    setSummary(undefined)
+    folder.clear()
+    setRevision(value => value + 1)
+  })
+  const busy = importing || !!sync.current
 
   async function resetLibrary() {
-    if (!window.confirm(`Clear all ${books.length} imported comics from the library? Original files, saved reading progress and preferences will be kept.`)) return
+    if (!window.confirm(`Clear all ${books.length} imported comics and unlink synced folders? Original files, saved reading progress and preferences will be kept.`)) return
     setClearing(true)
     setError('')
     try {
       await clearImports()
+      sync.clear()
       folder.clear()
       setSummary(undefined)
       setRevision(value => value + 1)
@@ -46,6 +55,7 @@ export function LibraryPage({ onOpen, onImport }: LibraryPageProps) {
   }, [revision])
 
   async function startImport() {
+    sync.clear()
     folder.clear()
     selection.current++
     setBusy(true)
@@ -109,10 +119,12 @@ export function LibraryPage({ onOpen, onImport }: LibraryPageProps) {
             selection.current++
             setError('')
             setSummary(undefined)
+            sync.clear()
             void folder.startFolder()
           }}>Import Folder</button>
         </div>
-        {folder.progress && <ImportStatus progress={folder.progress} cancel={folder.cancel} />}
+        <SyncPanel sync={sync} disabled={importing} />
+        {folder.progress && !sync.current && <ImportStatus progress={folder.progress} cancel={folder.cancel} />}
         {importingFiles && <p role="status">Importing files…</p>}
         {summary && <p role="status" className={styles.summary}>
           {summary.added} added · {summary.existing} existing · {summary.failed} failed · {summary.cancelled} cancelled

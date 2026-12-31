@@ -9,7 +9,8 @@ export async function clearImports() {
     const db = await openDb()
     try {
       await new Promise<void>((resolve, reject) => {
-        const tx = db.transaction('books', 'readwrite')
+        const tx = db.transaction(['books', 'roots'], 'readwrite')
+        tx.objectStore('roots').clear()
         tx.oncomplete = () => resolve()
         tx.onabort = () => reject(tx.error)
         const request = tx.objectStore('books').openCursor()

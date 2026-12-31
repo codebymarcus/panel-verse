@@ -15,7 +15,8 @@ export function BookCard({ book, disabled, onOpen }: Props) {
   const { ref, url } = useCover(book)
   const [error, setError] = useState('')
   const [opening, setOpening] = useState(false)
-  const locate = !book.handle || !!error
+  const missing = book.availability === 'missing'
+  const locate = missing || !book.handle || !!error
   const title = book.title ?? book.name
   const label = locate ? 'Locate' : 'Read'
 
@@ -51,7 +52,7 @@ export function BookCard({ book, disabled, onOpen }: Props) {
           </span>}
         </span>
         <strong>{title}</strong>
-        <span className={styles.action}>{opening ? 'Opening…' : label} →</span>
+        <span className={styles.action}>{missing && 'Missing · '}{opening ? 'Opening…' : label} →</span>
       </button>
       {error && <p role="alert">{error}</p>}
     </li>

@@ -43,6 +43,7 @@ export async function getCover(book: Book, signal: AbortSignal, selected?: File)
     const saved = await cached(book.bookId)
     signal.throwIfAborted()
     if (saved?.revision === revision(selected ?? book)) return saved.blob
+    if (!selected && book.availability === 'missing') return null
     let file = selected
     if (!file) {
       if (!book.handle || !await canRead(book.handle)) return null

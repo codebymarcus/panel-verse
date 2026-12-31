@@ -44,7 +44,7 @@ export function useImport(onFinish: () => void) {
       if (current.signal.aborted) state.cancelled = 1
       controller.current = null
       setProgress({ ...state, running: false })
-      if (state.added || state.existing) onFinish()
+      if (state.folder) onFinish()
     }
   }
 

@@ -7,8 +7,9 @@ import { usePreferences } from './use-preferences'
 export function App() {
   const { prefs, update, error } = usePreferences()
   const [source, setSource] = useState<Source | null>(null)
+  const [startup, setStartup] = useState(true)
   if (!prefs) return null
-  if (!source) return <LibraryPage onOpen={setSource} onImport={selectImports} />
-  return <ReaderPage initialSource={source} onBack={() => setSource(null)}
+  if (!source) return <LibraryPage startup={startup} onOpen={setSource} onImport={selectImports} />
+  return <ReaderPage initialSource={source} onBack={() => { setStartup(false); setSource(null) }}
     prefs={prefs} update={update} preferenceError={error} />
 }
