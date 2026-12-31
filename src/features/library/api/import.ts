@@ -43,7 +43,7 @@ export async function libraryBooks(): ReturnType<typeof readBooks> {
     const names = new Map(roots.map(root => [root.rootId, root.name]))
     return orderBooks(books.filter(book => book.importedAt != null || book.openedAt != null).map(book => {
       const root = book.rootId && names.get(book.rootId)
-      const guess = inferSeries(root && book.relativePath ? root + '/' + book.relativePath : '')
+      const guess = inferSeries(root && book.relativePath ? root + '/' + book.relativePath : book.name)
       return { ...book, inferredSeries: guess.inferredSeries, inferredVolume: guess.inferredVolume,
         title: book.manualTitle ?? book.title }
     }))

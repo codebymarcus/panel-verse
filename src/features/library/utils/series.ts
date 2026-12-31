@@ -7,6 +7,11 @@ export function inferSeries(path: string): SeriesGuess {
   const parts = path.split(/[\\/]/)
   const name = parts.pop()!.replace(/\.cbz$/i, '').trim()
   const parent = parts.pop()?.trim()
+  // A collection prefix can differ from the explicitly labelled issue number.
+  const issue = /^(?:\d+\s+)?([^\d]+?)\s+issue\s*#\s*(\d+)$/i.exec(name)
+  if (issue && issue[1].trim() && Number.isSafeInteger(Number(issue[2]))) {
+    return { inferredSeries: issue[1].trim(), inferredVolume: Number(issue[2]) }
+  }
   if (!parent || name.match(/\d+/g)?.length !== 1) return {}
   const tagged = /(?:^|[\s._-])(?:v(?:ol(?:ume)?)?|c(?:h(?:apter)?)?)\.?[\s_-]*#?(\d+)(?=$|[\s._-])/i.exec(name)
   const digits = tagged?.[1] ?? /(?:^|[\s_-])#?(\d+)$/.exec(name)?.[1]

@@ -55,6 +55,8 @@ Viewing the last page keeps the comic in Reading. Choose **Finish**, click the f
 
 On the End of Book screen, **Back to Library** keeps the comic marked Finished. Use the library's **Finished** filter to find it. **Read Again** clears the completion mark and restarts on page 1. Your bookmarks stay intact.
 
+When the library has a unique next issue, select **Read Next Chapter** on the End of Book screen. The button shows the next title and its cover when available. If the order is unclear, use **Edit** to give both comics the same series and distinct numeric orders. Import or link the next file so the reader can open it.
+
 ## Page bookmarks
 
 Open **Bookmarks** in the footer and choose **Bookmark page** for the page you want. In Two pages mode you can save either page independently. In Continuous mode the button follows the page at the center of the screen.

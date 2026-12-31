@@ -10,6 +10,7 @@ import { spread, turnTarget } from '../utils/layout'
 
 type Session = {
   ending?: boolean
+  advancing?: boolean
   restarting?: boolean
   displayedIndex?: number
   displayed?: () => void
@@ -152,13 +153,34 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
     }))
   }
 
-  async function open(source: Source) {
+  // Keep the completed session alive until the new file is readable and indexed.
+  async function advance(load: () => Promise<Source>) {
+    const session = active.current
+    if (!session?.ending || session.advancing || session.restarting) return
+    session.advancing = true
+    try {
+      const source = await load()
+      if (active.current !== session) return
+      const controller = new AbortController()
+      const cancel = () => controller.abort()
+      session.controller.signal.addEventListener('abort', cancel)
+      const archive = await openArchive(source.file, controller.signal).finally(() => {
+        session.controller.signal.removeEventListener('abort', cancel)
+      })
+      if (active.current !== session) return archive.close()
+      await open(source, archive)
+    } finally {
+      session.advancing = false
+    }
+  }
+
+  async function open(source: Source, prepared?: Archive) {
     dispose(active.current)
     const session: Session = { controller: new AbortController(), request: 0, urls: new Set(), wide: new Set() }
     active.current = session
     setView({ ...empty, source })
     try {
-      const archive = await openArchive(source.file, session.controller.signal)
+      const archive = prepared ?? await openArchive(source.file, session.controller.signal)
       if (active.current !== session) return archive.close()
       session.archive = archive
       session.cache = createPageCache(archive)
@@ -263,7 +285,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
 
   async function readAgain() {
     const session = active.current
-    if (!session?.ending || session.restarting || view.end?.saving) return
+    if (!session?.ending || session.advancing || session.restarting || view.end?.saving) return
     session.restarting = true
     let storageError: string | undefined
     try {
@@ -318,5 +340,5 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
 
   const pages = rtl ? [...view.pages].reverse() : view.pages
   return { ...view, pages, paired, setMode, onScrollIndex, rtl, setRtl,
-    open, show, turn, close, imageLoaded, decodeFailed, thumbnail, onScrollDisplay, atEnd, readAgain }
+    open, show, turn, close, imageLoaded, decodeFailed, thumbnail, onScrollDisplay, atEnd, readAgain, advance }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { LibraryPage, selectImports, type LibraryContext } from '@/features/library'
+import { findNextComic, getCover, LibraryPage, selectImports, type LibraryContext } from '@/features/library'
 import type { Source } from '@/lib/files/source'
 import { ReaderPage } from '@/features/reader'
 import { usePreferences } from './use-preferences'
@@ -18,6 +18,16 @@ function rememberTab(reader?: TabComic) {
 function refreshedComic(): TabComic | undefined {
   const navigation = performance.getEntriesByType?.('navigation')[0] as PerformanceNavigationTiming | undefined
   return navigation?.type === 'reload' ? history.state?.reader : undefined
+}
+
+async function nextChapter(bookId: string) {
+  const next = await findNextComic(bookId)
+  if (typeof next === 'string') return next
+  return {
+    title: next.title,
+    cover: (signal: AbortSignal) => getCover(next, signal),
+    open: () => openBook(next.bookId),
+  }
 }
 
 export function App() {
@@ -47,7 +57,7 @@ export function App() {
       setContext(snapshot)
       setSource(comic)
     }} onImport={selectImports} openBook={openBook} />
-  return <ReaderPage initialSource={source}
+  return <ReaderPage initialSource={source} nextChapter={nextChapter}
     onDisplayed={(bookId, comic) => rememberTab({ bookId, file: comic.handle ? undefined : comic.file })}
     onBack={() => { rememberTab(); setStartup(false); setSource(null) }}
     prefs={prefs} update={update} preferenceError={error} />

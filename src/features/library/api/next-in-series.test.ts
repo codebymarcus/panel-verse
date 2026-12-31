@@ -2,7 +2,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { openDb } from '@/lib/storage/db'
 import { writeBook, type Book } from '@/lib/storage/catalog'
-import { nextInSeries } from './next-in-series'
+import { findNextComic, nextInSeries } from './next-in-series'
 
 let db: IDBDatabase
 beforeEach(async () => {
@@ -41,6 +41,16 @@ test('does not guess between duplicates or skip ahead past a tie', async () => {
   expect(await nextInSeries('last')).toBeNull()
   expect(await nextInSeries('first')).toBeNull()
   expect(await nextInSeries('a')).toBeNull()
+})
+
+test('distinguishes collection numbers from explicit issue numbers and reports the last known issue', async () => {
+  await add('a', '648 Hunger Issue #1.cbz')
+  await add('b', '649 Hunger Issue #2.cbz')
+  await add('other', '650 Orbit Issue #2.cbz')
+  expect(await nextInSeries('a')).toBe('b')
+  expect(await findNextComic('b')).toBe('last')
+  await add('copy', '651 Hunger Issue #2.cbz')
+  expect(await findNextComic('a')).toBe('unknown')
 })
 
 test('requires a known book, series and numeric order', async () => {

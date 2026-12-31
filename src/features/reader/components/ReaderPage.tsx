@@ -6,7 +6,7 @@ import { PageCanvas } from './PageCanvas'
 import { ThumbnailStrip } from './ThumbnailStrip'
 import { BookmarksButton, ReaderControls, FullscreenButton, ReadingMode } from './ReaderControls'
 import { ReaderIcon } from './ReaderIcon'
-import { EndOfBook } from './EndOfBook'
+import { EndOfBook, type NextChapter } from './EndOfBook'
 import { useZoom } from '../hooks/use-zoom'
 import { usePan } from '../hooks/use-pan'
 import type { Fit } from '../utils/fit'
@@ -14,6 +14,7 @@ import { defaultPrefs, type Prefs } from '../types'
 import styles from './ReaderPage.module.scss'
 
 type Props = {
+  nextChapter?: NextChapter
   initialSource?: Source
   onDisplayed?: (bookId: string, source: Source) => void
   onBack?: () => void
@@ -22,11 +23,11 @@ type Props = {
   preferenceError?: string
 }
 
-export function ReaderPage({ initialSource, onDisplayed, onBack, prefs = defaultPrefs, update, preferenceError }: Props) {
+export function ReaderPage({ initialSource, nextChapter, onDisplayed, onBack, prefs = defaultPrefs, update, preferenceError }: Props) {
   const pan = usePan()
   const { sizing, changeZoom, fitTo, leavePage, edgeClick, doubleClick } = useZoom(prefs.fit)
   const { source, bookId, count, index, pages, error, storageError, open, close, show, turn: turnPage, decodeFailed,
-    end, atEnd, readAgain,
+    end, atEnd, readAgain, advance,
     paired, setMode, scroll, onScrollIndex, rtl, setRtl, imageLoaded, thumbnail, onScrollDisplay } = useReader(prefs, update, onDisplayed)
   const [thumbnails, setThumbnails] = useState(false)
   const first = Math.min(index, ...pages.map(page => page.index))
@@ -113,7 +114,12 @@ export function ReaderPage({ initialSource, onDisplayed, onBack, prefs = default
         void select(event.dataTransfer.files)
       }}
     >
-      {end ? <EndOfBook {...end} thumbnail={thumbnail} back={closeBook} readAgain={async () => {
+      {end ? <EndOfBook {...end} bookId={bookId} nextChapter={nextChapter}
+        advance={async load => {
+          setThumbnails(false)
+          fitTo(sizing.fit)
+          await advance(load)
+        }} thumbnail={thumbnail} back={closeBook} readAgain={async () => {
         setThumbnails(false)
         fitTo(sizing.fit)
         await readAgain()

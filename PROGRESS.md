@@ -4,12 +4,12 @@
 
 **Next up is Phase 2, Task 17a — Automatically reopen the last unfinished session.** No implementation task is in progress.
 
-Start with the [Task 17a acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#17a--automatically-reopen-the-last-unfinished-session). Distinguish a fresh launch from a tab refresh. Check only the last successfully displayed comic and respect completion and access. Task 18 adds the next comic preview, manual handoff and optional auto-advance.
+Start with the [Task 17a acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#17a--automatically-reopen-the-last-unfinished-session). Distinguish a fresh launch from a tab refresh. Check only the last successfully displayed comic and respect completion and access. Task 18 still needs optional auto-advance and its input and recovery checks.
 
 - Last verified on 2026-12-31. Working branch `phase-2/library`.
 - Task 17 passed focused reader and scroll tests, 140 tests overall, lint and production build. Headless Edge verified Finish on page 10, a cover and title, Read Again on page 1, continuous completion after a new wheel gesture, Back to Library and the Finished filter. Test the unpacked Chrome extension with sample-10-pages.cbz. Physical touch and trackpad gestures still need manual verification.
 - Task 16 passed focused storage tests, all 136 tests, lint and production build. Headless Edge saved pages 3 and 2 of sample-10-pages.cbz, restored them in order after refresh, jumped from pages 4–5 to 2–3 and removed page 3. Repeat with Bookmarks in the reader toolbar in Chrome after reloading the extension.
-- Task 15 passed 3 focused tests, all 129 tests, lint and the production build. The library resolves the next unique order using manual corrections and ignores UI filters. Ties at the current or next order stop navigation. No user-facing change yet. Test with `npm.cmd run test:run -- src/features/library/api/next-in-series.test.ts` until Task 18 connects the reader.
+- Task 15 passed 3 focused tests, all 129 tests, lint and the production build. The library resolves the next unique order using manual corrections and ignores UI filters. Ties at the current or next order stop navigation.
 - Task 14 passed lint, 126 tests and the production build. Tests cover numeric order 1, 2, 10, ambiguous names, editing, reset and a manual correction to 7 surviving rescan. Native dialog methods were simulated in jsdom. Chrome smoke testing remains pending for this change.
 - Latest release [v0.10.0](CHANGELOG.md) at `f741b72`. The branch and annotated tag were pushed to [codebymarcus/panel-verse](https://github.com/codebymarcus/panel-verse). A merge to `main` has not been confirmed.
 - Release checks passed with a clean install, lint, 118 tests, production build and Chrome smoke test. The unpacked extension displayed `v0.10.0 · f741b72` and resumed a comic on page 7.
@@ -36,12 +36,14 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 16 | Add persistent page bookmarks | Complete |
 | 17 | Mark completion on explicit forward intent and show End of Book | Complete |
 | 17a | Automatically reopen the last unfinished session on launch | Next |
-| 18 | Preview the next comic, advance once and recover on failure | Pending |
+| 18 | Manual next comic delivered early. Auto-advance and remaining safeguards | Pending |
 | 19 | Remove a local library entry safely | Pending |
 | 20 | Audit the offline package | Pending |
 | 21 | Accept the release in Chrome | Pending |
 
 ## Extra enhancements already delivered
+
+- Brought the Task 18 manual preview and Read Next Chapter button forward. Lint, 142 tests and build passed. Headless Edge with sample files named 648 Hunger Issue #1 and 649 Hunger Issue #2 verified the preview cover, handoff to page 1 and last-issue message. Test in Chrome by importing the pair and finishing issue 1. Task 17a remains next.
 
 - Reader toolbar redesign with a sliding mode selector, compact actions and grouped footer controls. Task 17 remains next. Lint, production build and 136 tests passed. Headless Edge found no control overlap at nine widths from 320 to 1920 px and verified mode selection and bookmark save, refresh, jump and removal. The local browser test lacked extension preferences. Reload the unpacked Chrome extension to check saved mode, hover labels and reduced motion.
 

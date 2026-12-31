@@ -87,6 +87,27 @@ test('scrubbing and held arrows do not finish a comic, explicit RTL forward does
   expect(back).toHaveBeenCalledOnce()
 })
 
+test('next chapter keeps completion available on failure and opens the next comic once on retry', async () => {
+  const open = vi.fn().mockRejectedValueOnce(new Error('Check access'))
+    .mockResolvedValue({ file: new File([], 'Second.cbz') })
+  const nextChapter = async () => ({ title: 'Second issue', cover: async () => null, open })
+  render(<ReaderPage nextChapter={nextChapter} />)
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'First.cbz')] } })
+  await screen.findByRole('img')
+  fireEvent.change(screen.getByRole('slider'), { target: { value: '10' } })
+  fireEvent.load(await screen.findByAltText('Page 10 of 10'))
+  fireEvent.click(screen.getByRole('button', { name: 'Finish reading' }))
+  const next = await screen.findByRole('button', { name: /Second issue.*Read Next Chapter/ })
+  await userEvent.click(next)
+  expect(await screen.findByText('Check access')).toBeVisible()
+  expect(screen.getByText('End of Book')).toBeVisible()
+  fireEvent.click(next)
+  fireEvent.click(next)
+  expect(await screen.findByText('Second.cbz')).toBeVisible()
+  expect(open).toHaveBeenCalledTimes(2)
+  expect(await screen.findByAltText('Page 1 of 10')).toBeInTheDocument()
+})
+
 test('shows one loading indicator until the entire spread is ready', async () => {
   render(<ReaderPage />)
   fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Book.cbz')] } })
