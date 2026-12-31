@@ -209,30 +209,65 @@
     max-width: 48rem;
     justify-self: center;
     [role='status'] { margin-inline: .6rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  }
+  .scrubber {
+    --radius: .425rem;
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    margin-inline: var(--radius);
+    height: 3px;
+    background: #504a5f;
+    border-radius: 2px;
+
+    // Keep the native hit area and keyboard controls aligned with the drawn thumb.
     input {
-      appearance: none;
-      flex: 1;
-      min-width: 0;
-      margin: 0;
+      position: absolute;
+      inset-inline-start: calc(-1 * var(--radius));
+      top: 50%;
+      transform: translateY(-50%);
+      width: calc(100% + 2 * var(--radius));
       height: 2rem;
-      background-image: linear-gradient(var(--accent), var(--accent)), linear-gradient(#504a5f, #504a5f);
-      background-position: left center;
-      background-repeat: no-repeat;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      appearance: none;
+      background: transparent;
       cursor: pointer;
       &::-webkit-slider-thumb {
         appearance: none;
-        width: .85rem;
-        height: .85rem;
-        border-radius: 50%;
-        background: var(--accent);
-        @media (prefers-reduced-motion: no-preference) { transition: transform 150ms, box-shadow 150ms; }
-      }
-      &:hover::-webkit-slider-thumb, &:focus-visible::-webkit-slider-thumb {
-        transform: scale(1.15);
-        box-shadow: 0 0 0 5px #c2abff29;
+        width: calc(2 * var(--radius));
+        height: calc(2 * var(--radius));
+        background: transparent;
       }
     }
-    &[dir='rtl'] input { background-position: right center; }
+    span {
+      display: block;
+      position: relative;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+      pointer-events: none;
+      &::after {
+        content: '';
+        position: absolute;
+        inset-inline-end: calc(-1 * var(--radius));
+        top: 50%;
+        width: calc(2 * var(--radius));
+        height: calc(2 * var(--radius));
+        border-radius: 50%;
+        background: inherit;
+        transform: translateY(-50%);
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      input:not(:active) + span { transition: width 220ms ease-out; }
+      span::after { transition: transform 150ms, box-shadow 150ms; }
+    }
+    input:is(:hover, :focus-visible) + span::after {
+      transform: translateY(-50%) scale(1.15);
+      box-shadow: 0 0 0 5px #c2abff29;
+    }
   }
   .zoom {
     justify-self: end;

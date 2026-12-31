@@ -202,10 +202,12 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
                 <button title="Previous page" aria-label="Previous page" disabled={first === 0} onClick={() => turn(-1)}>
                   <ReaderIcon name={rtl ? 'right' : 'left'} />
                 </button>
-                <input type="range" aria-label="Page" min={1} max={count} value={index + 1}
-                  style={{ backgroundSize: (count === 1 ? 100 : index * 100 / (count - 1)) + '% 3px, 100% 3px' }}
-                  aria-valuetext={`Page ${index + 1} of ${count}`} disabled={count === 1}
-                  onChange={event => jump(event.currentTarget.valueAsNumber - 1)} />
+                <div className={styles.scrubber}>
+                  <input type="range" aria-label="Page" min={1} max={count} value={index + 1}
+                    aria-valuetext={`Page ${index + 1} of ${count}`} disabled={count === 1}
+                    onChange={event => jump(event.currentTarget.valueAsNumber - 1)} />
+                  <span aria-hidden="true" style={{ width: (count === 1 ? 100 : index * 100 / (count - 1)) + '%' }} />
+                </div>
                 <span role="status" dir="ltr">
                   {pages.length === 2 ? `Pages ${first + 1}–${last + 1} of ${count}`
                     : <>Page {index + 1} of <span>{count} {count === 1 ? 'page' : 'pages'}</span></>}

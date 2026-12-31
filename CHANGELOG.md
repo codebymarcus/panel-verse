@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Removed the gray rectangle around the reader’s page slider. The fill and thumb glide together on page turns and respond immediately while dragging or using reduced motion.
+
 ## [0.11.0] - 2026-12-31
 
 ### Added

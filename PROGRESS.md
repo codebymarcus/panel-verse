@@ -44,6 +44,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 
 ## Extra enhancements already delivered
 
+- Removed the progress slider background and animated page changes over 220 ms. Lint, 152 tests and production build passed. The unpacked extension in Chrome for Testing confirmed a transparent input, intermediate fill position, 32 px hit area, RTL alignment and zero transition duration with reduced motion. Task 19 remains next.
+
 - Brought the Task 18 manual preview and Read Next Chapter button forward. Lint, 142 tests and build passed. Headless Edge with sample files named 648 Hunger Issue #1 and 649 Hunger Issue #2 verified the preview cover, handoff to page 1 and last-issue message. Test in Chrome by importing the pair and finishing issue 1.
 
 - Reader toolbar redesign with a sliding mode selector, compact actions and grouped footer controls. Lint, production build and 136 tests passed. Headless Edge found no control overlap at nine widths from 320 to 1920 px and verified mode selection and bookmark save, refresh, jump and removal. The local browser test lacked extension preferences. Reload the unpacked Chrome extension to check saved mode, hover labels and reduced motion.
