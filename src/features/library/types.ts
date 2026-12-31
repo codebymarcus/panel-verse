@@ -1,6 +1,8 @@
 import type { Source } from '@/lib/files/source'
 
 export type LibraryPageProps = {
+  folderId?: string
+  onFolder(id?: string): void
   openBook(bookId: string): Promise<Source>
   startup?: boolean
   onOpen(source: Source): void

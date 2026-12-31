@@ -17,6 +17,8 @@ export function SyncPanel({ sync, disabled }: Props) {
         {current ? <button onClick={sync.cancel}>Cancel</button>
           : <button disabled={busy} onClick={() => void sync.run(roots)}>Sync All</button>}
       </div>
+      <details className={styles.manage}>
+        <summary>Manage folders</summary>
       {roots.map(root => <div className={styles.syncRow} key={root.rootId}>
         <div><strong>{root.name}</strong>
           <small>Last synced · {root.lastSynced ? new Date(root.lastSynced).toLocaleString() : 'Never'}</small>
@@ -25,6 +27,7 @@ export function SyncPanel({ sync, disabled }: Props) {
         <button className={styles.secondary} disabled={busy} title={root.name}
           onClick={() => void sync.run([root])}>Sync Folder</button>
       </div>)}
+      </details>
       {current && <p role="status">Syncing {current}…</p>}
       {summary && <div className={styles.results}>
         <strong role="status">{summary.cancelled ? 'Sync cancelled' : summary.failed ? 'Sync incomplete' : 'Sync complete'}</strong>

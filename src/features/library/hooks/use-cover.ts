@@ -17,8 +17,8 @@ function pump() {
   }
 }
 
-export function useCover(book: Book) {
-  const ref = useRef<HTMLButtonElement>(null)
+export function useCover<T extends HTMLElement = HTMLButtonElement>(book: Book) {
+  const ref = useRef<T>(null)
   const [preview, setPreview] = useState<{ book: Book; url: string | null }>()
   useEffect(() => {
     let release: (() => void) | undefined

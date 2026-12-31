@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { fromDrop, pick } from '@/lib/files/source'
 import { BookCard } from './BookCard'
+import { useReducedMotion } from 'framer-motion'
+import { FolderStack } from './FolderStack'
 import { ImportStatus } from './ImportStatus'
 import { useImport } from '../hooks/use-import'
 import { useSync } from '../hooks/use-sync'
@@ -9,7 +11,8 @@ import { clearImports, importedBooks } from '../api/import'
 import type { ImportSummary, LibraryPageProps } from '../types'
 import styles from './LibraryPage.module.scss'
 
-export function LibraryPage({ onOpen, onImport, openBook, startup = false }: LibraryPageProps) {
+export function LibraryPage({ onOpen, onImport, openBook, startup = false, folderId, onFolder }: LibraryPageProps) {
+  const reduced = useReducedMotion()
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const selection = useRef(0)
@@ -27,6 +30,23 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false }: Lib
     setRevision(value => value + 1)
   })
   const busy = importing || !!sync.current
+  const groups = new Map(sync.roots.map(root => [root.rootId, [] as typeof books]))
+  const individual: typeof books = []
+  for (const book of books) {
+    const group = book.rootId ? groups.get(book.rootId) : undefined
+    if (group) group.push(book)
+    else individual.push(book)
+  }
+  const current = sync.roots.find(root => root.rootId === folderId)
+  const visible = current ? groups.get(current.rootId)! : individual
+
+  function browse(id?: string) {
+    selection.current++
+    onFolder(id)
+    requestAnimationFrame(() => {
+      document.getElementById(id ? 'all-folders' : 'folder-' + folderId)?.focus()
+    })
+  }
 
   async function resetLibrary() {
     if (!window.confirm(`Clear all ${books.length} imported comics and unlink synced folders? Original files, saved reading progress and preferences will be kept.`)) return
@@ -34,6 +54,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false }: Lib
     setError('')
     try {
       await clearImports()
+      onFolder()
       sync.clear()
       folder.clear()
       setSummary(undefined)
@@ -132,14 +153,28 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false }: Lib
           {summary.failed > 0 && ' — Check file access and select .cbz files.'}
         </p>}
         {error && <p role="alert">{error}</p>}
-        {books.length ? <ul className={styles.books} aria-label="Imported comics">
-          {books.map(book => <BookCard key={book.bookId} book={book} disabled={busy} openBook={openBook}
+        {current ? <div className={styles.path}>
+          <button id="all-folders" className={styles.secondary} onClick={() => browse()}>← All folders</button>
+          <h2>{current.name}</h2>
+          <small>{visible.length} {visible.length === 1 ? 'comic' : 'comics'}</small>
+        </div> : sync.roots.length > 0 && <>
+          <h2>Folders</h2>
+          <ul className={styles.books} aria-label="Folders">
+            {sync.roots.map(root => <FolderStack key={root.rootId} id={'folder-' + root.rootId}
+              name={root.name} books={groups.get(root.rootId)!} onOpen={() => browse(root.rootId)} />)}
+          </ul>
+          {individual.length > 0 && <h2>Individual comics</h2>}
+        </>}
+        {visible.length ? <ul className={styles.books} aria-label="Imported comics">
+          {visible.map((book, index) => <BookCard key={book.bookId} book={book} disabled={busy} openBook={openBook}
+            shared={!!current && index < 3 && !reduced}
             onSelect={async resolve => {
               const id = ++selection.current
               const source = await resolve()
               if (source && id === selection.current) onOpen(source)
             }} />)}
-        </ul> : <section className={styles.empty} aria-labelledby="open-title">
+        </ul> : current ? <p>No comics in this folder. Sync after adding CBZ files.</p>
+          : !sync.roots.length && <section className={styles.empty} aria-labelledby="open-title">
           <svg width="230" viewBox="0 0 240 142" aria-hidden="true">
             <defs>
               <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse">

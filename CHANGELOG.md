@@ -8,6 +8,7 @@
 
 ### Added
 
+- Browse linked folders as stacks of up to three covers. Hover or focus to fan them out, then open a folder to spread the covers into its grid. Folder sync and reconnect controls are under Manage folders.
 - Reopening a linked comic restores its saved page. The reader records the last opened time and page count only after a page displays successfully.
 - Reconnect a moved folder or restore read access from the library. Locate can also relink an individual comic while keeping its reading history and manual edits.
 

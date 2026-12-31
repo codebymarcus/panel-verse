@@ -1,0 +1,35 @@
+import { useState } from 'react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, test, vi } from 'vitest'
+import { LibraryPage } from './LibraryPage'
+
+vi.mock('../hooks/use-cover', () => ({ useCover: () => ({ url: 'blob:preview' }) }))
+vi.mock('../hooks/use-sync', () => ({
+  useSync: () => ({ roots: ['one', 'two'].map(rootId => ({ rootId, name: 'Issues' })), automatic: false }),
+}))
+vi.mock('../api/import', () => ({
+  importedBooks: async () => ['one', 'one', 'one', 'one', 'two', undefined].map((rootId, i) =>
+    ({ rootId, handle: {}, name: 'Issue ' + i, bookId: String(i) })),
+}))
+
+function Library() {
+  const [folderId, onFolder] = useState<string>()
+  return <LibraryPage folderId={folderId} onFolder={onFolder}
+    openBook={vi.fn()} onImport={vi.fn()} onOpen={vi.fn()} />
+}
+
+test('same-name folders stay separate and loose comics remain on the library screen', async () => {
+  const user = userEvent.setup()
+  render(<Library />)
+  const stack = await screen.findByRole('button', { name: /Issues 4 comics/ })
+  expect(within(stack).getAllByRole('presentation', { hidden: true })).toHaveLength(3)
+  expect(screen.getByRole('button', { name: 'Read Issue 5' })).toBeVisible()
+  await user.click(stack)
+  expect(screen.getAllByRole('button', { name: /^Read Issue/ }).map(button =>
+    button.getAttribute('aria-label'))).toEqual(['Read Issue 0', 'Read Issue 1', 'Read Issue 2', 'Read Issue 3'])
+  await user.click(screen.getByRole('button', { name: /All folders/ }))
+  await user.click(screen.getByRole('button', { name: /Issues 1 comic/ }))
+  expect(screen.getByRole('button', { name: 'Read Issue 4' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Read Issue 5' })).toBeNull()
+})
