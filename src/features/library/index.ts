@@ -1,3 +1,3 @@
 export { LibraryPage } from './components/LibraryPage'
-export type { LibraryPageProps, ImportSummary } from './types'
+export type { LibraryPageProps, ImportSummary, LibraryContext } from './types'
 export { selectImports } from './api/import'

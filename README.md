@@ -11,11 +11,27 @@ New tabs start in **Two pages** mode until you choose another layout. Chrome rem
 
 ## Adding comics
 
+Choose **Import Folder** to scan a directory and its subfolders for .cbz files. The reader asks for read access only. It shows the current path and counts as files are processed. **Cancel** stops the scan and keeps completed imports. Choose the same folder again to pick up remaining files. Files that could not be read appear under **Show errors**.
+
 Choose **Import Files** in Library and select one or more CBZ files. The library stores local references and metadata. Import checks the file extension and access. The reader checks the archive contents when you open it. Selecting the same linked file again counts it as existing. Two files with the same name in different folders can have separate entries.
 
 Click a comic cover or **Read** to open it. Chrome may ask you to allow read access again after a restart or extension reload. If the file moved or access is unavailable, choose **Locate** on its card and select the original CBZ. Confirm the link only if it is the same comic. Its saved position stays with the library entry.
 
 The library caches reduced first-page images locally. A cover may be unavailable until you grant access or locate the file. For direct reading without adding a library entry, use **Open CBZ** or drop one file onto the page.
+
+## Syncing folders
+
+Choose **Sync Folder** beside one linked directory or **Sync All** to check every linked directory. **Sync on Startup** is optional and off by default. It runs once when the extension page opens, including on reload. It does not run when you return from reading or continuously watch the filesystem.
+
+The summary counts added, updated, missing, unchanged and failed items. Each folder shows its last successful sync time. Changed comics receive fresh cover previews. If a folder is inaccessible or a possible rename or replacement needs confirmation, use **Review sync issues** and run **Sync Folder** manually. Startup sync never asks for file permissions or confirmation.
+
+Missing comics retain their library entries and reading progress. A cancelled or incomplete scan does not mark unseen files missing. **Clear imports** also unlinks synced folders so the next launch leaves the library empty. It keeps your files and reading progress.
+
+### Restoring access
+
+Choose **Reconnect** beside a linked folder, then select the original folder or its new location. If the location changed, check the folder names before confirming. Matching relative paths, file sizes and modification dates carry over the saved history. The reader asks about uncertain matches separately. Cancelling or failing the check leaves the old links in place.
+
+For one missing comic, choose **Locate** on its card. If you select a different location, confirm the match only when you recognize the comic. A comic moved individually keeps its progress and is detached from the old folder after opening successfully.
 
 ## Resuming a comic
 

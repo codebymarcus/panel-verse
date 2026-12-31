@@ -1,0 +1,68 @@
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { IDBFactory } from 'fake-indexeddb'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { openDb } from '@/lib/storage/db'
+import { readBooks, writeBook } from '@/lib/storage/catalog'
+import { loadPosition, savePosition } from '@/lib/storage/progress'
+import { openArchive } from '@/lib/archive/archive'
+import { reopen } from '@/lib/files/source'
+import { useReader } from '@/features/reader/hooks/use-reader'
+import { openBook } from './open-book'
+
+vi.mock('@/lib/archive/archive', () => ({ openArchive: vi.fn() }))
+vi.mock('@/lib/files/source', async original => ({
+  ...await original<typeof import('@/lib/files/source')>(), reopen: vi.fn(),
+}))
+
+async function saved() {
+  const db = await openDb()
+  try { return (await readBooks(db))[0] } finally { db.close() }
+}
+
+beforeEach(async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  let id = 0
+  vi.stubGlobal('URL', { createObjectURL: () => 'blob:' + ++id, revokeObjectURL: vi.fn() })
+  const file = new File(['test'], 'Issue.cbz', { lastModified: 1 })
+  const handle = { name: file.name } as FileSystemFileHandle
+  const db = await openDb()
+  await writeBook(db, { bookId: 'a', name: file.name, handle, size: 4, lastModified: 1, createdAt: 1, importedAt: 2 })
+  db.close()
+  await savePosition({ bookId: 'a', index: 6, offset: .4 })
+  vi.mocked(reopen).mockResolvedValue({ file, handle })
+  vi.mocked(openArchive).mockResolvedValue({ count: 10, page: async () => new Blob(), close: vi.fn() })
+})
+afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks() })
+
+test('linked open restores page 7 before recording the first visible page', async () => {
+  const { result } = renderHook(() => useReader({ mode: 'single', rtl: false, fit: 'screen' }))
+  await act(async () => result.current.open(await openBook('a')))
+  expect(result.current.index).toBe(6)
+  expect((await saved()).openedAt).toBeUndefined()
+  act(() => result.current.imageLoaded(6, result.current.pages[0].url!, new Image()))
+  await waitFor(async () => expect(await saved()).toMatchObject({ bookId: 'a', pageCount: 10, openedAt: expect.any(Number) }))
+  expect(await loadPosition('a')).toMatchObject({ index: 6, offset: .4 })
+})
+
+test('denied, unavailable and invalid opens leave history unchanged', async () => {
+  vi.mocked(reopen).mockRejectedValueOnce(new Error('Denied'))
+  await expect(openBook('a')).rejects.toThrow('Denied')
+  await expect(openBook('gone')).rejects.toThrow(/library/i)
+  vi.mocked(reopen).mockResolvedValueOnce({ file: new File(['test'], 'Issue.cbz', { lastModified: 2 }) })
+  await expect(openBook('a')).rejects.toThrow(/changed/i)
+  vi.mocked(openArchive).mockRejectedValueOnce(new Error('Invalid archive'))
+  const { result } = renderHook(() => useReader())
+  await act(async () => result.current.open(await openBook('a')))
+  expect(result.current.error).toBe('Invalid archive')
+  expect((await saved()).openedAt).toBeUndefined()
+  expect(await loadPosition('a')).toMatchObject({ index: 6 })
+})
+
+test('a late image from a closed session cannot mark a comic read', async () => {
+  const { result } = renderHook(() => useReader())
+  await act(async () => result.current.open(await openBook('a')))
+  const url = result.current.pages[0].url!
+  act(() => result.current.close())
+  act(() => result.current.imageLoaded(6, url, new Image()))
+  expect((await saved()).openedAt).toBeUndefined()
+})

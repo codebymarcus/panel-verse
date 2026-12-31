@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## [0.10.0] - 2026-12-31
+
+### Added
+
+- Import folders and subfolders with live progress and error details. Cancelling keeps comics already imported.
+- Sync one folder or all linked folders, review changes and last sync times, or enable Sync on Startup. Use Manage folders to reconnect a moved folder or restore access.
+- Browse folders as stacks of three covers. Up to ten covers spread into the grid when a folder opens. Later covers fade into view as you scroll.
+- Choose Grid or List and keep that choice across visits. Both layouts show reading progress and file availability, and load large collections in batches.
+- Search by title or series across the library or within a folder. Combine reading status and Favorites filters, and star comics in either layout.
+- Resume unfinished comics from Continue Reading. Recently Opened includes successful reads from the library, Open CBZ and drag-and-drop.
+- Clear imports and unlink folders without deleting original files, reading history, saved progress or preferences.
+
+### Changed
+
+- Returning from the reader restores your folder, search, filters, layout, keyboard focus and scroll position.
+- Reopening a linked comic restores its saved page. The reader records the last opened time and page count only after a page displays successfully.
+- Missing comics keep their progress. Use Locate to relink an individual file while preserving its history and manual edits.
+- Simultaneous requests for the same cover share one extraction.
+
 ## [0.9.0] - 2026-12-30
 
 ### Added

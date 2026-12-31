@@ -17,16 +17,16 @@ function pump() {
   }
 }
 
-export function useCover(book: Book) {
-  const ref = useRef<HTMLButtonElement>(null)
-  const [url, setUrl] = useState<string | null>()
+export function useCover<T extends HTMLElement = HTMLButtonElement>(book: Book) {
+  const ref = useRef<T>(null)
+  const [preview, setPreview] = useState<{ book: Book; url: string | null }>()
   useEffect(() => {
     let release: (() => void) | undefined
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) {
         release?.()
         release = undefined
-        setUrl(undefined)
+        setPreview(undefined)
         return
       }
       if (release) return
@@ -36,7 +36,7 @@ export function useCover(book: Book) {
         const blob = await getCover(book, controller.signal)
         if (controller.signal.aborted) return
         current = blob ? URL.createObjectURL(blob) : undefined
-        setUrl(current ?? null)
+        setPreview({ book, url: current ?? null })
       }
       release = () => {
         pending.delete(work)
@@ -52,5 +52,5 @@ export function useCover(book: Book) {
       release?.()
     }
   }, [book])
-  return { ref, url }
+  return { ref, url: preview?.book === book ? preview.url : undefined }
 }

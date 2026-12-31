@@ -38,11 +38,43 @@ async function save(cover: Cover) {
   }
 }
 
+type Job = { controller: AbortController; result: Promise<Blob | null>; viewers: number }
+const jobs = new Map<string, Job>()
+
 export async function getCover(book: Book, signal: AbortSignal, selected?: File): Promise<Blob | null> {
+  if (signal.aborted) return null
+  // A manually selected file can be readable even when the stored handle isn't.
+  const key = JSON.stringify([book.bookId, revision(selected ?? book), !!selected])
+  let job = jobs.get(key)
+  if (!job) {
+    const controller = new AbortController()
+    const result = loadCover(book, controller.signal, selected)
+    job = { controller, result, viewers: 0 }
+    jobs.set(key, job)
+  }
+  job.viewers++
+  const release = () => {
+    if (--job.viewers === 0) {
+      jobs.delete(key)
+      job.controller.abort()
+    }
+  }
+  signal.addEventListener('abort', release, { once: true })
+  try {
+    const blob = await job.result
+    return signal.aborted ? null : blob
+  } finally {
+    signal.removeEventListener('abort', release)
+    if (!signal.aborted) release()
+  }
+}
+
+async function loadCover(book: Book, signal: AbortSignal, selected?: File): Promise<Blob | null> {
   try {
     const saved = await cached(book.bookId)
     signal.throwIfAborted()
     if (saved?.revision === revision(selected ?? book)) return saved.blob
+    if (!selected && book.availability === 'missing') return null
     let file = selected
     if (!file) {
       if (!book.handle || !await canRead(book.handle)) return null

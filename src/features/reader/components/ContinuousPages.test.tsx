@@ -36,11 +36,15 @@ test('holds the center through measurement and resize, then jumps without decodi
   const page = vi.fn(async (index: number) => new Blob([String(index)]))
   const cache = createPageCache({ count: 100, page })
   const onIndex = vi.fn()
-  const props = { count: 100, cache, onIndex }
+  const onDisplay = vi.fn()
+  const props = { count: 100, cache, onIndex, onDisplay }
   const { rerender, unmount } = render(<ContinuousPages {...props} target={{ index: 12 }} />)
   const root = screen.getByRole('region', { name: 'Continuous pages' })
   const img = await screen.findByAltText('Page 13 of 100')
-  await screen.findByAltText('Page 12 of 100')
+  const neighbor = await screen.findByAltText('Page 12 of 100')
+  Object.defineProperties(neighbor, { naturalWidth: { value: 600 }, naturalHeight: { value: 1200 } })
+  fireEvent.load(neighbor)
+  expect(onDisplay).not.toHaveBeenCalled()
   await screen.findByAltText('Page 14 of 100')
   root.scrollTop += 100
   fireEvent.scroll(root)
@@ -51,6 +55,7 @@ test('holds the center through measurement and resize, then jumps without decodi
   const before = fraction()
   Object.defineProperties(img, { naturalWidth: { value: 600 }, naturalHeight: { value: 1200 } })
   fireEvent.load(img)
+  expect(onDisplay).toHaveBeenCalledWith(12)
   expect(fraction()).toBeCloseTo(before, 2)
   width = 480
   act(() => resize())

@@ -34,6 +34,25 @@ export async function readBooks(db: IDBDatabase) {
   }))
 }
 
+export function recordDisplay(db: IDBDatabase, bookId: string, pageCount: number): Promise<void> {
+  return updateBook(db, bookId, { openedAt: Date.now(), pageCount })
+}
+
+export function updateBook(db: IDBDatabase, bookId: string, changes: Pick<Book, 'favorite' | 'openedAt' | 'pageCount'>): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('books', 'readwrite')
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(tx.error)
+    const store = tx.objectStore('books')
+    const request = store.get(bookId)
+    request.onsuccess = () => {
+      const book: Book | undefined = request.result
+      if (book) store.put({ ...book, ...changes })
+      else tx.abort()
+    }
+  })
+}
+
 export function writeBook(db: IDBDatabase, book: Book): Promise<void> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction('books', 'readwrite')

@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { openArchive, type Archive } from '@/lib/archive/archive'
 import type { Source } from '@/lib/files/source'
 import { openDb, resolveBook } from '@/lib/storage/db'
+import { recordDisplay } from '@/lib/storage/catalog'
 import { loadPosition, savePosition, type Position } from '@/lib/storage/progress'
 import { createPageCache } from '../utils/cache'
 import { defaultPrefs, type Prefs } from '../types'
 import { spread, turnTarget } from '../utils/layout'
 
 type Session = {
+  displayed?: () => void
   remember?: (index: number, offset?: number) => void
   flush?: () => void
   db?: IDBDatabase
@@ -57,6 +59,18 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
   const [paired, setPaired] = useState(prefs.mode !== 'single')
   const [rtl, setDirection] = useState(prefs.rtl)
   const [continuousMode, setContinuousMode] = useState(prefs.mode === 'continuous')
+
+  useEffect(() => {
+    const session = active.current
+    if (!session || view.scroll || view.pages.some(page => !page.ready && !page.error)) return
+    const target = view.pages.find(page => page.index === view.index)
+    if (target?.ready && target.url && session.urls.has(target.url)) session.displayed?.()
+  }, [view.pages, view.scroll, view.index])
+
+  function onScrollDisplay(index: number) {
+    const session = active.current
+    if (view.scroll && session?.cache === view.scroll.cache && session.index === index) session.displayed?.()
+  }
 
   function setRtl(rtl: boolean) {
     setDirection(rtl)
@@ -148,10 +162,11 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
         restore = await loadPosition(bookId, db)
         let pending: Position | undefined
         let timer: number | undefined
+        let displayed = false
         const flush = () => {
           window.clearTimeout(timer)
           timer = undefined
-          if (!pending) return
+          if (!pending || !displayed) return
           void savePosition(pending, db).catch(() => {
             if (active.current === session) {
               setView(previous => ({ ...previous, storageError: 'Could not save reading progress.' }))
@@ -160,6 +175,16 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
           pending = undefined
         }
         session.flush = flush
+        session.displayed = () => {
+          if (displayed || active.current !== session) return
+          displayed = true
+          flush()
+          void recordDisplay(db, bookId, archive.count).catch(() => {
+            if (active.current === session) {
+              setView(previous => ({ ...previous, storageError: 'Could not update reading history.' }))
+            }
+          })
+        }
         session.remember = (index, offset) => {
           pending = { bookId, index, offset: offset ?? 0 }
           if (offset === undefined) flush()
@@ -242,5 +267,5 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
 
   const pages = rtl ? [...view.pages].reverse() : view.pages
   return { ...view, pages, paired, togglePair, toggleScroll, onScrollIndex, rtl, setRtl,
-    open, show, turn, close, imageLoaded, decodeFailed, thumbnail }
+    open, show, turn, close, imageLoaded, decodeFailed, thumbnail, onScrollDisplay }
 }
