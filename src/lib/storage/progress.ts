@@ -2,6 +2,21 @@ import { openDb } from './db'
 
 export type Position = { bookId: string; index: number; offset: number }
 
+export async function libraryPages() {
+  const db = await openDb()
+  try {
+    const rows = await new Promise<Position[]>((resolve, reject) => {
+      const request = db.transaction('positions').objectStore('positions').getAll()
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    return new Map(rows.filter(row => Number.isSafeInteger(row.index) && row.index >= 0)
+      .map(row => [row.bookId, row.index + 1]))
+  } finally {
+    db.close()
+  }
+}
+
 export async function savePosition(position: Position, connection?: IDBDatabase): Promise<void> {
   const db = connection ?? await openDb()
   try {

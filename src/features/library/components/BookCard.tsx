@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { motion } from 'framer-motion'
 import type { Source } from '@/lib/files/source'
 import { reconnect } from '../api/reconnect'
@@ -10,13 +10,15 @@ import styles from './LibraryPage.module.scss'
 type Props = {
   book: Book
   disabled: boolean
+  page?: number
   shared?: boolean
   reveal?: boolean
   openBook(bookId: string): Promise<Source>
   onSelect(resolve: () => Promise<Source | null>): Promise<void>
 }
 
-export function BookCard({ book, disabled, onSelect, openBook, shared, reveal }: Props) {
+export function BookCard({ book, disabled, onSelect, openBook, shared, reveal, page }: Props) {
+  const description = useId()
   const { ref, url } = useCover(book)
   const [loaded, setLoaded] = useState(false)
   const [entered, setEntered] = useState(false)
@@ -27,6 +29,11 @@ export function BookCard({ book, disabled, onSelect, openBook, shared, reveal }:
   const locate = missing || !book.handle || !!error
   const title = book.title ?? book.name
   const label = locate ? 'Locate' : 'Read'
+  const status = missing ? 'Missing' : locate || book.availability === 'denied' ? 'Needs access'
+    : book.availability === 'available' ? 'Available' : 'Linked'
+  const progress = book.completedAt ? 'Finished' : page
+    ? book.pageCount ? `Page ${Math.min(page, book.pageCount)} of ${book.pageCount}` : `Page ${page}`
+    : 'Unread'
 
   async function open() {
     setOpening(true)
@@ -46,7 +53,7 @@ export function BookCard({ book, disabled, onSelect, openBook, shared, reveal }:
   return (
     <li>
       <button ref={ref} className={styles.card} disabled={disabled || opening}
-        aria-label={`${label} ${title}`} title={book.name} onClick={() => void open()}>
+        aria-label={`${label} ${title}`} aria-describedby={description} title={book.name} onClick={() => void open()}>
         <motion.span className={styles.cover} layoutId={shared ? book.bookId : undefined}
           transition={{ type: 'spring', stiffness: 270, damping: 29 }}>
           {url ? reveal ? <motion.img src={url} alt="" initial={false}
@@ -63,7 +70,8 @@ export function BookCard({ book, disabled, onSelect, openBook, shared, reveal }:
           </span>}
         </motion.span>
         <strong>{title}</strong>
-        <span className={styles.action}>{missing && 'Missing · '}{opening ? 'Opening…' : label} →</span>
+        <span className={styles.meta} id={description}>{progress} · {status}</span>
+        <span className={styles.action}>{opening ? 'Opening…' : label} →</span>
       </button>
       {error && <p role="alert">{error}</p>}
     </li>

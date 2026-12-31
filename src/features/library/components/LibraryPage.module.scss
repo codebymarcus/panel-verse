@@ -184,6 +184,45 @@
   text-align: center;
 }
 .action { color: var(--accent); font-size: .875rem; }
+.meta { color: var(--muted); font-size: .8125rem; }
+.library button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.views {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+  small { margin-right: auto; color: var(--muted); }
+  button {
+    padding: .6rem .8rem;
+    gap: .4rem;
+    font-size: .875rem;
+    &[aria-pressed='false'] { background: #272332; color: var(--muted); }
+    &[aria-pressed='false']:hover { color: var(--accent); }
+  }
+}
+.books[data-view='list'] {
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5rem;
+  button.card {
+    grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+    grid-template-areas: 'art title action' 'art meta action';
+    gap: .25rem 1rem;
+    padding: .7rem 1rem;
+    background: #1b1922;
+    &:hover { background: #272332; }
+    .cover { grid-area: art; margin: 0; border-radius: .3rem; }
+    .placeholder { font-size: 0; gap: 0; }
+    strong { grid-area: title; align-self: end; }
+    .meta { grid-area: meta; align-self: start; }
+    .action { grid-area: action; }
+    @media (max-width: 32rem) {
+      grid-template-columns: 3rem minmax(0, 1fr);
+      grid-template-areas: 'art title' 'art meta' 'art action';
+      padding: .6rem;
+      column-gap: .75rem;
+    }
+  }
+}
 .empty {
   text-align: center;
   padding: clamp(2rem, 8vh, 6rem) 1rem;

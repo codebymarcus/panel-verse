@@ -19,6 +19,25 @@ function Library() {
     openBook={vi.fn()} onImport={vi.fn()} onOpen={vi.fn()} />
 }
 
+test('keyboard view switch preserves comic order and persists across visits', async () => {
+  const user = userEvent.setup()
+  const { unmount } = render(<Library />)
+  await user.click(await screen.findByRole('button', { name: /Issues 4 comics/ }))
+  const titles = () => screen.getAllByRole('button', { name: /^Read Issue/ }).map(b => b.title)
+  const expected = titles()
+  const list = screen.getByRole('button', { name: 'List', pressed: false })
+  list.focus()
+  await user.keyboard('{Enter}')
+  expect(list).toHaveFocus()
+  expect(list).toHaveAttribute('aria-pressed', 'true')
+  expect(titles()).toEqual(expected)
+  unmount()
+  render(<Library />)
+  await user.click(await screen.findByRole('button', { name: /Issues 4 comics/ }))
+  expect(screen.getByRole('button', { name: 'List', pressed: true })).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Grid' }))
+})
+
 test('same-name folders stay separate and loose comics remain on the library screen', async () => {
   const user = userEvent.setup()
   render(<Library />)

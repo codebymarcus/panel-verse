@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { fromDrop, pick } from '@/lib/files/source'
+import { libraryPages } from '@/lib/storage/progress'
 import { BookCard } from './BookCard'
 import { animate, useReducedMotion } from 'framer-motion'
 import { FolderStack, previewCount } from './FolderStack'
@@ -12,9 +13,24 @@ import type { ImportSummary, LibraryPageProps } from '../types'
 import styles from './LibraryPage.module.scss'
 
 const spreadLimit = 10
+const batchSize = 48
+type LibraryView = 'grid' | 'list'
+
+function savedView(): LibraryView {
+  try { return localStorage.getItem('libraryView') === 'list' ? 'list' : 'grid' }
+  catch { return 'grid' }
+}
 
 export function LibraryPage({ onOpen, onImport, openBook, startup = false, folderId, onFolder }: LibraryPageProps) {
   const reduced = useReducedMotion()
+  const [view, setView] = useState(savedView)
+  const [limit, setLimit] = useState(batchSize)
+  const [pages, setPages] = useState(new Map<string, number>())
+  const more = useRef<HTMLButtonElement>(null)
+  function switchView(next: LibraryView) {
+    setView(next)
+    try { localStorage.setItem('libraryView', next) } catch { /* Session only. */ }
+  }
   const [error, setError] = useState('')
   const [dragging, setDragging] = useState(false)
   const selection = useRef(0)
@@ -41,13 +57,21 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
   }
   const current = sync.roots.find(root => root.rootId === folderId)
   const visible = current ? groups.get(current.rootId)! : individual
+  useEffect(() => {
+    if (!more.current || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setLimit(limit + batchSize)
+    }, { rootMargin: '400px' })
+    observer.observe(more.current)
+    return () => observer.disconnect()
+  }, [limit, visible.length, folderId])
 
   const grid = useRef<HTMLUListElement>(null)
   const stackOrigin = useRef<DOMRect | undefined>(undefined)
   useLayoutEffect(() => {
     const origin = stackOrigin.current
     stackOrigin.current = undefined
-    if (!origin?.width || reduced || !grid.current) return
+    if (!origin?.width || reduced || view !== 'grid' || !grid.current) return
     // Preview covers already have shared layouts. Start the others behind the front cover.
     const covers = Array.from(grid.current.children).slice(previewCount, spreadLimit)
       .map(item => item.querySelector<HTMLElement>('.' + styles.cover)!)
@@ -62,9 +86,10 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
       }, { duration: .46, delay: Math.min(index * .025, .16), ease: [.22, .8, .25, 1] })
     })
     return () => animations.forEach(animation => animation.cancel())
-  }, [folderId, reduced])
+  }, [folderId, reduced, view])
 
   function browse(id?: string, origin?: DOMRect) {
+    setLimit(batchSize)
     stackOrigin.current = origin
     selection.current++
     onFolder(id)
@@ -93,6 +118,9 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
 
   useEffect(() => {
     let active = true
+    void libraryPages().then(saved => {
+      if (active) setPages(saved)
+    }).catch(() => { /* Keep browsing available if progress cannot be read. */ })
     void importedBooks().then(items => {
       if (active) setBooks(items)
     }, () => {
@@ -190,10 +218,20 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
           </ul>
           {individual.length > 0 && <h2>Individual comics</h2>}
         </>}
-        {visible.length ? <ul ref={grid} className={styles.books} aria-label="Imported comics">
-          {visible.map((book, index) => <BookCard key={book.bookId} book={book} disabled={busy} openBook={openBook}
-            shared={!!current && index < previewCount && !reduced}
-            reveal={!!current && index >= spreadLimit && !reduced}
+        {visible.length > 0 && <div className={styles.views} role="group" aria-label="Comic layout">
+          <small>{Math.min(limit, visible.length)} of {visible.length} shown</small>
+          <button aria-pressed={view === 'grid'} onClick={() => switchView('grid')}>
+            <svg aria-hidden="true" width="16" height="16" fill="currentColor"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg>Grid
+          </button>
+          <button aria-pressed={view === 'list'} onClick={() => switchView('list')}>
+            <svg aria-hidden="true" width="16" height="16" stroke="currentColor" strokeWidth="2"><path d="M1 3h14M1 8h14M1 13h14"/></svg>List
+          </button>
+        </div>}
+        {visible.length ? <ul ref={grid} className={styles.books} data-view={view} aria-label="Imported comics">
+          {visible.slice(0, limit).map((book, index) => <BookCard key={book.bookId} book={book} disabled={busy} openBook={openBook}
+            page={pages.get(book.bookId)}
+            shared={view === 'grid' && !!current && index < previewCount && !reduced}
+            reveal={view === 'grid' && !!current && index >= spreadLimit && !reduced}
             onSelect={async resolve => {
               const id = ++selection.current
               const source = await resolve()
@@ -229,6 +267,8 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
             Open CBZ
           </button>
         </section>}
+        {limit < visible.length && <button ref={more} className={styles.secondary}
+          onClick={() => setLimit(limit + batchSize)}>Show more comics</button>}
         <footer>
           Comics and reading progress stay on this device.
           {books.length > 0 && <button className={styles.clear} disabled={busy}

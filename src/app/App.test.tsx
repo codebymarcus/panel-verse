@@ -13,7 +13,7 @@ vi.mock('@/lib/storage/db', () => ({
   resolveBook: async () => 'a',
 }))
 vi.mock('@/lib/storage/progress', () => ({
-  loadPosition: async () => null, savePosition: vi.fn(async () => {}),
+  libraryPages: async () => new Map(), loadPosition: async () => null, savePosition: vi.fn(async () => {}),
 }))
 afterEach(() => vi.unstubAllGlobals())
 
