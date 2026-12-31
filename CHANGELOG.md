@@ -8,6 +8,8 @@
 
 ### Changed
 
+- Library cards have layered shadows and lift slightly on hover or keyboard focus. Reduced motion keeps the highlight without movement.
+
 - Library cards now dim missing covers and show separate access and reading badges. Edit and Favorite sit outside the artwork, with a gold star button for saved favorites.
 
 ### Fixed

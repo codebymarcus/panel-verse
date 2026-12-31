@@ -7,7 +7,7 @@
 Start with the [Task 20 acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#20--audit-the-offline-package). Add failing fixtures for remote executable references and unexpected host permissions, then run the audit after build.
 
 - Last verified on 2026-12-31. Working branch `phase-2/organization`.
-- Latest extra change is the library card refresh, verified in headless Edge. Task 20 remains next.
+- Latest extra change adds depth and hover motion to library cards. Task 20 remains next.
 - Latest release [v0.11.0](CHANGELOG.md#0110---2026-12-31) at `f8e245e`. The branch `phase-2/organization` and annotated tag were pushed to GitHub. The previous `phase-2/library` branch was merged into `main` in PR #1 at `47c5cd9`.
 - The slider fix at `bafdee0` is local and unreleased. It does not advance the roadmap.
 - Task 19 is local and unreleased. All 156 tests passed. After test fixture refinements, 9 focused tests, lint and production build passed. Tests cover cancellation, rollback, shared cover jobs and unchanged File bytes. Chrome check pending. Reload the extension, choose Edit → Remove from library, cancel first, then confirm and rescan the folder to verify a fresh entry.
@@ -46,6 +46,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | [21](docs/superpowers/plans/2026-12-30-phase-2-library.md#21--accept-the-release-in-chrome) | Verify upgrades, offline reading, recovery and performance with 1,000 records. Record results in `tests/manual.md`. | Pending |
 
 ## Extra enhancements already delivered
+
+- Added raised surfaces, shadows and a 200 ms lift to comic cards. Production build passed. Headless Edge with sample records verified hover, return to rest, keyboard focus (4 px Grid, 2 px List) and no movement with reduced motion. Reload the Chrome extension and hover or Tab through the cards to check with real artwork.
 
 - Library cards now separate reading badges from missing and access warnings, dim missing artwork and place Edit and Favorite outside the cover. Lint and 157 tests passed. After correcting test fixture types, production build and six library page tests passed. Headless Edge checked Grid and List with synthetic records at 320, 480, 768, 1080 and 1200 px, including button hit targets and horizontal overflow. Reload the Chrome extension to verify with real covers.
 
