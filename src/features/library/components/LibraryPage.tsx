@@ -14,6 +14,7 @@ import { useImport } from '../hooks/use-import'
 import { useSync } from '../hooks/use-sync'
 import { SyncPanel } from './SyncPanel'
 import { clearImports, libraryBooks } from '../api/import'
+import { EditBook } from './EditBook'
 import type { ImportSummary, LibraryContext, LibraryPageProps } from '../types'
 import styles from './LibraryPage.module.scss'
 
@@ -43,6 +44,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
   const selection = useRef(0)
   useEffect(() => () => { selection.current++ }, [])
   const [books, setBooks] = useState<Book[]>([])
+  const [editing, setEditing] = useState<Book>()
   const imported = books.filter(book => book.importedAt != null)
   const favorites = useFavorites((id, favorite) => {
     setBooks(items => items.map(item => item.bookId === id ? { ...item, favorite } : item))
@@ -199,6 +201,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
     return <BookCard key={book.bookId} id={cardId} book={book} disabled={busy} openBook={openBook}
       page={pages.get(book.bookId)}
       saving={!!favorites.pending} onFavorite={() => void favorites.toggle(book)}
+      onEdit={() => setEditing(book)}
       shared={view === 'grid' && !!current && index < previewCount && !reduced}
       reveal={view === 'grid' && !!current && index >= spreadLimit && !reduced}
       onSelect={async resolve => {
@@ -224,6 +227,8 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
         setDragging(false)
         void select(event.dataTransfer.files)
       }}>
+      {editing && <EditBook book={editing} onClose={() => setEditing(undefined)}
+        onSaved={() => setRevision(value => value + 1)} />}
       <header className={styles.bar}>
         <div className={styles.brand}>
           <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">

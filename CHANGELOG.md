@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Folder imports use the parent folder and a clear volume or chapter number to group and sort comics. Use Edit to correct the title, series or order, or reset to suggestions. Corrections survive folder sync and leave original files untouched.
+
 ## [0.10.0] - 2026-12-31
 
 ### Added

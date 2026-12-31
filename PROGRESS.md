@@ -2,11 +2,12 @@
 
 ## Current checkpoint
 
-**Next up is Phase 2, Task 14 — Infer editable series and volume order.** No implementation task is in progress.
+**Next up is Phase 2, Task 15 — Resolve the next chapter safely.** No implementation task is in progress.
 
-Start with the [Task 14 acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#14--infer-editable-series-and-volume-order). Test numeric order 1, 2, 10 and a manual correction surviving a rescan. Leave ambiguous names unassigned.
+Start with the [Task 15 acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#15--resolve-the-next-chapter-safely). Use the full library and manual-first series and order. Test ties and the end of a series.
 
 - Last verified on 2026-12-31. Working branch `phase-2/library`.
+- Task 14 passed lint, 126 tests and the production build. Tests cover numeric order 1, 2, 10, ambiguous names, editing, reset and a manual correction to 7 surviving rescan. Native dialog methods were simulated in jsdom. Chrome smoke testing remains pending for this change.
 - Latest release [v0.10.0](CHANGELOG.md) at `f741b72`. The branch and annotated tag were pushed to [codebymarcus/panel-verse](https://github.com/codebymarcus/panel-verse). A merge to `main` has not been confirmed.
 - Release checks passed with a clean install, lint, 118 tests, production build and Chrome smoke test. The unpacked extension displayed `v0.10.0 · f741b72` and resumed a comic on page 7.
 - If the release has since merged, check the current checkout before continuing. `phase-2/organization` was suggested for the remaining work.
@@ -27,8 +28,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 05–07 | Scan folders, sync changes and reconnect files or folders | Complete |
 | 08–10 | Restore saved pages, cache covers and offer accessible Grid and List views | Complete |
 | 11–13 | Search, filters, favorites, browsing context and reading shelves | Complete |
-| 14 | Infer editable series and volume order | Next |
-| 15 | Resolve the next chapter safely | Pending |
+| 14 | Infer editable series and volume order | Complete |
+| 15 | Resolve the next chapter safely | Next |
 | 16 | Add persistent page bookmarks | Pending |
 | 17 | Mark completion on explicit forward intent | Pending |
 | 17a | Automatically reopen the last unfinished session on launch | Pending |

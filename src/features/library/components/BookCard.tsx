@@ -5,6 +5,7 @@ import { reconnect } from '../api/reconnect'
 import type { Book } from '@/lib/storage/catalog'
 import { useCover } from '../hooks/use-cover'
 import { getCover } from '../api/covers'
+import { seriesOf, volumeOf } from '../utils/series'
 import styles from './LibraryPage.module.scss'
 
 type Props = {
@@ -13,6 +14,7 @@ type Props = {
   disabled: boolean
   saving: boolean
   onFavorite(): void
+  onEdit(): void
   page?: number
   shared?: boolean
   reveal?: boolean
@@ -20,7 +22,7 @@ type Props = {
   onSelect(resolve: () => Promise<Source | null>): Promise<void>
 }
 
-export function BookCard({ id, book, disabled, onSelect, openBook, shared, reveal, page, saving, onFavorite }: Props) {
+export function BookCard({ id, book, disabled, onSelect, openBook, shared, reveal, page, saving, onFavorite, onEdit }: Props) {
   const description = useId()
   const { ref, url } = useCover(book)
   const [loaded, setLoaded] = useState(false)
@@ -75,13 +77,17 @@ export function BookCard({ id, book, disabled, onSelect, openBook, shared, revea
           </span>}
         </motion.span>
         <strong>{title}</strong>
-        <span className={styles.meta} id={description}>{progress} · {status}</span>
+        <span className={styles.meta} id={description}>
+          {[seriesOf(book), volumeOf(book) != null && '#' + volumeOf(book), progress, status].filter(Boolean).join(' · ')}
+        </span>
         <span className={styles.action}>{opening ? 'Opening…' : label} →</span>
       </button>
       <button className={styles.star} aria-label={`Favorite ${title}`} aria-pressed={!!book.favorite}
         aria-disabled={saving || disabled || opening} onClick={() => {
           if (!saving && !disabled && !opening) onFavorite()
         }}>{book.favorite ? '★' : '☆'}</button>
+      <button className={styles.edit} aria-label={`Edit ${title}`} disabled={disabled || saving || opening}
+        onClick={onEdit}>Edit</button>
       {error && <p role="alert">{error}</p>}
     </li>
   )

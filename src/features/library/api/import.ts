@@ -3,6 +3,8 @@ import { openDb, resolveBookRecord } from '@/lib/storage/db'
 import { readBooks } from '@/lib/storage/catalog'
 import type { ImportSummary } from '../types'
 import { getCover } from './covers'
+import { listRoots } from './rescan'
+import { inferSeries, orderBooks } from '../utils/series'
 
 export async function clearImports() {
   async function clear() {
@@ -34,11 +36,17 @@ export async function clearImports() {
   return navigator.locks ? navigator.locks.request('panel-verse:books', clear) : clear()
 }
 
-export async function libraryBooks() {
+export async function libraryBooks(): ReturnType<typeof readBooks> {
   const db = await openDb()
   try {
-    return (await readBooks(db)).filter(book => book.importedAt != null || book.openedAt != null)
-      .sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }))
+    const [books, roots] = await Promise.all([readBooks(db), listRoots()])
+    const names = new Map(roots.map(root => [root.rootId, root.name]))
+    return orderBooks(books.filter(book => book.importedAt != null || book.openedAt != null).map(book => {
+      const root = book.rootId && names.get(book.rootId)
+      const guess = inferSeries(root && book.relativePath ? root + '/' + book.relativePath : '')
+      return { ...book, inferredSeries: guess.inferredSeries, inferredVolume: guess.inferredVolume,
+        title: book.manualTitle ?? book.title }
+    }))
   } finally {
     db.close()
   }
