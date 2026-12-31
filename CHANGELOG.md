@@ -2,28 +2,24 @@
 
 ## Unreleased
 
-### Changed
-
-- Opening a folder spreads up to ten covers into the grid. Later covers fade and rise into view once as you scroll. Folder stacks now sit directly on the library background.
-- Overlapping requests for the same comic cover now share one extraction. Scrolling one copy out of view keeps the cover loading for other visible copies.
+## [0.10.0] - 2026-12-31
 
 ### Added
 
-- Continue Reading shows unfinished comics with saved positions. Recently Opened lists successful reads, including finished comics and files opened directly. Both shelves show the newest reads first.
+- Import folders and subfolders with live progress and error details. Cancelling keeps comics already imported.
+- Sync one folder or all linked folders, review changes and last sync times, or enable Sync on Startup. Use Manage folders to reconnect a moved folder or restore access.
+- Browse folders as stacks of three covers. Up to ten covers spread into the grid when a folder opens. Later covers fade into view as you scroll.
+- Choose Grid or List and keep that choice across visits. Both layouts show reading progress and file availability, and load large collections in batches.
+- Search by title or series across the library or within a folder. Combine reading status and Favorites filters, and star comics in either layout.
+- Resume unfinished comics from Continue Reading. Recently Opened includes successful reads from the library, Open CBZ and drag-and-drop.
+- Clear imports and unlink folders without deleting original files, reading history, saved progress or preferences.
 
-- Star comics in Grid or List and find them through Favorites after restarting. Returning from the reader restores the folder, filters, layout, focus and scroll position.
+### Changed
 
-- Search by title or series across the library or inside a folder. Combine search with favorites and reading status, then clear filters to restore the collection.
-- Choose Grid or List for comics and keep that choice across visits. Both layouts show saved progress and file availability. Large collections load in batches as you scroll.
-
-- Browse linked folders as stacks of up to three covers. Hover or focus to fan them out, then open a folder to spread the covers into its grid. Folder sync and reconnect controls are under Manage folders.
+- Returning from the reader restores your folder, search, filters, layout, keyboard focus and scroll position.
 - Reopening a linked comic restores its saved page. The reader records the last opened time and page count only after a page displays successfully.
-- Reconnect a moved folder or restore read access from the library. Locate can also relink an individual comic while keeping its reading history and manual edits.
-
-- Sync one linked folder or all folders, see last successful sync times and review added, updated, missing, unchanged and failed counts. Optional Sync on Startup checks accessible folders when the reader opens.
-- Missing comics keep their saved progress and offer Locate. Clear imports also unlinks folders to prevent automatic reimport.
-- Import a folder and its subfolders with live progress, error details and a Cancel button that keeps completed imports.
-- Clear imports from the library footer and reimport the same comics while keeping original files and reading progress.
+- Missing comics keep their progress. Use Locate to relink an individual file while preserving its history and manual edits.
+- Simultaneous requests for the same cover share one extraction.
 
 ## [0.9.0] - 2026-12-30
 
