@@ -35,6 +35,8 @@ For one missing comic, choose **Locate** on its card. If you select a different 
 
 ## Resuming a comic
 
+Refreshing the reader tab reopens the current comic at its saved position. For a dropped comic without a file handle, the reader keeps the file in the tab's history state until you choose **Back to Library**. If Chrome no longer has read access, open the comic again from the library.
+
 Use **Open CBZ** to select the original file again after closing a tab or restarting Chrome. The reader remembers the last page or the point in continuous mode that was centered on screen. It keeps separate records for files in different folders when Chrome provides file handles.
 
 Drag-and-drop and the fallback file picker may provide only a file. If the name, size and modification date match a saved comic, confirm only when you recognize it. Cancel skips that match. If you skip all matches, the reader creates a separate record. Changing the file or moving it may prevent automatic recognition.

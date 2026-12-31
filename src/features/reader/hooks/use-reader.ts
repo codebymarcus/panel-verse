@@ -53,7 +53,8 @@ function dispose(session: Session | null) {
   session.controller.abort()
 }
 
-export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial<Prefs>) => void) {
+export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial<Prefs>) => void,
+  onDisplayed?: (bookId: string, source: Source) => void) {
   const active = useRef<Session | null>(null)
   const [view, setView] = useState(empty)
   const [paired, setPaired] = useState(prefs.mode !== 'single')
@@ -178,6 +179,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
         session.displayed = () => {
           if (displayed || active.current !== session) return
           displayed = true
+          onDisplayed?.(bookId, source)
           flush()
           void recordDisplay(db, bookId, archive.count).catch(() => {
             if (active.current === session) {

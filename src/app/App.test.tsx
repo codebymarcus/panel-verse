@@ -6,6 +6,9 @@ import { openArchive } from '@/lib/archive/archive'
 import { savePosition } from '@/lib/storage/progress'
 import { App } from './App'
 
+vi.mock('./open-book', () => ({
+  openBook: async (linkedBookId: string, { file }: { file: File }) => ({ linkedBookId, file }),
+}))
 vi.mock('@/lib/archive/archive', () => ({ openArchive: vi.fn() }))
 vi.mock('@/lib/storage/catalog', () => ({ recordDisplay: async () => {}, readBooks: async () => [] }))
 vi.mock('@/lib/storage/db', () => ({
@@ -15,7 +18,29 @@ vi.mock('@/lib/storage/db', () => ({
 vi.mock('@/lib/storage/progress', () => ({
   libraryPages: async () => new Map(), loadPosition: async () => null, savePosition: vi.fn(async () => {}),
 }))
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  history.replaceState(null, '')
+  vi.unstubAllGlobals()
+})
+
+test('refresh reopens the displayed drop and Back to Library clears the tab', async () => {
+  vi.mocked(openArchive).mockResolvedValue({ count: 3, close: vi.fn(), page: async () => new Blob() })
+  vi.stubGlobal('URL', { createObjectURL: () => 'blob:cover', revokeObjectURL: vi.fn() })
+  const file = new File(['comic'], 'Dropped.cbz')
+  const first = render(<App />)
+  fireEvent.drop(await screen.findByRole('main'), { dataTransfer: { files: [file] } })
+  const page = await screen.findByAltText('Page 1 of 3')
+  expect(history.state).toBeNull()
+  fireEvent.load(page)
+  expect(history.state).toMatchObject({ reader: { bookId: 'a', file } })
+  first.unmount()
+  vi.stubGlobal('performance', { getEntriesByType: () => [{ type: 'reload' }], now: () => 0 })
+  render(<StrictMode><App /></StrictMode>)
+  fireEvent.load(await screen.findByAltText('Page 1 of 3'))
+  expect(screen.getByText('Dropped.cbz')).toBeVisible()
+  await userEvent.click(screen.getByRole('button', { name: 'Back to Library' }))
+  expect(history.state.reader).toBeUndefined()
+})
 
 test('opening from Library and returning releases each session without duplicate saves', async () => {
   const close = vi.fn()

@@ -8,6 +8,8 @@
 
 ### Fixed
 
+- Refreshing the reader tab reopens its comic at the saved position when the file is still accessible. Back to Library clears the tab's selection.
+
 - Trackpad pinch and Ctrl/Cmd + wheel zoom now respond to gesture size, with a maximum change of 10 percentage points per event. The zoom buttons still adjust by 25 points.
 
 - Reader controls and thumbnails slide over the comic without resizing or shifting the page when they hide or return. Reduced motion disables the slide.

@@ -5,13 +5,13 @@ import { openDb } from '@/lib/storage/db'
 import { readBooks, writeBook } from '@/lib/storage/catalog'
 import { loadPosition, savePosition } from '@/lib/storage/progress'
 import { openArchive } from '@/lib/archive/archive'
-import { reopen } from '@/lib/files/source'
+import { canRead, reopen } from '@/lib/files/source'
 import { useReader } from '@/features/reader/hooks/use-reader'
 import { openBook } from './open-book'
 
 vi.mock('@/lib/archive/archive', () => ({ openArchive: vi.fn() }))
 vi.mock('@/lib/files/source', async original => ({
-  ...await original<typeof import('@/lib/files/source')>(), reopen: vi.fn(),
+  ...await original<typeof import('@/lib/files/source')>(), reopen: vi.fn(), canRead: vi.fn(),
 }))
 
 async function saved() {
@@ -42,6 +42,13 @@ test('linked open restores page 7 before recording the first visible page', asyn
   act(() => result.current.imageLoaded(6, result.current.pages[0].url!, new Image()))
   await waitFor(async () => expect(await saved()).toMatchObject({ bookId: 'a', pageCount: 10, openedAt: expect.any(Number) }))
   expect(await loadPosition('a')).toMatchObject({ index: 6, offset: .4 })
+})
+
+test('automatic reload never requests file permission', async () => {
+  vi.mocked(canRead).mockResolvedValueOnce(false)
+  await expect(openBook('a', { automatic: true })).rejects.toThrow(/access/i)
+  expect(canRead).toHaveBeenCalled()
+  expect(reopen).not.toHaveBeenCalled()
 })
 
 test('denied, unavailable and invalid opens leave history unchanged', async () => {

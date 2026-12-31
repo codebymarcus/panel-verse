@@ -13,17 +13,18 @@ import styles from './ReaderPage.module.scss'
 
 type Props = {
   initialSource?: Source
+  onDisplayed?: (bookId: string, source: Source) => void
   onBack?: () => void
   prefs?: Prefs
   update?: (change: Partial<Prefs>) => void
   preferenceError?: string
 }
 
-export function ReaderPage({ initialSource, onBack, prefs = defaultPrefs, update, preferenceError }: Props) {
+export function ReaderPage({ initialSource, onDisplayed, onBack, prefs = defaultPrefs, update, preferenceError }: Props) {
   const pan = usePan()
   const { sizing, changeZoom, fitTo, leavePage, edgeClick, doubleClick } = useZoom(prefs.fit)
   const { source, count, index, pages, error, storageError, open, close, show, turn: turnPage, decodeFailed,
-    paired, togglePair, scroll, toggleScroll, onScrollIndex, rtl, setRtl, imageLoaded, thumbnail, onScrollDisplay } = useReader(prefs, update)
+    paired, togglePair, scroll, toggleScroll, onScrollIndex, rtl, setRtl, imageLoaded, thumbnail, onScrollDisplay } = useReader(prefs, update, onDisplayed)
   const [thumbnails, setThumbnails] = useState(false)
   const first = Math.min(index, ...pages.map(page => page.index))
   const last = Math.max(index, ...pages.map(page => page.index))
