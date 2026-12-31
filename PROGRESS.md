@@ -2,12 +2,14 @@
 
 ## Current checkpoint
 
-**Next up is Phase 2, Task 19 — Remove a local library entry safely.** No implementation task is in progress.
+**Next up is Phase 2, Task 20 — Audit the offline package.** No implementation task is in progress.
 
-Start with the [Task 19 acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#19--remove-a-local-library-entry-safely). Confirm history and bookmark loss, cancel pending covers, remove local records atomically and verify original file bytes remain unchanged.
+Start with the [Task 20 acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#20--audit-the-offline-package). Add failing fixtures for remote executable references and unexpected host permissions, then run the audit after build.
 
 - Last verified on 2026-12-31. Working branch `phase-2/organization`.
-- Latest release [v0.11.0](CHANGELOG.md#0110---2026-12-31) on `phase-2/organization`. The annotated tag identifies the release commit. The previous `phase-2/library` branch was merged into `main` in PR #1 at `47c5cd9`.
+- Latest release [v0.11.0](CHANGELOG.md#0110---2026-12-31) at `f8e245e`. The branch `phase-2/organization` and annotated tag were pushed to GitHub. The previous `phase-2/library` branch was merged into `main` in PR #1 at `47c5cd9`.
+- The slider fix at `bafdee0` is local and unreleased. It does not advance the roadmap.
+- Task 19 is local and unreleased. All 156 tests passed. After test fixture refinements, 9 focused tests, lint and production build passed. Tests cover cancellation, rollback, shared cover jobs and unchanged File bytes. Chrome check pending. Reload the extension, choose Edit → Remove from library, cancel first, then confirm and rescan the folder to verify a fresh entry.
 - Release checks passed with a clean install, lint, 152 tests and production build. Chrome for Testing loaded the unpacked v0.11.0 extension, displayed the sample comic on page 7, saved Auto-advance in Chrome storage and offered Locate for page 7 after closing and reopening the tab.
 - Task 18 passed six focused chapter tests, 152 tests overall, lint and production build. Headless Edge verified the default off state, direct transition to issue 2 without showing End of Book, the final issue message and recovery when the next file disappeared. Preference persistence tested with simulated Chrome storage. Reload the unpacked extension and verify Auto-advance persists across reader tabs.
 - Task 17a passed lint, 145 tests and production build. Headless Edge launches with a shared temporary profile restored the last comic, skipped older unfinished books after completion and resumed a dropped file through Locate on page 5. Closing and opening test tabs restored page 7 at scroll offset 4538 in Continuous RTL mode with simulated preferences. Check native Chrome permission prompts and saved preferences in the unpacked extension. Startup sync runs when the library first appears.
@@ -38,13 +40,13 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 17 | Mark completion on explicit forward intent and show End of Book | Complete |
 | 17a | Automatically reopen the last unfinished session on launch | Complete |
 | 18 | Advance once and recover on failure | Complete |
-| 19 | Remove a local library entry safely | Next |
-| 20 | Audit the offline package | Pending |
-| 21 | Accept the release in Chrome | Pending |
+| [19](docs/superpowers/plans/2026-12-30-phase-2-library.md#19--remove-a-local-library-entry-safely) | Remove one comic and its local data after confirmation. Preserve the original CBZ. | Complete |
+| [20](docs/superpowers/plans/2026-12-30-phase-2-library.md#20--audit-the-offline-package) | Automate the offline package audit after build. Check permissions, scripts, workers and dependency notices. | Next |
+| [21](docs/superpowers/plans/2026-12-30-phase-2-library.md#21--accept-the-release-in-chrome) | Verify upgrades, offline reading, recovery and performance with 1,000 records. Record results in `tests/manual.md`. | Pending |
 
 ## Extra enhancements already delivered
 
-- Removed the progress slider background and animated page changes over 220 ms. Lint, 152 tests and production build passed. The unpacked extension in Chrome for Testing confirmed a transparent input, intermediate fill position, 32 px hit area, RTL alignment and zero transition duration with reduced motion. Task 19 remains next.
+- Removed the progress slider background and animated page changes over 220 ms. Lint, 152 tests and production build passed. The unpacked extension in Chrome for Testing confirmed a transparent input, intermediate fill position, 32 px hit area, RTL alignment and zero transition duration with reduced motion.
 
 - Brought the Task 18 manual preview and Read Next Chapter button forward. Lint, 142 tests and build passed. Headless Edge with sample files named 648 Hunger Issue #1 and 649 Hunger Issue #2 verified the preview cover, handoff to page 1 and last-issue message. Test in Chrome by importing the pair and finishing issue 1.
 

@@ -21,6 +21,24 @@ export type Book = ReturnType<typeof fileMetadata> & {
 }
 
 // Phase 1 records have only file metadata, identity and creation time.
+export function deleteBookRecords(db: IDBDatabase, bookId: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const bookmarks = IDBKeyRange.bound([bookId], [bookId, []])
+    const tx = db.transaction(['books', 'positions', 'covers', 'bookmarks'], 'readwrite')
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(tx.error ?? new Error('Removal aborted'))
+    try {
+      tx.objectStore('books').delete(bookId)
+      tx.objectStore('positions').delete(bookId)
+      tx.objectStore('covers').delete(bookId)
+      tx.objectStore('bookmarks').delete(bookmarks)
+    } catch (error) {
+      tx.abort()
+      reject(error)
+    }
+  })
+}
+
 export async function readBooks(db: IDBDatabase) {
   const books = await new Promise<Book[]>((resolve, reject) => {
     const request = db.transaction('books').objectStore('books').getAll()

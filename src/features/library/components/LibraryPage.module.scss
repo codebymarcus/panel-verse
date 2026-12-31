@@ -226,6 +226,8 @@
   padding: 1.4rem;
   overflow-wrap: anywhere;
   &::backdrop { background: #090710ba; }
+  button.removeBook { justify-self: start; background: transparent; color: #ffabae; padding-inline: 0; }
+  button.removeBook:hover { background: transparent; text-decoration: underline; }
   form, label { display: grid; gap: .6rem; }
   h2 { margin: 0; }
   small { color: var(--muted); }

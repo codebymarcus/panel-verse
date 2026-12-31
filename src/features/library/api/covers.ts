@@ -28,18 +28,29 @@ async function save(cover: Cover) {
   const db = await openDb()
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction('covers', 'readwrite')
+      const tx = db.transaction(['books', 'covers'], 'readwrite')
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error)
-      tx.objectStore('covers').put(cover)
+      const book = tx.objectStore('books').getKey(cover.bookId)
+      book.onsuccess = () => {
+        if (book.result !== undefined) tx.objectStore('covers').put(cover)
+      }
     })
   } finally {
     db.close()
   }
 }
 
-type Job = { controller: AbortController; result: Promise<Blob | null>; viewers: number }
+type Job = { bookId: string; controller: AbortController; result: Promise<Blob | null>; viewers: number }
 const jobs = new Map<string, Job>()
+
+export function cancelCovers(bookId: string) {
+  for (const [key, job] of jobs) {
+    if (job.bookId !== bookId) continue
+    jobs.delete(key)
+    job.controller.abort()
+  }
+}
 
 export async function getCover(book: Book, signal: AbortSignal, selected?: File): Promise<Blob | null> {
   if (signal.aborted) return null
@@ -49,20 +60,20 @@ export async function getCover(book: Book, signal: AbortSignal, selected?: File)
   if (!job) {
     const controller = new AbortController()
     const result = loadCover(book, controller.signal, selected)
-    job = { controller, result, viewers: 0 }
+    job = { bookId: book.bookId, controller, result, viewers: 0 }
     jobs.set(key, job)
   }
   job.viewers++
   const release = () => {
     if (--job.viewers === 0) {
-      jobs.delete(key)
+      if (jobs.get(key) === job) jobs.delete(key)
       job.controller.abort()
     }
   }
   signal.addEventListener('abort', release, { once: true })
   try {
     const blob = await job.result
-    return signal.aborted ? null : blob
+    return signal.aborted || job.controller.signal.aborted ? null : blob
   } finally {
     signal.removeEventListener('abort', release)
     if (!signal.aborted) release()

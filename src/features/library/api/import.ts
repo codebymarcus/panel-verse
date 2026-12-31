@@ -1,10 +1,21 @@
 import { pickFiles, selectedSource, type Source } from '@/lib/files/source'
 import { openDb, resolveBookRecord } from '@/lib/storage/db'
-import { readBooks } from '@/lib/storage/catalog'
+import { deleteBookRecords, readBooks } from '@/lib/storage/catalog'
 import type { ImportSummary } from '../types'
-import { getCover } from './covers'
+import { cancelCovers, getCover } from './covers'
 import { listRoots } from './rescan'
 import { inferSeries, orderBooks } from '../utils/series'
+
+export async function removeBook(bookId: string): Promise<void> {
+  async function remove() {
+    const db = await openDb()
+    try {
+      cancelCovers(bookId)
+      await deleteBookRecords(db, bookId)
+    } finally { db.close() }
+  }
+  return navigator.locks ? navigator.locks.request('panel-verse:books', remove) : remove()
+}
 
 export async function clearImports() {
   async function clear() {

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Choose **Edit → Remove from library** to delete one comic’s local history, bookmarks, cover and edits after confirmation. The original CBZ stays on disk. Syncing its folder can add it again.
+
 ### Fixed
 
 - Removed the gray rectangle around the reader’s page slider. The fill and thumb glide together on page turns and respond immediately while dragging or using reduced motion.

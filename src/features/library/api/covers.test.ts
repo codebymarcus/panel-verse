@@ -2,12 +2,20 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { IDBFactory } from 'fake-indexeddb'
 import { openArchive } from '@/lib/archive/archive'
 import { getCover } from './covers'
+import { openDb } from '@/lib/storage/db'
+import { writeBook } from '@/lib/storage/catalog'
+import { removeBook } from './import'
+import { IDBKeyRange } from 'fake-indexeddb'
 
 vi.mock('@/lib/archive/archive', () => ({ openArchive: vi.fn() }))
 vi.mock('@/lib/images/thumbnail', () => ({ reduceThumbnail: async () => new Blob(['small']) }))
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.stubGlobal('indexedDB', new IDBFactory())
+  vi.stubGlobal('IDBKeyRange', IDBKeyRange)
+  const db = await openDb()
+  await writeBook(db, book)
+  db.close()
   vi.clearAllMocks()
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -15,6 +23,20 @@ afterEach(() => vi.unstubAllGlobals())
 const book = { bookId: 'a', name: 'a.cbz', size: 4, lastModified: 1, createdAt: 0 }
 const file = new File(['data'], 'a.cbz', { lastModified: 1 })
 const signal = new AbortController().signal
+
+test('removing a comic cancels shared cover work', async () => {
+  let finish!: (blob: Blob) => void
+  const pending = new Promise<Blob>(resolve => { finish = resolve })
+  const page = vi.fn(() => pending)
+  vi.mocked(openArchive).mockResolvedValue({ page, count: 1, close: vi.fn() })
+  const first = getCover(book, signal, file)
+  const second = getCover(book, signal, file)
+  await vi.waitFor(() => expect(page).toHaveBeenCalledOnce())
+  await removeBook(book.bookId)
+  expect(vi.mocked(openArchive).mock.calls[0][1]?.aborted).toBe(true)
+  finish(new Blob())
+  expect(await Promise.all([first, second])).toEqual([null, null])
+})
 
 test('overlapping views share page zero', async () => {
   const page = vi.fn(async () => new Blob())
