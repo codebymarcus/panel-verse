@@ -21,7 +21,7 @@ The library caches reduced first-page images locally. A cover may be unavailable
 
 ## Syncing folders
 
-Choose **Sync Folder** beside one linked directory or **Sync All** to check every linked directory. **Sync on Startup** is optional and off by default. It runs once when the extension page opens, including on reload. It does not run when you return from reading or continuously watch the filesystem.
+Choose **Sync Folder** beside one linked directory or **Sync All** to check every linked directory. **Sync on Startup** is optional and off by default. It runs the first time the library appears in a new reader tab or after a reload. If a comic resumes automatically, the check waits until you return to the library.
 
 The summary counts added, updated, missing, unchanged and failed items. Each folder shows its last successful sync time. Changed comics receive fresh cover previews. If a folder is inaccessible or a possible rename or replacement needs confirmation, use **Review sync issues** and run **Sync Folder** manually. Startup sync never asks for file permissions or confirmation.
 
@@ -37,7 +37,9 @@ For one missing comic, choose **Locate** on its card. If you select a different 
 
 Refreshing the reader tab reopens the current comic at its saved position. For a dropped comic without a file handle, the reader keeps the file in the tab's history state until you choose **Back to Library**. If Chrome no longer has read access, open the comic again from the library.
 
-Use **Open CBZ** to select the original file again after closing a tab or restarting Chrome. The reader remembers the last page or the point in continuous mode that was centered on screen. It keeps separate records for files in different folders when Chrome provides file handles.
+Opening Panel Verse in a new tab automatically resumes the last comic you successfully viewed, including after a browser restart. It restores your saved reading preferences and page or centered position in Continuous mode. If the last comic is finished or removed, the library opens without selecting an older comic.
+
+If Chrome needs permission, choose **Reconnect** to grant access or **Locate** to select the original CBZ. Dropped files without a saved handle need **Locate** after closing the tab. Confirm only if it is the same comic. Your progress stays with the original library entry.
 
 Drag-and-drop and the fallback file picker may provide only a file. If the name, size and modification date match a saved comic, confirm only when you recognize it. Cancel skips that match. If you skip all matches, the reader creates a separate record. Changing the file or moving it may prevent automatic recognition.
 

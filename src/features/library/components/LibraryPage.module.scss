@@ -68,6 +68,18 @@
   progress { width: 100%; accent-color: var(--accent); margin: .4rem 0; }
   summary { cursor: pointer; }
 }
+.recovery {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  background: #272134;
+  border-radius: .8rem;
+  span { flex: 1 1 16rem; overflow-wrap: anywhere; }
+}
+
 .summary { color: var(--accent); }
 .manage { padding-bottom: .85rem; color: var(--muted); }
 .path {

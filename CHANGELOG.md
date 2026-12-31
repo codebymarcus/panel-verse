@@ -4,6 +4,8 @@
 
 ### Added
 
+- Opening Panel Verse resumes your last unfinished comic at the saved reading position. If the last comic was finished or removed, the library opens. Reconnect or locate inaccessible files from the library to keep reading.
+
 - Preview and open the next comic from End of Book. Numbered collection names like 648 Hunger Issue #1 now use the explicit issue number for ordering.
 
 - Choose Finish or turn forward after the final page to mark a comic Finished. In Continuous mode, you can also scroll down again at the bottom. The End of Book screen shows the cover and title and offers Read Again or Back to Library.

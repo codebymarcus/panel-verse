@@ -5,13 +5,13 @@ import { openDb } from '@/lib/storage/db'
 import { readBooks, writeBook } from '@/lib/storage/catalog'
 import { loadPosition, savePosition } from '@/lib/storage/progress'
 import { openArchive } from '@/lib/archive/archive'
-import { canRead, reopen } from '@/lib/files/source'
+import { canRead, reopen, selectedSource } from '@/lib/files/source'
 import { useReader } from '@/features/reader/hooks/use-reader'
-import { openBook } from './open-book'
+import { openBook, resumeBook } from './open-book'
 
 vi.mock('@/lib/archive/archive', () => ({ openArchive: vi.fn() }))
 vi.mock('@/lib/files/source', async original => ({
-  ...await original<typeof import('@/lib/files/source')>(), reopen: vi.fn(), canRead: vi.fn(),
+  ...await original<typeof import('@/lib/files/source')>(), reopen: vi.fn(), canRead: vi.fn(), selectedSource: vi.fn(),
 }))
 
 async function saved() {
@@ -41,6 +41,34 @@ test('linked open restores page 7 before recording the first visible page', asyn
   expect((await saved()).openedAt).toBeUndefined()
   act(() => result.current.imageLoaded(6, result.current.pages[0].url!, new Image()))
   await waitFor(async () => expect(await saved()).toMatchObject({ bookId: 'a', pageCount: 10, openedAt: expect.any(Number) }))
+  expect(await loadPosition('a')).toMatchObject({ index: 6, offset: .4 })
+})
+
+test('launch checks only the last displayed book, including a finished or removed one', async () => {
+  const db = await openDb()
+  const book = await saved()
+  await writeBook(db, { ...book, openedAt: 10 })
+  await writeBook(db, { ...book, bookId: 'finished', openedAt: 12, completedAt: 13 })
+  db.close()
+  expect(await resumeBook('finished')).toBeNull()
+  expect(await resumeBook('removed')).toBeNull()
+  expect(canRead).not.toHaveBeenCalled()
+  vi.mocked(canRead).mockResolvedValueOnce(true)
+  vi.mocked(selectedSource).mockResolvedValueOnce({ file: new File(['test'], 'Issue.cbz', { lastModified: 1 }), handle: book.handle })
+  const source = await resumeBook('a')
+  expect(source?.linkedBookId).toBe('a')
+  const { result } = renderHook(() => useReader({ mode: 'continuous', rtl: true, fit: 'width' }))
+  await act(() => result.current.open(source!))
+  expect(result.current.scroll?.target).toEqual({ index: 6, offset: .4 })
+  expect(result.current.rtl).toBe(true)
+  expect(reopen).not.toHaveBeenCalled()
+})
+
+test('a dropped book needs Locate and keeps its position', async () => {
+  const db = await openDb()
+  await writeBook(db, { ...await saved(), handle: undefined, openedAt: 5 })
+  db.close()
+  await expect(resumeBook('a')).rejects.toThrow(/Locate/)
   expect(await loadPosition('a')).toMatchObject({ index: 6, offset: .4 })
 })
 
