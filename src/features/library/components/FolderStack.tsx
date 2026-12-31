@@ -17,15 +17,17 @@ function Layer({ book, side }: { book: Book; side: number }) {
   </motion.span>
 }
 
-type Props = { name: string; books: Book[]; onOpen(): void; id: string }
+export const previewCount = 3
+type Props = { name: string; books: Book[]; onOpen(origin?: DOMRect): void; id: string }
 
 export function FolderStack({ name, books, onOpen, id }: Props) {
   const count = books.length + (books.length === 1 ? ' comic' : ' comics')
   return <li>
-    <motion.button id={id} className={styles.card} onClick={onOpen} aria-label={`Open ${name} ${count}`}
+    <motion.button id={id} className={styles.card} aria-label={`Open ${name} ${count}`}
+      onClick={event => onOpen(event.currentTarget.querySelector('.' + styles.layer)?.getBoundingClientRect())}
       initial={false} animate="closed" whileHover="open" whileFocus="open">
       <span className={styles.stack} aria-hidden="true">
-        {books.slice(0, 3).map((book, i) =>
+        {books.slice(0, previewCount).map((book, i) =>
           <Layer key={book.bookId} book={book} side={[0, -1, 1][i]} />)}
         {!books.length && <span>Empty folder</span>}
       </span>

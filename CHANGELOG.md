@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Opening a folder spreads every cover into the grid, including comics behind the three previews. Folder stacks now sit directly on the library background.
 - Overlapping requests for the same comic cover now share one extraction. Scrolling one copy out of view keeps the cover loading for other visible copies.
 
 ### Added

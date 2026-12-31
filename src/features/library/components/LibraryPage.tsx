@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { fromDrop, pick } from '@/lib/files/source'
 import { BookCard } from './BookCard'
-import { useReducedMotion } from 'framer-motion'
-import { FolderStack } from './FolderStack'
+import { animate, useReducedMotion } from 'framer-motion'
+import { FolderStack, previewCount } from './FolderStack'
 import { ImportStatus } from './ImportStatus'
 import { useImport } from '../hooks/use-import'
 import { useSync } from '../hooks/use-sync'
@@ -40,7 +40,29 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
   const current = sync.roots.find(root => root.rootId === folderId)
   const visible = current ? groups.get(current.rootId)! : individual
 
-  function browse(id?: string) {
+  const grid = useRef<HTMLUListElement>(null)
+  const stackOrigin = useRef<DOMRect | undefined>(undefined)
+  useLayoutEffect(() => {
+    const origin = stackOrigin.current
+    stackOrigin.current = undefined
+    if (!origin?.width || reduced || !grid.current) return
+    // Preview covers already have shared layouts. Start the others behind the front cover.
+    const covers = Array.from(grid.current.querySelectorAll<HTMLElement>('.' + styles.cover)).slice(previewCount)
+    const targets = covers.map(cover => cover.getBoundingClientRect())
+    const animations = covers.map((cover, index) => {
+      const target = targets[index]
+      const x = origin.left - target.left + (origin.width - target.width) / 2
+      const y = origin.top - target.top + (origin.height - target.height) / 2
+      return animate(cover, {
+        transform: [`translate(${x}px, ${y}px) scale(${origin.width / target.width})`, 'translate(0px, 0px) scale(1)'],
+        opacity: [0, 1, 1],
+      }, { duration: .46, delay: Math.min(index * .025, .16), ease: [.22, .8, .25, 1] })
+    })
+    return () => animations.forEach(animation => animation.cancel())
+  }, [folderId, reduced])
+
+  function browse(id?: string, origin?: DOMRect) {
+    stackOrigin.current = origin
     selection.current++
     onFolder(id)
     requestAnimationFrame(() => {
@@ -161,13 +183,13 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, folde
           <h2>Folders</h2>
           <ul className={styles.books} aria-label="Folders">
             {sync.roots.map(root => <FolderStack key={root.rootId} id={'folder-' + root.rootId}
-              name={root.name} books={groups.get(root.rootId)!} onOpen={() => browse(root.rootId)} />)}
+              name={root.name} books={groups.get(root.rootId)!} onOpen={origin => browse(root.rootId, origin)} />)}
           </ul>
           {individual.length > 0 && <h2>Individual comics</h2>}
         </>}
-        {visible.length ? <ul className={styles.books} aria-label="Imported comics">
+        {visible.length ? <ul ref={grid} className={styles.books} aria-label="Imported comics">
           {visible.map((book, index) => <BookCard key={book.bookId} book={book} disabled={busy} openBook={openBook}
-            shared={!!current && index < 3 && !reduced}
+            shared={!!current && index < previewCount && !reduced}
             onSelect={async resolve => {
               const id = ++selection.current
               const source = await resolve()

@@ -87,11 +87,7 @@
   width: 100%;
   aspect-ratio: 1 / 1.14;
   margin-bottom: .55rem;
-  background: radial-gradient(ellipse at bottom, #382b55, #1a1822);
-  border: 1px solid #393445;
-  border-radius: .9rem;
   color: var(--muted);
-  button:is(:hover, :focus-visible) & { border-color: var(--accent); }
   + strong svg { color: var(--accent); vertical-align: -.15em; margin-right: .45rem; }
 }
 .layer {
