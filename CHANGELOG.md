@@ -4,6 +4,8 @@
 
 ### Added
 
+- Choose Finish or turn forward after the final page to mark a comic Finished. In Continuous mode, you can also scroll down again at the bottom. The End of Book screen shows the cover and title and offers Read Again or Back to Library.
+
 - Choose Single page, Two pages or Continuous from an animated switch in the reader header. The footer groups thumbnails and bookmarks, page navigation and zoom. Compact controls have hover labels and keyboard focus indicators.
 
 - Save page bookmarks for each comic, including either side of a spread. Jump to saved pages in reading order and remove bookmarks even if the page is no longer available.

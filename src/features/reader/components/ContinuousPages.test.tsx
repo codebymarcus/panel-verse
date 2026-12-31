@@ -8,6 +8,38 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+test('only a fresh downward gesture at the bottom requests completion', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+  vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
+  vi.stubGlobal('URL', { createObjectURL: () => 'blob:page', revokeObjectURL: vi.fn() })
+  const cache = createPageCache({ count: 1, page: async () => new Blob() })
+  const forward = vi.fn()
+  const { unmount } = render(<ContinuousPages count={1} cache={cache} onIndex={vi.fn()}
+    target={{ index: 0 }} onForward={forward} />)
+  const root = screen.getByRole('region')
+  Object.defineProperty(root, 'scrollHeight', { value: 900 })
+  fireEvent.load(await screen.findByAltText('Page 1 of 1'))
+  let now = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => now)
+  fireEvent.wheel(root, { deltaY: 100 })
+  root.scrollTop = 500
+  fireEvent.scroll(root)
+  for (let i = 0; i < 10; i++) {
+    now += 80
+    fireEvent.wheel(root, { deltaY: 10 - i })
+  }
+  now += 500
+  fireEvent.wheel(root, { ctrlKey: true, deltaY: 50 })
+  expect(forward).not.toHaveBeenCalled()
+  now += 500
+  fireEvent.wheel(root, { deltaY: 50 })
+  expect(forward).toHaveBeenCalledOnce()
+  unmount()
+  cache.close()
+})
+
 test('the first and last pages clear both overlays even when the thumbnail strip expands', async () => {
   let resize!: () => void
   vi.stubGlobal('ResizeObserver', class {

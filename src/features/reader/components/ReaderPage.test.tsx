@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ReaderPage } from './ReaderPage'
 import { resolveBook } from '@/lib/storage/db'
-import { loadPosition, savePosition } from '@/lib/storage/progress'
+import { finishBook, loadPosition, savePosition } from '@/lib/storage/progress'
 vi.mock('@/lib/storage/catalog', () => ({ recordDisplay: async () => {} }))
 
 vi.mock('@/lib/storage/db', () => ({
@@ -11,6 +11,7 @@ vi.mock('@/lib/storage/db', () => ({
   openDb: async () => ({ close: vi.fn() }),
 }))
 vi.mock('@/lib/storage/progress', () => ({
+  finishBook: vi.fn(async () => 'Edited title'), restartBook: vi.fn(async () => 'Edited title'),
   loadPosition: vi.fn(async () => null), savePosition: vi.fn(async () => {}),
 }))
 
@@ -61,6 +62,30 @@ beforeEach(() => {
   vi.stubGlobal('URL', { createObjectURL: () => 'blob:' + ++id, revokeObjectURL: vi.fn() })
 })
 afterEach(() => { vi.unstubAllGlobals() })
+
+test('scrubbing and held arrows do not finish a comic, explicit RTL forward does, even without a cover', async () => {
+  const back = vi.fn()
+  render(<ReaderPage onBack={back} prefs={{ rtl: true, mode: 'single', fit: 'screen' }} />)
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Book.cbz')] } })
+  await screen.findByRole('img')
+  async function lastPage() {
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '10' } })
+    fireEvent.load(await screen.findByAltText('Page 10 of 10'))
+  }
+  await lastPage()
+  fireEvent.keyDown(window, { key: 'ArrowLeft', repeat: true })
+  expect(finishBook).not.toHaveBeenCalled()
+  fireEvent.keyDown(window, { key: 'ArrowLeft' })
+  expect(await screen.findByText('Edited title')).toBeVisible()
+  expect(screen.getAllByRole('heading', { name: 'End of Book' })).toHaveLength(1)
+  expect(screen.queryByRole('slider')).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Read Again' }))
+  expect(await screen.findByAltText('Page 1 of 10')).toBeInTheDocument()
+  await lastPage()
+  await userEvent.click(screen.getByRole('button', { name: 'Finish reading' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Back to Library' }))
+  expect(back).toHaveBeenCalledOnce()
+})
 
 test('shows one loading indicator until the entire spread is ready', async () => {
   render(<ReaderPage />)

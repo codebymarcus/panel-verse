@@ -2,11 +2,12 @@
 
 ## Current checkpoint
 
-**Next up is Phase 2, Task 17 — Mark completion on explicit forward intent.** No implementation task is in progress.
+**Next up is Phase 2, Task 17a — Automatically reopen the last unfinished session.** No implementation task is in progress.
 
-Start with the [Task 17 acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#17--mark-completion-on-explicit-forward-intent). Show the End of Book screen only after advancing past the final page. Task 18 adds the next comic preview, manual handoff and optional auto-advance.
+Start with the [Task 17a acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#17a--automatically-reopen-the-last-unfinished-session). Distinguish a fresh launch from a tab refresh. Check only the last successfully displayed comic and respect completion and access. Task 18 adds the next comic preview, manual handoff and optional auto-advance.
 
 - Last verified on 2026-12-31. Working branch `phase-2/library`.
+- Task 17 passed focused reader and scroll tests, 140 tests overall, lint and production build. Headless Edge verified Finish on page 10, a cover and title, Read Again on page 1, continuous completion after a new wheel gesture, Back to Library and the Finished filter. Test the unpacked Chrome extension with sample-10-pages.cbz. Physical touch and trackpad gestures still need manual verification.
 - Task 16 passed focused storage tests, all 136 tests, lint and production build. Headless Edge saved pages 3 and 2 of sample-10-pages.cbz, restored them in order after refresh, jumped from pages 4–5 to 2–3 and removed page 3. Repeat with Bookmarks in the reader toolbar in Chrome after reloading the extension.
 - Task 15 passed 3 focused tests, all 129 tests, lint and the production build. The library resolves the next unique order using manual corrections and ignores UI filters. Ties at the current or next order stop navigation. No user-facing change yet. Test with `npm.cmd run test:run -- src/features/library/api/next-in-series.test.ts` until Task 18 connects the reader.
 - Task 14 passed lint, 126 tests and the production build. Tests cover numeric order 1, 2, 10, ambiguous names, editing, reset and a manual correction to 7 surviving rescan. Native dialog methods were simulated in jsdom. Chrome smoke testing remains pending for this change.
@@ -33,8 +34,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 14 | Infer editable series and volume order | Complete |
 | 15 | Resolve the next chapter safely | Complete |
 | 16 | Add persistent page bookmarks | Complete |
-| 17 | Mark completion on explicit forward intent and show End of Book | Next |
-| 17a | Automatically reopen the last unfinished session on launch | Pending |
+| 17 | Mark completion on explicit forward intent and show End of Book | Complete |
+| 17a | Automatically reopen the last unfinished session on launch | Next |
 | 18 | Preview the next comic, advance once and recover on failure | Pending |
 | 19 | Remove a local library entry safely | Pending |
 | 20 | Audit the offline package | Pending |

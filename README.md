@@ -49,6 +49,12 @@ Use the top switch to choose **Single page**, **Two pages** or **Continuous**. T
 
 The footer groups thumbnails and bookmarks on the left, page navigation in the middle and fit and zoom on the right. Click the zoom percentage to reset it.
 
+## Finishing a comic
+
+Viewing the last page keeps the comic in Reading. Choose **Finish**, click the forward edge or press the forward arrow again (Left in right-to-left mode) to finish the comic. In Continuous mode, pause at the bottom and scroll down again or swipe up.
+
+On the End of Book screen, **Back to Library** keeps the comic marked Finished. Use the library's **Finished** filter to find it. **Read Again** clears the completion mark and restarts on page 1. Your bookmarks stay intact.
+
 ## Page bookmarks
 
 Open **Bookmarks** in the footer and choose **Bookmark page** for the page you want. In Two pages mode you can save either page independently. In Continuous mode the button follows the page at the center of the screen.

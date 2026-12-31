@@ -257,6 +257,23 @@
   }
 }
 
+.end {
+  box-sizing: border-box;
+  margin: auto;
+  width: min(100%, 36rem);
+  padding: 2rem 1rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  img { max-height: 38dvh; max-width: 70%; border-radius: .5rem; box-shadow: 0 1rem 3rem #0007; }
+  p { color: var(--accent); font-weight: 600; }
+  h1 { margin: .3rem auto; font-size: clamp(2rem, 6vw, 3rem); outline: none; }
+  strong { color: var(--muted); }
+  div { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 2rem; }
+  div button { padding: .8rem 1.25rem; }
+  div button:last-child { background: var(--accent); color: #191424; }
+  div button:last-child:hover { background: #d8c8ff; }
+}
+
 .reader {
   display: grid;
   place-items: center;

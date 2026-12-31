@@ -6,6 +6,7 @@ import { PageCanvas } from './PageCanvas'
 import { ThumbnailStrip } from './ThumbnailStrip'
 import { BookmarksButton, ReaderControls, FullscreenButton, ReadingMode } from './ReaderControls'
 import { ReaderIcon } from './ReaderIcon'
+import { EndOfBook } from './EndOfBook'
 import { useZoom } from '../hooks/use-zoom'
 import { usePan } from '../hooks/use-pan'
 import type { Fit } from '../utils/fit'
@@ -25,6 +26,7 @@ export function ReaderPage({ initialSource, onDisplayed, onBack, prefs = default
   const pan = usePan()
   const { sizing, changeZoom, fitTo, leavePage, edgeClick, doubleClick } = useZoom(prefs.fit)
   const { source, bookId, count, index, pages, error, storageError, open, close, show, turn: turnPage, decodeFailed,
+    end, atEnd, readAgain,
     paired, setMode, scroll, onScrollIndex, rtl, setRtl, imageLoaded, thumbnail, onScrollDisplay } = useReader(prefs, update, onDisplayed)
   const [thumbnails, setThumbnails] = useState(false)
   const first = Math.min(index, ...pages.map(page => page.index))
@@ -56,12 +58,15 @@ export function ReaderPage({ initialSource, onDisplayed, onBack, prefs = default
   }
 
   const onArrow = useEffectEvent((event: KeyboardEvent) => {
+    if (end) return
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     if (event.target instanceof HTMLElement &&
       (event.target.isContentEditable || event.target.closest('dialog, input, textarea, select'))) return
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
-    turn((event.key === 'ArrowLeft') === rtl ? 1 : -1)
+    const forward = (event.key === 'ArrowLeft') === rtl
+    if (forward && atEnd && event.repeat) return
+    turn(forward ? 1 : -1)
   })
 
   useEffect(() => {
@@ -108,7 +113,11 @@ export function ReaderPage({ initialSource, onDisplayed, onBack, prefs = default
         void select(event.dataTransfer.files)
       }}
     >
-      {count ? (
+      {end ? <EndOfBook {...end} thumbnail={thumbnail} back={closeBook} readAgain={async () => {
+        setThumbnails(false)
+        fitTo(sizing.fit)
+        await readAgain()
+      }} /> : count ? (
         <ReaderControls>
           <div data-controls="top">
             <header className={styles.toolbar}>
@@ -134,7 +143,8 @@ export function ReaderPage({ initialSource, onDisplayed, onBack, prefs = default
             {storageError && <p role="alert">{storageError}</p>}
           </div>
           {scroll ? (
-            <ContinuousPages {...scroll} count={count} onIndex={onScrollIndex} onDisplay={onScrollDisplay} sizing={sizing} />
+            <ContinuousPages {...scroll} count={count} onIndex={onScrollIndex} onDisplay={onScrollDisplay}
+              onForward={() => turn(1)} sizing={sizing} />
           ) : (
             <section ref={pan} className={styles.viewport} aria-label="Comic page" data-pair={pages.length === 2}
               aria-busy={loading}>
@@ -154,7 +164,7 @@ export function ReaderPage({ initialSource, onDisplayed, onBack, prefs = default
               <button data-page-edge className={rtl ? styles.forward : styles.back} aria-label="Turn back" tabIndex={-1}
                 disabled={first === 0} onClick={event => edgeClick(event, () => turn(-1))} />
               <button data-page-edge className={rtl ? styles.back : styles.forward} aria-label="Turn forward" tabIndex={-1}
-                disabled={last === count - 1} onClick={event => edgeClick(event, () => turn(1))} />
+                disabled={atEnd && loading} onClick={event => edgeClick(event, () => turn(1))} />
             </section>
           )}
           <div data-controls="bottom">
@@ -180,7 +190,10 @@ export function ReaderPage({ initialSource, onDisplayed, onBack, prefs = default
                   {pages.length === 2 ? `Pages ${first + 1}–${last + 1} of ${count}`
                     : <>Page {index + 1} of <span>{count} {count === 1 ? 'page' : 'pages'}</span></>}
                 </span>
-                <button title="Next page" aria-label="Next page" disabled={last === count - 1} onClick={() => turn(1)}>
+                <button title={atEnd ? 'Finish reading' : 'Next page'}
+                  aria-label={atEnd && !loading ? 'Finish reading' : 'Next page'}
+                  disabled={atEnd && loading} onClick={() => turn(1)}>
+                  {atEnd && !loading && 'Finish'}
                   <ReaderIcon name={rtl ? 'left' : 'right'} />
                 </button>
               </div>
