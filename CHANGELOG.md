@@ -4,6 +4,8 @@
 
 ### Added
 
+- Production builds now check for unexpected extension permissions, remote scripts, missing local resources and stale dependency notices.
+
 - Choose **Edit → Remove from library** to delete one comic’s local history, bookmarks, cover and edits after confirmation. The original CBZ stays on disk. Syncing its folder can add it again.
 
 ### Changed

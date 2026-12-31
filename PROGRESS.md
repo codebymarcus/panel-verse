@@ -2,12 +2,12 @@
 
 ## Current checkpoint
 
-**Next up is Phase 2, Task 20 — Audit the offline package.** No implementation task is in progress.
+**Next up is Phase 2, Task 21 — Accept the release in Chrome.** No implementation task is in progress.
 
-Start with the [Task 20 acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#20--audit-the-offline-package). Add failing fixtures for remote executable references and unexpected host permissions, then run the audit after build.
+Start with the [Task 21 acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#21--accept-the-release-in-chrome). Run the clean install and verification commands, then test upgrade and fresh profiles in Chrome. Record offline, recovery and 1,000-record results in tests/manual.md.
 
 - Last verified on 2026-12-31. Working branch `phase-2/organization`.
-- Latest extra change adds depth and hover motion to library cards. Task 20 remains next.
+- Task 20 added a static audit to production builds. All 175 tests passed. After matching the emitted Vite worker URL and fixing CLI output, 18 focused tests, lint and the audited production build passed. Runtime network verification remains for Task 21.
 - Latest release [v0.11.0](CHANGELOG.md#0110---2026-12-31) at `f8e245e`. The branch `phase-2/organization` and annotated tag were pushed to GitHub. The previous `phase-2/library` branch was merged into `main` in PR #1 at `47c5cd9`.
 - The slider fix at `bafdee0` is local and unreleased. It does not advance the roadmap.
 - Task 19 is local and unreleased. All 156 tests passed. After test fixture refinements, 9 focused tests, lint and production build passed. Tests cover cancellation, rollback, shared cover jobs and unchanged File bytes. Chrome check pending. Reload the extension, choose Edit → Remove from library, cancel first, then confirm and rescan the folder to verify a fresh entry.
@@ -42,8 +42,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 17a | Automatically reopen the last unfinished session on launch | Complete |
 | 18 | Advance once and recover on failure | Complete |
 | [19](docs/superpowers/plans/2026-12-30-phase-2-library.md#19--remove-a-local-library-entry-safely) | Remove one comic and its local data after confirmation. Preserve the original CBZ. | Complete |
-| [20](docs/superpowers/plans/2026-12-30-phase-2-library.md#20--audit-the-offline-package) | Automate the offline package audit after build. Check permissions, scripts, workers and dependency notices. | Next |
-| [21](docs/superpowers/plans/2026-12-30-phase-2-library.md#21--accept-the-release-in-chrome) | Verify upgrades, offline reading, recovery and performance with 1,000 records. Record results in `tests/manual.md`. | Pending |
+| [20](docs/superpowers/plans/2026-12-30-phase-2-library.md#20--audit-the-offline-package) | Automate the offline package audit after build. Check permissions, scripts, workers and dependency notices. | Complete |
+| [21](docs/superpowers/plans/2026-12-30-phase-2-library.md#21--accept-the-release-in-chrome) | Verify upgrades, offline reading, recovery and performance with 1,000 records. Record results in `tests/manual.md`. | Next |
 
 ## Extra enhancements already delivered
 

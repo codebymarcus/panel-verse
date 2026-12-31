@@ -17,7 +17,11 @@ Choose **Import Files** in Library and select one or more CBZ files. The library
 
 Click a comic cover or **Read** to open it. Chrome may ask you to allow read access again after a restart or extension reload. If the file moved or access is unavailable, choose **Locate** on its card and select the original CBZ. Confirm the link only if it is the same comic. Its saved position stays with the library entry.
 
-The library caches reduced first-page images locally. A cover may be unavailable until you grant access or locate the file. For direct reading without adding a library entry, use **Open CBZ** or drop one file onto the page.
+The library caches reduced first-page images locally. A cover may be unavailable until you grant access or locate the file. Use **Open CBZ** or drop one file for direct reading. The comic can still appear in your reading history.
+
+Linked files stay in their original locations. Panel Verse requests read access through Chrome's file and folder pickers. The extension uses the `storage` permission for preferences and requires no host permissions. Losing access leaves saved pages and bookmarks in your profile. Use **Locate** for a file or **Reconnect** for a folder before trying **Auto-advance** again.
+
+Choose **Edit → Remove from library** to erase one entry, including its cover, edits, history and bookmarks. The original file stays on disk. A later folder sync can rediscover it as a new entry.
 
 ## Syncing folders
 
@@ -73,7 +77,9 @@ Select a saved page to jump to it or choose **Remove** to delete the bookmark. B
 
 Run `npm run lint` and `npm run test:run` after installing dependencies. For the offline checks, build with `npm run build`, then follow the [acceptance procedure](tests/manual.md). After rebuilding, click **Reload** on the unpacked extension and open a fresh reader tab.
 
-React, React DOM and Scheduler use the MIT license. zip.js uses the BSD 3-Clause license. The build includes [the copyright notices and license terms](THIRD_PARTY_NOTICES.md) in `dist`.
+`npm run build` ends with a static offline audit. Run `node scripts/audit.mjs dist` to repeat it without rebuilding. The audit checks the manifest, local HTML resources, emitted JavaScript and worker references, and the packaged license notices. It allows React diagnostic links and XML namespaces. The archive bundle includes configurable zip.js loaders. The reader disables nested zip.js workers and supplies no external codec URLs. Static checks cannot establish every runtime URL, so verify network activity in Chrome during acceptance testing.
+
+React, React DOM, Scheduler, Framer Motion, Motion DOM and Motion Utils use the MIT license. zip.js uses the BSD 3-Clause license. The build includes [the copyright notices and license terms](THIRD_PARTY_NOTICES.md) in `dist`.
 
 ## Release checklist
 
