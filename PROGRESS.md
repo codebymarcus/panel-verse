@@ -1,0 +1,50 @@
+# Panel Verse progress
+
+## Current checkpoint
+
+**Next up is Phase 2, Task 14 — Infer editable series and volume order.** No implementation task is in progress.
+
+Start with the [Task 14 acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#14--infer-editable-series-and-volume-order). Test numeric order 1, 2, 10 and a manual correction surviving a rescan. Leave ambiguous names unassigned.
+
+- Last verified on 2026-12-31. Working branch `phase-2/library`.
+- Latest release [v0.10.0](CHANGELOG.md) at `f741b72`. The branch and annotated tag were pushed to [codebymarcus/panel-verse](https://github.com/codebymarcus/panel-verse). A merge to `main` has not been confirmed.
+- Release checks passed with a clean install, lint, 118 tests, production build and Chrome smoke test. The unpacked extension displayed `v0.10.0 · f741b72` and resumed a comic on page 7.
+- If the release has since merged, check the current checkout before continuing. `phase-2/organization` was suggested for the remaining work.
+
+## Roadmap
+
+The [project roadmap](docs/superpowers/plans/2026-12-30-cbz-reader.md) describes the broader scope. The phase plans contain the task requirements.
+
+### [Phase 1 — Offline reader](docs/superpowers/plans/2026-12-30-phase-1-reader.md)
+
+Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the user's request. Leave it skipped unless requested.
+
+### [Phase 2 — Personal library](docs/superpowers/plans/2026-12-30-phase-2-library.md)
+
+| Task | Work | Status |
+| --- | --- | --- |
+| 01–04 | Verify handoff, migrate the catalog, connect screens and import files | Complete |
+| 05–07 | Scan folders, sync changes and reconnect files or folders | Complete |
+| 08–10 | Restore saved pages, cache covers and offer accessible Grid and List views | Complete |
+| 11–13 | Search, filters, favorites, browsing context and reading shelves | Complete |
+| 14 | Infer editable series and volume order | Next |
+| 15 | Resolve the next chapter safely | Pending |
+| 16 | Add persistent page bookmarks | Pending |
+| 17 | Mark completion on explicit forward intent | Pending |
+| 17a | Automatically reopen the last unfinished session on launch | Pending |
+| 18 | Advance once and recover on failure | Pending |
+| 19 | Remove a local library entry safely | Pending |
+| 20 | Audit the offline package | Pending |
+| 21 | Accept the release in Chrome | Pending |
+
+## Extra enhancements already delivered
+
+- Clear imports unlinks folders and keeps original files, reading history and preferences.
+- Framer Motion folder stacks preview three covers without a surrounding box. Up to ten covers spread into the grid. Later covers animate once as they load. Respect reduced motion.
+
+## Decisions to preserve
+
+- Keep comics and processing local. Package dependencies with the extension.
+- Reopening a selected comic restores its position. Automatic reopening at launch is still pending under Task 17a.
+- Reading shelves use explicit completion status. Showing the last page alone does not mark a comic finished.
+- Follow [AGENTS.md](AGENTS.md) and the [release checklist](README.md#release-checklist). Use the `codebymarcus` GitHub account and its no-reply identity for published work.
