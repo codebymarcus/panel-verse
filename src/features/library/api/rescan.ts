@@ -27,6 +27,7 @@ export async function listRoots(): Promise<Root[]> {
 
 type Options = {
   handle?: FileSystemDirectoryHandle
+  reconnect?: boolean
   automatic?: boolean
   progress?(path: string): void
 }
@@ -41,7 +42,7 @@ async function ensureAccess(handle: ReadableDirectory, automatic: boolean) {
   const options = { mode: 'read' } as const
   let state = await handle.queryPermission(options)
   if (state === 'prompt' && !automatic && handle.requestPermission) state = await handle.requestPermission(options)
-  if (state !== 'granted') throw Error('Access needed. Use Sync Folder to allow access or select the folder again.')
+  if (state !== 'granted') throw Error('Access needed. Choose Reconnect and select the original folder.')
 }
 
 function commit(db: IDBDatabase, root: Root, changes: Book[], invalidate: Set<string>, complete: boolean) {
@@ -56,7 +57,7 @@ function commit(db: IDBDatabase, root: Root, changes: Book[], invalidate: Set<st
 }
 
 async function reconcile(db: IDBDatabase, root: Root, files: ScannedFile[], result: SyncSummary,
-  signal: AbortSignal, automatic: boolean) {
+  signal: AbortSignal, automatic: boolean, reconnect: boolean) {
   const books = await readBooks(db)
   const own = books.filter(book => book.rootId === root.rootId)
   const paths = new Set(files.map(file => file.path))
@@ -74,13 +75,14 @@ async function reconcile(db: IDBDatabase, root: Root, files: ScannedFile[], resu
     let book = byPath.get(path)
     let uncertain = false
     if (book) {
-      const same = handle && book.handle && await handle.isSameEntry(book.handle)
-      uncertain = !same || file.size !== book.size
+      const same = handle && book.handle && await handle.isSameEntry(book.handle).catch(() => false)
+      const confirmedPath = reconnect && file.lastModified === book.lastModified
+      uncertain = (!same && !confirmedPath) || file.size !== book.size
     } else {
       // A file imported individually or through another folder can already have an ID.
       for (const candidate of [...absent, ...others]) {
         if (seen.has(candidate.bookId) || !handle || !candidate.handle) continue
-        if (await handle.isSameEntry(candidate.handle)) {
+        if (await handle.isSameEntry(candidate.handle).catch(() => false)) {
           book = candidate
           break
         }
@@ -108,7 +110,7 @@ async function reconcile(db: IDBDatabase, root: Root, files: ScannedFile[], resu
     }
     const id = book?.bookId ?? crypto.randomUUID()
     seen.add(id)
-    const changed = !book || book.size !== file.size || book.lastModified !== file.lastModified ||
+    const changed = !book || (reconnect && book.rootId === root.rootId) || book.size !== file.size || book.lastModified !== file.lastModified ||
       book.name !== file.name || uncertain
     if (book && !changed && book.importedAt !== undefined && book.availability !== 'missing' &&
         (book.rootId !== root.rootId || book.relativePath === path)) {
@@ -128,6 +130,12 @@ async function reconcile(db: IDBDatabase, root: Root, files: ScannedFile[], resu
     if (book?.importedAt === undefined) result.added++
     else result.updated++
   }
+  if (reconnect && result.failed) {
+    return { ...emptySummary(), failed: result.failed, errors: result.errors }
+  }
+  if (reconnect && own.length && !own.some(book => seen.has(book.bookId))) {
+    throw Error('No saved comics matched. Select the original folder. Your links are unchanged.')
+  }
   if (!result.failed) {
     for (const book of own) {
       if (seen.has(book.bookId)) continue
@@ -137,6 +145,7 @@ async function reconcile(db: IDBDatabase, root: Root, files: ScannedFile[], resu
   }
   signal.throwIfAborted()
   await commit(db, root, changes, invalidate, !result.failed)
+  return result
 }
 
 export async function rescan(rootId: string, signal: AbortSignal, options: Options = {}): Promise<SyncSummary> {
@@ -159,18 +168,18 @@ export async function rescan(rootId: string, signal: AbortSignal, options: Optio
       } else files.push(entry)
     }
     signal.throwIfAborted()
+    if (options.reconnect && result.failed) return result
     const apply = async () => {
       if (!(await listRoots()).some(item => item.rootId === rootId)) throw Error('Folder was unlinked during sync.')
       const db = await openDb()
       try {
-        await reconcile(db, root, files, result, signal, automatic)
+        const target = options.reconnect ? { ...root, name: handle.name, handle } : root
+        return await reconcile(db, target, files, result, signal, automatic, !!options.reconnect)
       } finally {
         db.close()
       }
     }
-    if (navigator.locks) await navigator.locks.request('panel-verse:books', { signal }, apply)
-    else await apply()
-    return result
+    return navigator.locks ? await navigator.locks.request('panel-verse:books', { signal }, apply) : await apply()
   } catch (reason) {
     if (signal.aborted) return { ...emptySummary(), cancelled: true }
     return { ...emptySummary(), failed: 1, errors: [reason instanceof Error ? reason.message : 'Sync failed.'] }

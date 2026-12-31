@@ -1,5 +1,6 @@
 import type { useSync } from '../hooks/use-sync'
 import styles from './LibraryPage.module.scss'
+import { SourceAccess } from './SourceAccess'
 
 type Props = { sync: ReturnType<typeof useSync>; disabled: boolean }
 
@@ -20,6 +21,7 @@ export function SyncPanel({ sync, disabled }: Props) {
         <div><strong>{root.name}</strong>
           <small>Last synced · {root.lastSynced ? new Date(root.lastSynced).toLocaleString() : 'Never'}</small>
         </div>
+        <SourceAccess root={root} disabled={busy} onReconnect={sync.reconnect} />
         <button className={styles.secondary} disabled={busy} title={root.name}
           onClick={() => void sync.run([root])}>Sync Folder</button>
       </div>)}

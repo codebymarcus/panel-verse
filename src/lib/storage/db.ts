@@ -98,6 +98,13 @@ export async function resolveBookRecord(source: Source, { signal, importing = fa
         importedAt: previous?.importedAt ?? (importing ? Date.now() : undefined),
         handle: source.handle ?? previous?.handle,
       }
+      if (source.relocated) {
+        delete book.rootId
+        delete book.relativePath
+        delete book.pageCount
+        book.handle = source.handle
+        if (previous && previous.title === previous.name.replace(/\.cbz$/i, '')) delete book.title
+      }
       await writeBook(db, book)
       return { bookId: book.bookId, book, added: previous?.importedAt === undefined }
     } finally {

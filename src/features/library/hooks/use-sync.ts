@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { emptySummary, listRoots, rescan, type SyncSummary } from '../api/rescan'
 import type { Root } from '../api/scan'
+import { reconnectFolder } from '../api/reconnect'
 
 export function useSync(revision: number, startup: boolean, disabled: boolean, refresh: () => void) {
   const [roots, setRoots] = useState<Root[]>([])
@@ -11,7 +12,7 @@ export function useSync(revision: number, startup: boolean, disabled: boolean, r
   const controller = useRef<AbortController | null>(null)
   const started = useRef(false)
 
-  async function run(folders: Root[], background = false) {
+  async function run(folders: Root[], background = false, reconnecting = false) {
     if (controller.current || disabled || !folders.length) return
     const job = new AbortController()
     controller.current = job
@@ -22,14 +23,15 @@ export function useSync(revision: number, startup: boolean, disabled: boolean, r
       for (const root of folders) {
         if (job.signal.aborted) break
         setCurrent(root.name)
-        const result = await rescan(root.rootId, job.signal, {
-          automatic: background,
-          progress: path => setCurrent(root.name + '/' + path),
-        })
+        const progress = (path: string) => setCurrent(root.name + '/' + path)
+        const result = reconnecting
+          ? await reconnectFolder(root, job.signal, progress)
+          : await rescan(root.rootId, job.signal, { automatic: background, progress })
+        if (result.cancelled) total.cancelled = true
         for (const key of ['added', 'updated', 'missing', 'unchanged', 'failed'] as const) total[key] += result[key]
         total.errors.push(...result.errors.slice(0, 10).map(error => root.name + ' / ' + error))
       }
-      total.cancelled = job.signal.aborted
+      total.cancelled ||= job.signal.aborted
       setSummary(total)
     } finally {
       controller.current = null
@@ -72,5 +74,6 @@ export function useSync(revision: number, startup: boolean, disabled: boolean, r
   }
 
   return { roots, current, summary, automatic, message, toggle, run,
+    reconnect: (root: Root) => run([root], false, true),
     cancel: () => controller.current?.abort(), clear: () => setSummary(undefined) }
 }

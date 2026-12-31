@@ -27,6 +27,12 @@ The summary counts added, updated, missing, unchanged and failed items. Each fol
 
 Missing comics retain their library entries and reading progress. A cancelled or incomplete scan does not mark unseen files missing. **Clear imports** also unlinks synced folders so the next launch leaves the library empty. It keeps your files and reading progress.
 
+### Restoring access
+
+Choose **Reconnect** beside a linked folder, then select the original folder or its new location. If the location changed, check the folder names before confirming. Matching relative paths, file sizes and modification dates carry over the saved history. The reader asks about uncertain matches separately. Cancelling or failing the check leaves the old links in place.
+
+For one missing comic, choose **Locate** on its card. If you select a different location, confirm the match only when you recognize the comic. A comic moved individually keeps its progress and is detached from the old folder after opening successfully.
+
 ## Resuming a comic
 
 Use **Open CBZ** to select the original file again after closing a tab or restarting Chrome. The reader remembers the last page or the point in continuous mode that was centered on screen. It keeps separate records for files in different folders when Chrome provides file handles.

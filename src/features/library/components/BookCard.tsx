@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { pick, reopen, type Source } from '@/lib/files/source'
+import { reopen, type Source } from '@/lib/files/source'
+import { reconnect } from '../api/reconnect'
 import type { Book } from '@/lib/storage/catalog'
 import { useCover } from '../hooks/use-cover'
 import { getCover } from '../api/covers'
@@ -23,14 +24,9 @@ export function BookCard({ book, disabled, onOpen }: Props) {
   async function open() {
     setOpening(true)
     try {
-      const source = !locate && book.handle ? await reopen(book.handle) : await pick()
+      const source = !locate && book.handle ? await reopen(book.handle) : await reconnect(book.bookId)
       if (!source) return
-      if (locate) {
-        const same = source.handle && book.handle &&
-          await source.handle.isSameEntry(book.handle).catch(() => false)
-        if (!same && !window.confirm(`Link “${source.file.name}” to “${book.name}” and keep its reading progress?`)) return
-        if (!source.handle) await getCover(book, new AbortController().signal, source.file)
-      }
+      if (!source.handle) await getCover(book, new AbortController().signal, source.file)
       onOpen({ ...source, linkedBookId: book.bookId })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Choose Locate to select the original comic.')

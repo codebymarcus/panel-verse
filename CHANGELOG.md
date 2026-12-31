@@ -4,6 +4,8 @@
 
 ### Added
 
+- Reconnect a moved folder or restore read access from the library. Locate can also relink an individual comic while keeping its reading history and manual edits.
+
 - Sync one linked folder or all folders, see last successful sync times and review added, updated, missing, unchanged and failed counts. Optional Sync on Startup checks accessible folders when the reader opens.
 - Missing comics keep their saved progress and offer Locate. Clear imports also unlinks folders to prevent automatic reimport.
 - Import a folder and its subfolders with live progress, error details and a Cancel button that keeps completed imports.

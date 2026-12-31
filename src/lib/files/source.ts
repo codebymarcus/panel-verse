@@ -2,9 +2,10 @@ export type Source = {
   file: File
   handle?: FileSystemFileHandle
   linkedBookId?: string
+  relocated?: boolean
 }
 
-type ReadHandle = FileSystemFileHandle & {
+type ReadHandle = FileSystemHandle & {
   queryPermission?(options: { mode: 'read' }): Promise<PermissionState>
   requestPermission?(options: { mode: 'read' }): Promise<PermissionState>
 }
@@ -14,7 +15,7 @@ export async function canRead(handle: ReadHandle) {
 }
 
 // Only call from a user action. Background previews must never request access.
-export async function reopen(handle: ReadHandle): Promise<Source> {
+export async function reopen(handle: FileSystemFileHandle & ReadHandle): Promise<Source> {
   try {
     let permission = await handle.queryPermission?.({ mode: 'read' })
     if (permission === 'prompt') permission = await handle.requestPermission?.({ mode: 'read' })
