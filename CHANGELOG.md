@@ -9,6 +9,8 @@
 
 ### Added
 
+- Star comics in Grid or List and find them through Favorites after restarting. Returning from the reader restores the folder, filters, layout, focus and scroll position.
+
 - Search by title or series across the library or inside a folder. Combine search with favorites and reading status, then clear filters to restore the collection.
 - Choose Grid or List for comics and keep that choice across visits. Both layouts show saved progress and file availability. Large collections load in batches as you scroll.
 

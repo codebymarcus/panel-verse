@@ -1,11 +1,21 @@
 import type { Source } from '@/lib/files/source'
+import type { LibraryQuery } from './utils/filter'
+
+export type LibraryContext = {
+  query: LibraryQuery
+  view: 'grid' | 'list'
+  limit: number
+  bookId?: string
+  top: number
+}
 
 export type LibraryPageProps = {
   folderId?: string
   onFolder(id?: string): void
   openBook(bookId: string): Promise<Source>
   startup?: boolean
-  onOpen(source: Source): void
+  context?: LibraryContext
+  onOpen(source: Source, context: LibraryContext): void
   onImport: () => Promise<ImportSummary>
 }
 

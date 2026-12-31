@@ -6,7 +6,7 @@ import { LibraryPage } from './LibraryPage'
 
 vi.mock('../hooks/use-cover', () => ({ useCover: () => ({ url: 'blob:preview' }) }))
 vi.mock('../hooks/use-sync', () => ({
-  useSync: () => ({ roots: ['one', 'two'].map(rootId => ({ rootId, name: 'Issues' })), automatic: false }),
+  useSync: () => ({ ready: true, roots: ['one', 'two'].map(rootId => ({ rootId, name: 'Issues' })), automatic: false }),
 }))
 vi.mock('../api/import', () => ({
   importedBooks: async () => ['one', 'one', 'one', 'one', 'two', undefined].map((rootId, i) =>
@@ -18,6 +18,16 @@ function Library() {
   return <LibraryPage folderId={folderId} onFolder={onFolder}
     openBook={vi.fn()} onImport={vi.fn()} onOpen={vi.fn()} />
 }
+
+test('returning to an empty result set restores the query and focuses search', async () => {
+  render(<LibraryPage onFolder={vi.fn()} openBook={vi.fn()} onImport={vi.fn()} onOpen={vi.fn()}
+    context={{ query: { text: 'Removed', favorites: true, status: 'all' }, view: 'list',
+      limit: 48, bookId: 'removed', top: 200 }} />)
+  const search = await screen.findByRole('searchbox')
+  expect(search).toHaveValue('Removed')
+  expect(search).toHaveFocus()
+  expect(screen.getByRole('button', { name: 'Favorites', pressed: true })).toBeVisible()
+})
 
 test('search spans folders at home, stays scoped inside a folder and clears without losing the folder', async () => {
   const user = userEvent.setup()

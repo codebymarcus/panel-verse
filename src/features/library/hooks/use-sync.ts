@@ -5,6 +5,7 @@ import { reconnectFolder } from '../api/reconnect'
 
 export function useSync(revision: number, startup: boolean, disabled: boolean, refresh: () => void) {
   const [roots, setRoots] = useState<Root[]>([])
+  const [ready, setReady] = useState(false)
   const [automatic, setAutomatic] = useState(false)
   const [message, setMessage] = useState('')
   const [summary, setSummary] = useState<SyncSummary>()
@@ -58,7 +59,7 @@ export function useSync(revision: number, startup: boolean, disabled: boolean, r
     }
     void load().catch(() => {
       if (active) setMessage('Could not load synced folders.')
-    })
+    }).finally(() => { if (active) setReady(true) })
     return () => { active = false }
   }, [revision])
   useEffect(() => () => controller.current?.abort(), [])
@@ -73,7 +74,7 @@ export function useSync(revision: number, startup: boolean, disabled: boolean, r
     }
   }
 
-  return { roots, current, summary, automatic, message, toggle, run,
+  return { roots, ready, current, summary, automatic, message, toggle, run,
     reconnect: (root: Root) => run([root], false, true),
     cancel: () => controller.current?.abort(), clear: () => setSummary(undefined) }
 }

@@ -184,6 +184,25 @@
   text-align: center;
 }
 .action { color: var(--accent); font-size: .875rem; }
+.item { position: relative; }
+.library button.star {
+  position: absolute;
+  top: .45rem;
+  right: .45rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border-radius: 50%;
+  background: #15131ded;
+  color: #fff;
+  font-size: 1.45rem;
+  &[aria-pressed='true'] { color: #ffdb74; }
+  &:hover { background: #423557; }
+}
+.books[data-view='list'] .item {
+  button.card { padding-right: 3.6rem; }
+  button.star { top: 50%; transform: translateY(-50%); }
+}
 .meta { color: var(--muted); font-size: .8125rem; }
 .filters {
   display: flex;

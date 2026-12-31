@@ -1,9 +1,36 @@
 import { useMemo, useState } from 'react'
-import type { Book } from '@/lib/storage/catalog'
+import { updateBook, type Book } from '@/lib/storage/catalog'
+import { openDb } from '@/lib/storage/db'
 import { emptyQuery, filterBooks } from '../utils/filter'
 
-export function useLibrary(books: Book[], pages: Map<string, number>, rootId?: string) {
-  const [query, setQuery] = useState(emptyQuery)
+export async function setFavorite(bookId: string, value: boolean) {
+  const db = await openDb()
+  try { await updateBook(db, bookId, { favorite: value }) }
+  finally { db.close() }
+}
+
+export function useFavorites(update: (id: string, favorite: boolean) => void) {
+  const [pending, setPending] = useState<string>()
+  const [error, setError] = useState('')
+  async function toggle(book: Book) {
+    if (pending) return
+    setPending(book.bookId)
+    setError('')
+    update(book.bookId, !book.favorite)
+    try {
+      await setFavorite(book.bookId, !book.favorite)
+    } catch {
+      update(book.bookId, !!book.favorite)
+      setError('Could not save this favorite. Please try again.')
+    } finally {
+      setPending(undefined)
+    }
+  }
+  return { toggle, pending, error }
+}
+
+export function useLibrary(books: Book[], pages: Map<string, number>, rootId?: string, initialQuery = emptyQuery) {
+  const [query, setQuery] = useState(initialQuery)
   const active = !!query.text.trim() || query.favorites || query.status !== 'all'
   const summaries = useMemo(() => books.map(book => ({
     ...book, title: book.title ?? book.name, page: pages.get(book.bookId),
