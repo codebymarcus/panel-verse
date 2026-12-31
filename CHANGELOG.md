@@ -6,6 +6,10 @@
 
 - Choose **Edit → Remove from library** to delete one comic’s local history, bookmarks, cover and edits after confirmation. The original CBZ stays on disk. Syncing its folder can add it again.
 
+### Changed
+
+- Library cards now dim missing covers and show separate access and reading badges. Edit and Favorite sit outside the artwork, with a gold star button for saved favorites.
+
 ### Fixed
 
 - Removed the gray rectangle around the reader’s page slider. The fill and thumb glide together on page turns and respond immediately while dragging or using reduced motion.

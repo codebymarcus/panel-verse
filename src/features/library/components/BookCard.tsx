@@ -34,13 +34,12 @@ export function BookCard({ id, book, disabled, onSelect, openBook, shared, revea
   const locate = missing || !book.handle || !!error
   const title = book.title ?? book.name
   const label = locate ? 'Locate' : 'Read'
-  const status = missing ? 'Missing' : locate || book.availability === 'denied' ? 'Needs access'
-    : book.availability === 'available' ? 'Available' : 'Linked'
+  const access = missing ? 'Missing' : locate || book.availability === 'denied' ? 'Needs access' : ''
   const position = page
     ? book.pageCount ? `Page ${Math.min(page, book.pageCount)} of ${book.pageCount}` : `Page ${page}`
     : undefined
-  const progress = book.completedAt != null ? ['Finished', position].filter(Boolean).join(' · ')
-    : position ?? (book.openedAt != null ? 'Opened' : 'Unread')
+  const progress = book.completedAt != null ? 'Finished' : page ? 'Reading' : 'Unread'
+  const series = [seriesOf(book), volumeOf(book) != null && '#' + volumeOf(book)].filter(Boolean).join(' · ')
 
   async function open() {
     setOpening(true)
@@ -58,9 +57,9 @@ export function BookCard({ id, book, disabled, onSelect, openBook, shared, revea
   }
 
   return (
-    <li className={styles.item}>
+    <li className={styles.item} data-missing={missing}>
       <button id={id} ref={ref} className={styles.card} disabled={disabled || opening}
-        aria-label={`${label} ${title}`} aria-describedby={description} title={book.name} onClick={() => void open()}>
+        aria-label={`${label} ${title}`} aria-describedby={description + " " + description + "-meta"} title={book.name} onClick={() => void open()}>
         <motion.span className={styles.cover} layoutId={shared ? book.bookId : undefined}
           transition={{ type: 'spring', stiffness: 270, damping: 29 }}>
           {url ? reveal ? <motion.img src={url} alt="" initial={false}
@@ -76,18 +75,40 @@ export function BookCard({ id, book, disabled, onSelect, openBook, shared, revea
             {url === null ? 'Cover unavailable' : 'Loading cover…'}
           </span>}
         </motion.span>
+        <span className={styles.badges} id={description}>
+          {access && <span className={styles.warning}>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+              <circle cx="8" cy="8" r="6.5"/><path d="M8 4v5m0 1.5V12"/>
+            </svg>{access}
+          </span>}
+          <span data-progress={progress}>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              {progress === 'Finished' ? <path d="m2 8 4 4 8-8"/> : <>
+                <circle cx="8" cy="8" r="6"/>
+                {page && <path d="M8 2a6 6 0 0 1 0 12Z" fill="currentColor"/>}
+              </>}
+            </svg>{progress}
+          </span>
+        </span>
         <strong>{title}</strong>
-        <span className={styles.meta} id={description}>
-          {[seriesOf(book), volumeOf(book) != null && '#' + volumeOf(book), progress, status].filter(Boolean).join(' · ')}
+        <span className={styles.meta} id={description + '-meta'}>
+          {[series, position].filter(Boolean).join(' · ')}
         </span>
         <span className={styles.action}>{opening ? 'Opening…' : label} →</span>
       </button>
-      <button className={styles.star} aria-label={`Favorite ${title}`} aria-pressed={!!book.favorite}
-        aria-disabled={saving || disabled || opening} onClick={() => {
-          if (!saving && !disabled && !opening) onFavorite()
-        }}>{book.favorite ? '★' : '☆'}</button>
-      <button className={styles.edit} aria-label={`Edit ${title}`} disabled={disabled || saving || opening}
-        onClick={onEdit}>Edit</button>
+      <div className={styles.tools}>
+        <button aria-label={`Edit ${title}`} disabled={disabled || saving || opening} onClick={onEdit}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 17 3a2 2 0 0 1 3 3L7 19l-4 1zM14 6l4 4"/></svg>
+          Edit
+        </button>
+        <button aria-label={`Favorite ${title}`} aria-pressed={!!book.favorite}
+          title={book.favorite ? 'Remove from favorites' : 'Add to favorites'}
+          aria-disabled={saving || disabled || opening} onClick={() => {
+            if (!saving && !disabled && !opening) onFavorite()
+          }}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.5 7 1-5 5 1.2 7-6.2-3.4-6.2 3.4 1.2-7-5-5 7-1z"/></svg>
+        </button>
+      </div>
       {error && <p role="alert">{error}</p>}
     </li>
   )

@@ -35,9 +35,28 @@ test('direct reads join positions by ID and completed books only appear in histo
   expect(continuing.getByText(/Page 7 of 10/)).toBeVisible()
   expect(continuing.queryByText('Beta')).toBeNull()
   const recent = within(screen.getByRole('region', { name: /Recently Opened/ }))
-  expect(recent.getByText(/Finished · Page 9/)).toBeVisible()
+  expect(recent.getByText('Finished')).toBeVisible()
+  expect(recent.getByText('Page 9')).toBeVisible()
   expect(recent.getAllByRole('button', { name: /^Locate/ })[0]).toHaveAccessibleName('Locate Beta')
   expect(screen.queryByRole('list', { name: 'Imported comics' })).toBeNull()
+})
+
+test('missing files retain their reading status and the last page alone is not finished', async () => {
+  const base = { createdAt: 1, lastModified: 1, size: 1, importedAt: 1, pageCount: 10,
+    favorite: false, availability: 'unknown' as const }
+  vi.mocked(libraryBooks).mockResolvedValueOnce([
+    { ...base, bookId: 'a', name: 'Lost', title: 'Lost', availability: 'missing', completedAt: 1, favorite: true },
+    { ...base, bookId: 'b', name: 'Last', title: 'Last' },
+    { ...base, bookId: 'c', name: 'New', title: 'New' },
+  ])
+  vi.mocked(libraryPages).mockResolvedValueOnce(new Map([['b', 10]]))
+  render(<Library />)
+  const cards = within(await screen.findByRole('list', { name: 'Imported comics' }))
+  expect(cards.getByRole('button', { name: 'Locate Lost' })).toHaveAccessibleDescription(/Missing.*Finished/)
+  expect(cards.getByRole('button', { name: 'Locate Last' })).toHaveAccessibleDescription(/Reading.*Page 10 of 10/)
+  expect(cards.getByRole('button', { name: 'Locate New' })).toHaveAccessibleDescription(/Unread/)
+  expect(cards.getByRole('button', { name: 'Favorite Lost', pressed: true })).toBeVisible()
+  expect(cards.getByRole('button', { name: 'Edit Lost' })).toBeVisible()
 })
 
 test('returning to an empty result set restores the query and focuses search', async () => {
