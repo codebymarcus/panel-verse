@@ -10,6 +10,8 @@ Keep PROGRESS.md current in the same change as the work it describes. Update the
 
 Summarize completed work, what the user can test and the next task. Distinguish local commits, pushes, tags and merges. Verify the target repository and account before publishing. A previous push request does not authorize future pushes or merges.
 
+Include steps for testing completed work in the platform when available. If the feature has no user interface yet, explain how to verify it and when platform testing will be possible.
+
 ## Versioning and releases
 
 These instructions apply across all phases. For every task, consider whether the change affects users and record those changes under Unreleased in [CHANGELOG.md](CHANGELOG.md). Group related changes into releases. Routine task commits do not each require a version bump.

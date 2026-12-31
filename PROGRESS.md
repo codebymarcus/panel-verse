@@ -2,11 +2,12 @@
 
 ## Current checkpoint
 
-**Next up is Phase 2, Task 15 — Resolve the next chapter safely.** No implementation task is in progress.
+**Next up is Phase 2, Task 16 — Add persistent page bookmarks.** No implementation task is in progress.
 
-Start with the [Task 15 acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#15--resolve-the-next-chapter-safely). Use the full library and manual-first series and order. Test ties and the end of a series.
+Start with the [Task 16 acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#16--add-persistent-page-bookmarks). Test bookmark persistence, removal, spread selection and stale page indices.
 
 - Last verified on 2026-12-31. Working branch `phase-2/library`.
+- Task 15 passed 3 focused tests, all 129 tests, lint and the production build. The library resolves the next unique order using manual corrections and ignores UI filters. Ties at the current or next order stop navigation. No user-facing change yet. Test with `npm.cmd run test:run -- src/features/library/api/next-in-series.test.ts` until Task 18 connects the reader.
 - Task 14 passed lint, 126 tests and the production build. Tests cover numeric order 1, 2, 10, ambiguous names, editing, reset and a manual correction to 7 surviving rescan. Native dialog methods were simulated in jsdom. Chrome smoke testing remains pending for this change.
 - Latest release [v0.10.0](CHANGELOG.md) at `f741b72`. The branch and annotated tag were pushed to [codebymarcus/panel-verse](https://github.com/codebymarcus/panel-verse). A merge to `main` has not been confirmed.
 - Release checks passed with a clean install, lint, 118 tests, production build and Chrome smoke test. The unpacked extension displayed `v0.10.0 · f741b72` and resumed a comic on page 7.
@@ -29,8 +30,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 08–10 | Restore saved pages, cache covers and offer accessible Grid and List views | Complete |
 | 11–13 | Search, filters, favorites, browsing context and reading shelves | Complete |
 | 14 | Infer editable series and volume order | Complete |
-| 15 | Resolve the next chapter safely | Next |
-| 16 | Add persistent page bookmarks | Pending |
+| 15 | Resolve the next chapter safely | Complete |
+| 16 | Add persistent page bookmarks | Next |
 | 17 | Mark completion on explicit forward intent | Pending |
 | 17a | Automatically reopen the last unfinished session on launch | Pending |
 | 18 | Advance once and recover on failure | Pending |
