@@ -2,31 +2,30 @@
 
 ## Unreleased
 
+## [0.11.0] - 2026-12-31
+
 ### Added
 
-- Turn on Auto-advance in the reader to open the next comic when you finish. It defaults to off. If the next issue is ambiguous or inaccessible, the End of Book screen stays available.
+- Edit comic titles, series and reading order in the library. Folder imports infer numeric order from clear volume, chapter and issue labels. Manual corrections survive folder sync.
+- Bookmark individual pages, including either side of a spread. Jump to saved pages in reading order and remove unavailable bookmarks.
+- Finish a comic by advancing past its last page or choosing Finish. The End of Book screen offers Read Again, Back to Library and a preview of the next issue when the order is clear.
+- Enable Auto-advance to open the next comic after finishing. It starts off. If access fails, the completed comic stays marked Finished and you can retry from the end screen.
+- Reopen the last unfinished comic on launch at its saved page or continuous scroll position. If Chrome needs access, use Reconnect or Locate. Finishing the most recent comic returns you to the library on the next launch.
 
-- Opening Panel Verse resumes your last unfinished comic at the saved reading position. If the last comic was finished or removed, the library opens. Reconnect or locate inaccessible files from the library to keep reading.
+### Changed
 
-- Preview and open the next comic from End of Book. Numbered collection names like 648 Hunger Issue #1 now use the explicit issue number for ordering.
-
-- Choose Finish or turn forward after the final page to mark a comic Finished. In Continuous mode, you can also scroll down again at the bottom. The End of Book screen shows the cover and title and offers Read Again or Back to Library.
-
-- Choose Single page, Two pages or Continuous from an animated switch in the reader header. The footer groups thumbnails and bookmarks, page navigation and zoom. Compact controls have hover labels and keyboard focus indicators.
-
-- Save page bookmarks for each comic, including either side of a spread. Jump to saved pages in reading order and remove bookmarks even if the page is no longer available.
-
-- Folder imports use the parent folder and a clear volume or chapter number to group and sort comics. Use Edit to correct the title, series or order, or reset to suggestions. Corrections survive folder sync and leave original files untouched.
+- Switch between Single page, Two pages and Continuous in the reader header. The footer groups thumbnails, bookmarks, navigation and zoom. Animations respect reduced motion.
+- Sync on Startup runs when the library first appears, including after returning from an automatically resumed comic.
 
 ### Fixed
 
-- Drag or scroll the top and bottom of a comic clear of the reader controls, even with thumbnails open. The page stays steady when controls hide or return.
+- Refreshing a reader tab restores its comic. Refreshing the library keeps the library open.
+- Controls and thumbnails slide over the comic without resizing it. Drag page edges clear of the controls even with thumbnails open.
+- Trackpad pinch and Ctrl/Cmd + wheel zoom respond to gesture size, capped at 10 percentage points per event.
 
-- Refreshing the reader tab reopens its comic at the saved position when the file is still accessible. Back to Library clears the tab's selection.
+### Updating
 
-- Trackpad pinch and Ctrl/Cmd + wheel zoom now respond to gesture size, with a maximum change of 10 percentage points per event. The zoom buttons still adjust by 25 points.
-
-- Reader controls and thumbnails slide over the comic without resizing or shifting the page when they hide or return. Reduced motion disables the slide.
+Reload the unpacked extension after rebuilding. No data migration or reimport is required. Open a comic once to set the new launch preference.
 
 ## [0.10.0] - 2026-12-31
 
