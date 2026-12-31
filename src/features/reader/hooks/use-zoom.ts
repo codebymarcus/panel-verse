@@ -63,26 +63,30 @@ export function useZoom(initialFit: Fit = 'screen') {
     })
   }
 
-  function changeZoom(step: number, point?: Sizing['point']) {
+  function adjustZoom(delta: number, point?: Sizing['point']) {
     cancelEdge()
     saved.current = null
     setSizing(old => {
-      const zoom = Math.max(.25, Math.min(4, old.zoom + step * .25))
+      const zoom = Math.max(.25, Math.min(4, old.zoom + delta))
       return { fit: old.fit, zoom, point }
     })
   }
 
-  const wheelZoom = useEffectEvent(changeZoom)
+  function changeZoom(step: number) {
+    adjustZoom(step * .25)
+  }
+
+  const wheelZoom = useEffectEvent(adjustZoom)
   useEffect(() => {
     function wheel(event: WheelEvent) {
       if (!(event.target instanceof Element)) return
       const edge = event.target.closest('[data-page-edge]')
       const viewport = viewportAt(event.target)
       if (!viewport) return
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1
       if (!event.ctrlKey && !event.metaKey) {
         // Edge buttons overlay the scrollable page but are not its descendants.
         if (edge) {
-          const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1
           viewport.scrollBy(event.deltaX * unit, event.deltaY * unit)
           event.preventDefault()
         }
@@ -91,7 +95,9 @@ export function useZoom(initialFit: Fit = 'screen') {
       if (!event.deltaY) return
       event.preventDefault()
       const rect = viewport.getBoundingClientRect()
-      wheelZoom(-Math.sign(event.deltaY), {
+      // Trackpad pinches emit many small Ctrl+wheel deltas. Keep fractional changes.
+      const pixels = Math.max(-100, Math.min(100, event.deltaY * unit))
+      wheelZoom(-pixels / 1000, {
         x: event.clientX - rect.left - viewport.clientLeft,
         y: event.clientY - rect.top - viewport.clientTop,
       })

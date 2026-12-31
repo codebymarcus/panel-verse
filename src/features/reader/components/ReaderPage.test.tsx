@@ -207,7 +207,23 @@ test('fit selection and zoom controls reset to the selected preset', async () =>
   await userEvent.selectOptions(fit, 'height')
   expect(reset).toHaveTextContent('100%')
   fireEvent.wheel(screen.getByRole('button', { name: 'Turn forward' }), { ctrlKey: true, deltaY: -120 })
-  expect(reset).toHaveTextContent('125%')
+  expect(reset).toHaveTextContent('110%')
+})
+
+test('small pinch events accumulate smoothly and reverse without changing the fit', async () => {
+  render(<ReaderPage />)
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Book.cbz')] } })
+  const page = await screen.findByRole('img')
+  const reset = screen.getByRole('button', { name: 'Reset zoom' })
+  for (let i = 0; i < 10; i++) {
+    expect(fireEvent.wheel(page, { ctrlKey: true, deltaY: -1, cancelable: true })).toBe(false)
+  }
+  expect(reset).toHaveTextContent(/^101%$/)
+  fireEvent.wheel(page, { metaKey: true, deltaY: 10 })
+  expect(reset).toHaveTextContent(/^100%$/)
+  fireEvent.wheel(page, { ctrlKey: true, deltaY: 3, deltaMode: 1 })
+  expect(reset).toHaveTextContent(/^95%$/)
+  expect(screen.getByRole('combobox', { name: 'Fit' })).toHaveValue('screen')
 })
 
 test('a double-click through the edge control zooms without turning or firing a delayed click', async () => {

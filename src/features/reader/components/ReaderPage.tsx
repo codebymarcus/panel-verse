@@ -179,7 +179,7 @@ export function ReaderPage({ initialSource, onBack, prefs = defaultPrefs, update
                   <option value="height">Fit height</option>
                 </select>
                 <button aria-label="Zoom out" disabled={sizing.zoom <= .25} onClick={() => changeZoom(-1)}>−</button>
-                <button aria-label="Reset zoom" title="Reset zoom" onClick={() => fitTo(sizing.fit)}>{sizing.zoom * 100}%</button>
+                <button aria-label="Reset zoom" title="Reset zoom" onClick={() => fitTo(sizing.fit)}>{Math.round(sizing.zoom * 100)}%</button>
                 <button aria-label="Zoom in" disabled={sizing.zoom >= 4} onClick={() => changeZoom(1)}>+</button>
               </div>
             </nav>
