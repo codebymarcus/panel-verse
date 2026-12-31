@@ -81,6 +81,28 @@
   }
 }
 
+.bookmarks {
+  width: min(26rem, 92vw);
+  max-height: 80dvh;
+  padding: 1.25rem;
+  border: 1px solid #51485f;
+  border-radius: 1rem;
+  background: #191820;
+  color: #f6f2ff;
+  text-align: left;
+  &::backdrop { background: #090710a8; }
+  header, li, > div { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+  header, li { justify-content: space-between; }
+  h2 { margin: 0; }
+  > div { margin-top: 1rem; }
+  h3 { font-size: .9rem; color: var(--muted); margin: 1.4rem 0 .5rem; }
+  ul { padding: 0; margin: 0; }
+  li { border-top: 1px solid #383244; padding: .5rem 0; }
+  li button:first-child { flex: 1; text-align: left; }
+  li button:last-child { background: transparent; border: none; color: #ffb2ad; }
+  button:disabled { opacity: .6; }
+}
+
 .viewport {
   touch-action: none;
   position: relative;

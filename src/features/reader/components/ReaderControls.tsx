@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import styles from './ReaderPage.module.scss'
+import { BookmarkList, type BookmarkProps } from './BookmarkList'
 
 export function ReaderControls({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
@@ -49,6 +50,14 @@ export function ReaderControls({ children }: { children: ReactNode }) {
   return <div className={styles.controls} ref={root} data-idle={idle}>{children}</div>
 }
 
+export function BookmarksButton(props: BookmarkProps) {
+  const [open, setOpen] = useState(false)
+  return <>
+    <button aria-haspopup="dialog" onClick={() => setOpen(true)}>Bookmarks</button>
+    {open && <BookmarkList {...props} onClose={() => setOpen(false)} />}
+  </>
+}
+
 export function FullscreenButton() {
   const [active, setActive] = useState(!!document.fullscreenElement)
   const [error, setError] = useState('')
@@ -59,6 +68,7 @@ export function FullscreenButton() {
       setError('')
     }
     function escape(event: KeyboardEvent) {
+      if (event.target instanceof Element && event.target.closest('dialog')) return
       if (event.key === 'Escape' && !event.defaultPrevented && document.fullscreenElement) {
         void document.exitFullscreen().catch(() => {
           if (document.fullscreenElement) setError('Could not exit fullscreen. Try again.')

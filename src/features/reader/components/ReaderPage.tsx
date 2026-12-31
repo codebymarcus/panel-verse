@@ -4,7 +4,7 @@ import { useReader } from '../hooks/use-reader'
 import { ContinuousPages } from './ContinuousPages'
 import { PageCanvas } from './PageCanvas'
 import { ThumbnailStrip } from './ThumbnailStrip'
-import { ReaderControls, FullscreenButton } from './ReaderControls'
+import { BookmarksButton, ReaderControls, FullscreenButton } from './ReaderControls'
 import { useZoom } from '../hooks/use-zoom'
 import { usePan } from '../hooks/use-pan'
 import type { Fit } from '../utils/fit'
@@ -23,7 +23,7 @@ type Props = {
 export function ReaderPage({ initialSource, onDisplayed, onBack, prefs = defaultPrefs, update, preferenceError }: Props) {
   const pan = usePan()
   const { sizing, changeZoom, fitTo, leavePage, edgeClick, doubleClick } = useZoom(prefs.fit)
-  const { source, count, index, pages, error, storageError, open, close, show, turn: turnPage, decodeFailed,
+  const { source, bookId, count, index, pages, error, storageError, open, close, show, turn: turnPage, decodeFailed,
     paired, togglePair, scroll, toggleScroll, onScrollIndex, rtl, setRtl, imageLoaded, thumbnail, onScrollDisplay } = useReader(prefs, update, onDisplayed)
   const [thumbnails, setThumbnails] = useState(false)
   const first = Math.min(index, ...pages.map(page => page.index))
@@ -57,7 +57,7 @@ export function ReaderPage({ initialSource, onDisplayed, onBack, prefs = default
   const onArrow = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     if (event.target instanceof HTMLElement &&
-      (event.target.isContentEditable || event.target.matches('input, textarea, select'))) return
+      (event.target.isContentEditable || event.target.closest('dialog, input, textarea, select'))) return
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
     turn((event.key === 'ArrowLeft') === rtl ? 1 : -1)
@@ -123,6 +123,8 @@ export function ReaderPage({ initialSource, onDisplayed, onBack, prefs = default
               <button aria-pressed={!!scroll} onClick={() => { leavePage(); toggleScroll() }}>Continuous</button>
               <button aria-pressed={rtl} onClick={() => { leavePage(); setRtl(!rtl) }}>Right to left</button>
               <button aria-pressed={thumbnails} onClick={() => setThumbnails(!thumbnails)}>Thumbnails</button>
+              {bookId && <BookmarksButton key={bookId} bookId={bookId} count={count}
+                visible={pages.length === 2 ? pages.map(page => page.index) : [index]} jump={jump} />}
               <FullscreenButton />
               {openButton}
               <button onClick={closeBook}>{onBack ? 'Back to Library' : 'Close comic'}</button>

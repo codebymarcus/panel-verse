@@ -43,6 +43,12 @@ Drag-and-drop and the fallback file picker may provide only a file. If the name,
 
 Chrome stores settings, file references, metadata and progress locally in your profile. To erase all reader data, close the reader tabs, open `chrome://extensions`, choose **Remove** on Comic Reader and confirm. This also removes the extension. You can load `dist` again for a fresh start. Original CBZ files stay on disk.
 
+## Page bookmarks
+
+Open **Bookmarks** in the reader toolbar and choose **Bookmark page** for the page you want. In Two pages mode you can save either page independently. In Continuous mode the button follows the page at the center of the screen.
+
+Select a saved page to jump to it or choose **Remove** to delete the bookmark. Bookmarks are stored locally for each comic. If a replacement file has fewer pages, out-of-range bookmarks appear as **Unavailable** and can still be removed.
+
 ## Verification and licenses
 
 Run `npm run lint` and `npm run test:run` after installing dependencies. For the offline checks, build with `npm run build`, then follow the [acceptance procedure](tests/manual.md). After rebuilding, click **Reload** on the unpacked extension and open a fresh reader tab.

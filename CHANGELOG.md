@@ -4,6 +4,8 @@
 
 ### Added
 
+- Save page bookmarks for each comic, including either side of a spread. Jump to saved pages in reading order and remove bookmarks even if the page is no longer available.
+
 - Folder imports use the parent folder and a clear volume or chapter number to group and sort comics. Use Edit to correct the title, series or order, or reset to suggestions. Corrections survive folder sync and leave original files untouched.
 
 ### Fixed

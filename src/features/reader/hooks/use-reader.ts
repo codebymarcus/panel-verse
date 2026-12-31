@@ -27,6 +27,7 @@ type Session = {
 type Page = { index: number; url?: string; error?: string; ready?: boolean }
 
 type View = {
+  bookId?: string
   storageError?: string
   scroll?: { cache: ReturnType<typeof createPageCache>; target: { index: number; offset?: number } }
   source: Source | null
@@ -160,6 +161,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
         const db = await openDb()
         if (active.current !== session) return db.close()
         session.db = db
+        setView(previous => ({ ...previous, bookId }))
         restore = await loadPosition(bookId, db)
         let pending: Position | undefined
         let timer: number | undefined
