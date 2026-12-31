@@ -2,7 +2,7 @@
 
 ## Current checkpoint
 
-**Next up is Phase 2, Task 16 — Add persistent page bookmarks.** No implementation task is in progress.
+**Phase 2, Task 16 — Add persistent page bookmarks is paused.** Initial inspection only. Resume with the storage regression test when continuing the roadmap.
 
 Start with the [Task 16 acceptance checks](docs/superpowers/plans/2026-12-30-phase-2-library.md#16--add-persistent-page-bookmarks). Test bookmark persistence, removal, spread selection and stale page indices.
 
@@ -31,7 +31,7 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 11–13 | Search, filters, favorites, browsing context and reading shelves | Complete |
 | 14 | Infer editable series and volume order | Complete |
 | 15 | Resolve the next chapter safely | Complete |
-| 16 | Add persistent page bookmarks | Next |
+| 16 | Add persistent page bookmarks | Paused |
 | 17 | Mark completion on explicit forward intent | Pending |
 | 17a | Automatically reopen the last unfinished session on launch | Pending |
 | 18 | Advance once and recover on failure | Pending |
@@ -40,6 +40,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 21 | Accept the release in Chrome | Pending |
 
 ## Extra enhancements already delivered
+
+- Fixed reader overlays keep the comic steady as controls and thumbnails slide away and return. Lint, 129 tests and production build passed. Headless Edge with sample-10-pages.cbz measured the same 496 × 744 page at (423, 12) before idle, while hidden and after movement. Chrome extension smoke test pending.
 
 - Clear imports unlinks folders and keeps original files, reading history and preferences.
 - Framer Motion folder stacks preview three covers without a surrounding box. Up to ten covers spread into the grid. Later covers animate once as they load. Respect reduced motion.

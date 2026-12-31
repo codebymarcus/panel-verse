@@ -6,6 +6,10 @@
 
 - Folder imports use the parent folder and a clear volume or chapter number to group and sort comics. Use Edit to correct the title, series or order, or reset to suggestions. Corrections survive folder sync and leave original files untouched.
 
+### Fixed
+
+- Reader controls and thumbnails slide over the comic without resizing or shifting the page when they hide or return. Reduced motion disables the slide.
+
 ## [0.10.0] - 2026-12-31
 
 ### Added
