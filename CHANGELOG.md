@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Overlapping requests for the same comic cover now share one extraction. Scrolling one copy out of view keeps the cover loading for other visible copies.
+
 ### Added
 
 - Reopening a linked comic restores its saved page. The reader records the last opened time and page count only after a page displays successfully.

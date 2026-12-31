@@ -16,6 +16,34 @@ const book = { bookId: 'a', name: 'a.cbz', size: 4, lastModified: 1, createdAt: 
 const file = new File(['data'], 'a.cbz', { lastModified: 1 })
 const signal = new AbortController().signal
 
+test('overlapping views share page zero', async () => {
+  const page = vi.fn(async () => new Blob())
+  const close = vi.fn()
+  vi.mocked(openArchive).mockResolvedValue({ page, count: 10, close })
+  const first = getCover(book, signal, file)
+  const second = getCover(book, signal, file)
+  expect(await second).toBeTruthy()
+  expect(await first).toBeTruthy()
+  expect(page.mock.calls).toEqual([[0]])
+  expect(close).toHaveBeenCalledOnce()
+})
+
+test('scrolling away cancels only the departing view and revisions stay separate', async () => {
+  const controller = new AbortController()
+  const page = vi.fn(async () => new Blob())
+  vi.mocked(openArchive).mockResolvedValue({ page, count: 10, close: vi.fn() })
+  const first = getCover(book, controller.signal, file)
+  const second = getCover(book, signal, file)
+  controller.abort()
+  expect(await first).toBeNull()
+  expect(await second).toBeTruthy()
+  expect(page).toHaveBeenCalledOnce()
+  const updated = new File(['data'], book.name, { lastModified: 2 })
+  expect(await getCover(book, signal, updated)).toBeTruthy()
+  expect(await getCover({ ...book, lastModified: 2 }, signal)).toBeTruthy()
+  expect(page.mock.calls).toEqual([[0], [0]])
+})
+
 test('extracts only the cover once per revision and reuses it without file access', async () => {
   const page = vi.fn(async () => new Blob())
   const close = vi.fn()
