@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { readPrefs, usePreferences } from './use-preferences'
 
-const defaults = { brightness: 100, contrast: 100, mode: 'spread', rtl: false, fit: 'screen', autoAdvance: false }
+const defaults = { bindings: { left: 'ArrowLeft', right: 'ArrowRight' }, brightness: 100, contrast: 100, mode: 'spread', rtl: false, fit: 'screen', autoAdvance: false }
 function storage(value?: unknown) {
   const local = {
     get: vi.fn(async () => ({ prefs: value })),
@@ -20,6 +20,13 @@ test('starts in two pages and validates each stored preference independently', a
   expect(await readPrefs()).toEqual({ ...defaults, fit: 'width' })
   storage({ mode: 'single', rtl: true, fit: 42 })
   expect(await readPrefs()).toEqual({ ...defaults, mode: 'single', rtl: true })
+})
+
+test('invalid shortcuts fall back independently and valid keys normalize on load', async () => {
+  storage({ rtl: true, bindings: { left: 'a', right: 'A' } })
+  expect(await readPrefs()).toEqual({ ...defaults, rtl: true })
+  storage({ bindings: { left: 'A', right: 'D' } })
+  expect((await readPrefs()).bindings).toEqual({ left: 'a', right: 'd' })
 })
 
 test('hydrates without writing and restores changes in a new tab', async () => {
@@ -71,7 +78,7 @@ test('persists both adjustments and resets only those values in a single write',
   await waitFor(() => expect(local.set).toHaveBeenCalledTimes(2))
   tab.unmount()
   const reopened = renderHook(usePreferences)
-  await waitFor(() => expect(reopened.result.current.prefs).toEqual({ ...other, brightness: 75, contrast: 125 }))
+  await waitFor(() => expect(reopened.result.current.prefs).toEqual({ ...defaults, ...other, brightness: 75, contrast: 125 }))
   act(() => reopened.result.current.update({ brightness: 100, contrast: 100 }))
   await waitFor(() => expect(local.set).toHaveBeenCalledTimes(3))
   const reset = await readPrefs()

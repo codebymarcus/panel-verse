@@ -2,11 +2,12 @@
 
 ## Current checkpoint
 
-**Next up is Phase 3, Task 17 — Validate, persist and reset shortcuts.** Task 16 is complete. No implementation task is in progress.
+**Next up is Phase 3, Task 18 — Centralize settings.** Task 17 is complete. No implementation task is in progress.
 
-Start with the [Task 17 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-17--validate-persist-and-reset-shortcuts). Validate stored bindings at startup, save remaps and add a shortcuts-only reset. Check conflicts and cancellation.
+Start with the [Task 18 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-18--centralize-settings). Share one Settings dialog between the library and reader using the existing preferences hook.
 
 - Last verified on 2027-01-01. Working branch `phase-3/extended-reader` is local. Task 01 maps all 21 tasks to the design and existing code. No runtime changes.
+- Task 17 saves shortcut bindings with reader preferences and validates them on load. Initial tests failed on missing validation and reset. All 18 focused and 265 total tests including both browser probes passed, plus build, offline audit and lint. Five offline Chrome 161 launches verified A/D persistence, collision cancellation, reset and fallback from conflicting stored keys while retaining single-page mode and 75% brightness.
 - Task 16 added session-only left and right shortcut capture. The first regression failed on the missing shortcuts module. All 3 focused and 262 total tests with both browser probes passed, plus lint, build and offline audit. Offline Chrome 161 verified A/D in both directions, replaced arrows, dialog and slider interaction and modifier guards.
 - Task 15 added Library Statistics with loading, empty and retry states and support for older time-only records. The initial test failed on the missing component. All 259 tests including both browser probes, lint, build and offline audit passed. Offline Chrome 161 showed zero totals then 1s, 3 pages and 1 book for pages 1, 2 and 5 and 1394 ms saved. Restart, 320px layout, Escape focus return and Close passed. No remote requests.
 - Task 14 stores unique page indexes and a completion flag per comic. Finish saves the flag in the same transaction as the final position. The four initial statistics tests failed on the missing functions. All 16 focused and 255 total tests with both optional probes passed, plus lint, build and offline audit. Chrome 161 verified a cover, spread and centered page counted four unique pages with no extra counts for thumbnails, preview, skipped pages or a failed chapter handoff. Retrying added only the new chapter’s first page. Rereading and finishing twice still counted one completed book after restart. Cancelling removal preserved statistics and confirming cleared them. No HTTP requests observed. Updated README and Unreleased. Inspect panel-verse → statistics in DevTools until Task 15 adds the dialog.
@@ -83,8 +84,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 14 | Count pages and completed books | Complete |
 | 15 | Show local reading statistics | Complete |
 | 16 | Remap reader navigation shortcuts | Complete |
-| 17 | Validate, persist and reset shortcuts | Next |
-| 18 | Centralize settings | Pending |
+| 17 | Validate, persist and reset shortcuts | Complete |
+| 18 | Centralize settings | Next |
 | 19 | Stress-test supported formats | Pending |
 | 20 | Accept the offline package in Chrome | Pending |
 | 21 | Prepare the Phase 3 release | Pending |

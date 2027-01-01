@@ -1,6 +1,8 @@
+import { defaults, type Bindings } from './utils/shortcuts'
 import type { Fit } from './utils/fit'
 
 export type Prefs = {
+  bindings: Bindings
   brightness: number
   contrast: number
   autoAdvance?: boolean
@@ -11,5 +13,5 @@ export type Prefs = {
 
 export const defaultPrefs: Prefs = {
   mode: 'spread', rtl: false, fit: 'screen', autoAdvance: false,
-  brightness: 100, contrast: 100,
+  bindings: defaults, brightness: 100, contrast: 100,
 }

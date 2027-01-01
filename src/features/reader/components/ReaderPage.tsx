@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type CSSProperties } from 'react'
 import { fromDrop, pick, type Source } from '@/lib/files/source'
-import { defaults, resolveTurn } from '../utils/shortcuts'
+import { resolveTurn } from '../utils/shortcuts'
 import { Shortcuts } from './Shortcuts'
 import { imageFilter } from '../utils/adjustments'
 import { useReader } from '../hooks/use-reader'
@@ -92,7 +92,8 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
     turnPage(delta)
   }
 
-  const [bindings, setBindings] = useState(defaults)
+  const [localBindings, setLocalBindings] = useState(prefs.bindings)
+  const bindings = update ? prefs.bindings : localBindings
   const onTurnKey = useEffectEvent((event: KeyboardEvent) => {
     if (end) return
     const direction = resolveTurn(event, bindings, rtl)
@@ -179,7 +180,7 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
               <div className={styles.tools}>
                 {autoNext && update && <AutoAdvanceButton enabled={!!prefs.autoAdvance}
                   toggle={() => update({ autoAdvance: !prefs.autoAdvance })} />}
-                <Shortcuts bindings={bindings} change={setBindings} />
+                <Shortcuts bindings={bindings} change={keys => update ? update({ bindings: keys }) : setLocalBindings(keys)} />
                 <button popoverTarget={adjustmentsId} aria-label="Image adjustments"
                   title={`Brightness ${brightness}% · Contrast ${contrast}%`} data-adjusted={filter !== 'none'}>
                   <ReaderIcon name="sun" />

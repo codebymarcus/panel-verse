@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react'
-import { captureKey, type Bindings } from '../utils/shortcuts'
+import { captureKey, defaults, type Bindings } from '../utils/shortcuts'
 import styles from './ReaderPage.module.scss'
 
 export function Shortcuts({ bindings, change }: { bindings: Bindings; change: (keys: Bindings) => void }) {
@@ -36,6 +36,7 @@ export function Shortcuts({ bindings, change }: { bindings: Bindings; change: (k
             }
             const key = captureKey(event.nativeEvent)
             if (!key) {
+              if (event.key === 'Enter' || event.key === ' ') event.preventDefault()
               setError('Use a single character or arrow without modifiers.')
               return
             }
@@ -52,7 +53,9 @@ export function Shortcuts({ bindings, change }: { bindings: Bindings; change: (k
           Turn {side} <kbd>{capture === side ? 'Press a key' : bindings[side]}</kbd>
         </button>)}
       {error && <p role="alert">{error}</p>}
-      <p>Changes apply until you leave the reader.</p>
+      <p>Press Escape to cancel a key change.</p>
+      <button disabled={bindings.left === defaults.left && bindings.right === defaults.right}
+        onClick={() => change(defaults)}>Reset shortcuts</button>{' '}
       <button onClick={() => dialog.current?.close()}>Done</button>
     </dialog>
   </>

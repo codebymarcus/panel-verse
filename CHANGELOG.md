@@ -4,7 +4,7 @@
 
 ### Added
 
-- Remap page turns from the reader toolbar for the current session. Custom keys follow the reading direction.
+- Remap page turns from the reader toolbar. Custom keys follow the reading direction and persist across restarts. Reset shortcuts independently of other reader settings.
 
 - Open **Statistics** in the library to see active reading time, unique pages and completed books tracked on this device.
 
