@@ -1,3 +1,4 @@
+import { comicTitle } from '@/lib/pages/formats'
 import { useEffect, useRef, useState } from 'react'
 import { updateBook, type Book } from '@/lib/storage/catalog'
 import { openDb } from '@/lib/storage/db'
@@ -59,7 +60,7 @@ export function EditBook({ book, onClose, onSaved }: Props) {
     }}>
       <h2>Edit comic</h2>
       <small>{book.relativePath ?? book.name}</small>
-      <label>Title<input name="title" defaultValue={book.manualTitle} placeholder={book.name.replace(/\.cbz$/i, '')} /></label>
+      <label>Title<input name="title" defaultValue={book.manualTitle} placeholder={comicTitle(book.name)} /></label>
       <label>Series<input name="series" defaultValue={book.manualSeries} placeholder={book.inferredSeries ?? 'Unassigned'} /></label>
       <label>Volume or chapter order<input name="volume" type="number" min="0" max={Number.MAX_SAFE_INTEGER}
         step="any" defaultValue={book.manualVolume} placeholder={book.inferredVolume?.toString() ?? 'Unassigned'} /></label>

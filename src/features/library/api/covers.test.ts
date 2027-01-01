@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { IDBFactory } from 'fake-indexeddb'
-import { openArchive } from '@/lib/archive/archive'
+import { openPageSource } from '@/lib/pages/source'
 import { getCover } from './covers'
 import { openDb } from '@/lib/storage/db'
 import { writeBook } from '@/lib/storage/catalog'
 import { removeBook } from './import'
 import { IDBKeyRange } from 'fake-indexeddb'
 
-vi.mock('@/lib/archive/archive', () => ({ openArchive: vi.fn() }))
+vi.mock('@/lib/pages/source', () => ({ openPageSource: vi.fn() }))
 vi.mock('@/lib/images/thumbnail', () => ({ reduceThumbnail: async () => new Blob(['small']) }))
 
 beforeEach(async () => {
@@ -28,12 +28,12 @@ test('removing a comic cancels shared cover work', async () => {
   let finish!: (blob: Blob) => void
   const pending = new Promise<Blob>(resolve => { finish = resolve })
   const page = vi.fn(() => pending)
-  vi.mocked(openArchive).mockResolvedValue({ page, count: 1, close: vi.fn() })
+  vi.mocked(openPageSource).mockResolvedValue({ page, count: 1, close: vi.fn() })
   const first = getCover(book, signal, file)
   const second = getCover(book, signal, file)
   await vi.waitFor(() => expect(page).toHaveBeenCalledOnce())
   await removeBook(book.bookId)
-  expect(vi.mocked(openArchive).mock.calls[0][1]?.aborted).toBe(true)
+  expect(vi.mocked(openPageSource).mock.calls[0][1]?.aborted).toBe(true)
   finish(new Blob())
   expect(await Promise.all([first, second])).toEqual([null, null])
 })
@@ -43,13 +43,13 @@ test('skips extraction if a card left the viewport while opening its file', asyn
   const pending = getCover(book, signal, file, () => visible)
   visible = false
   expect(await pending).toBeNull()
-  expect(openArchive).not.toHaveBeenCalled()
+  expect(openPageSource).not.toHaveBeenCalled()
 })
 
 test('overlapping views share page zero', async () => {
   const page = vi.fn(async () => new Blob())
   const close = vi.fn()
-  vi.mocked(openArchive).mockResolvedValue({ page, count: 10, close })
+  vi.mocked(openPageSource).mockResolvedValue({ page, count: 10, close })
   const first = getCover(book, signal, file)
   const second = getCover(book, signal, file)
   expect(await second).toBeTruthy()
@@ -61,7 +61,7 @@ test('overlapping views share page zero', async () => {
 test('scrolling away cancels only the departing view and revisions stay separate', async () => {
   const controller = new AbortController()
   const page = vi.fn(async () => new Blob())
-  vi.mocked(openArchive).mockResolvedValue({ page, count: 10, close: vi.fn() })
+  vi.mocked(openPageSource).mockResolvedValue({ page, count: 10, close: vi.fn() })
   const first = getCover(book, controller.signal, file)
   const second = getCover(book, signal, file)
   controller.abort()
@@ -77,7 +77,7 @@ test('scrolling away cancels only the departing view and revisions stay separate
 test('extracts only the cover once per revision and reuses it without file access', async () => {
   const page = vi.fn(async () => new Blob())
   const close = vi.fn()
-  vi.mocked(openArchive).mockResolvedValue({ page, count: 100, close })
+  vi.mocked(openPageSource).mockResolvedValue({ page, count: 100, close })
   expect(await getCover(book, signal, file)).toBeTruthy()
   expect(await getCover(book, signal)).toBeTruthy()
   expect(page.mock.calls).toEqual([[0]])
@@ -92,7 +92,7 @@ test('browsing never prompts and a broken cover releases the archive', async () 
   expect(requestPermission).not.toHaveBeenCalled()
   expect(handle.getFile).not.toHaveBeenCalled()
   const close = vi.fn()
-  vi.mocked(openArchive).mockResolvedValue({ page: async () => { throw Error('broken') }, count: 1, close })
+  vi.mocked(openPageSource).mockResolvedValue({ page: async () => { throw Error('broken') }, count: 1, close })
   expect(await getCover(book, signal, file)).toBeNull()
   expect(close).toHaveBeenCalledOnce()
 })

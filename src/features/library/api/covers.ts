@@ -1,4 +1,4 @@
-import { openArchive } from '@/lib/archive/archive'
+import { openPageSource } from '@/lib/pages/source'
 import { canRead } from '@/lib/files/source'
 import { reduceThumbnail } from '@/lib/images/thumbnail'
 import type { Book } from '@/lib/storage/catalog'
@@ -98,16 +98,16 @@ async function loadCover(book: Book, signal: AbortSignal, viewers: Set<Viewer>, 
     signal.throwIfAborted()
     // Scrolling can outrun IntersectionObserver during an asynchronous file read.
     if (![...viewers].some(visible => visible())) return null
-    const archive = await openArchive(file, signal)
+    const pageSource = await openPageSource(file, signal)
     try {
-      const first = await archive.page(0)
+      const first = await pageSource.page(0)
       signal.throwIfAborted()
       const blob = await reduceThumbnail(first, signal, 320, 512)
       if (!blob || signal.aborted) return null
       await save({ bookId: book.bookId, revision: revision(file), blob }).catch(() => {})
       return blob
     } finally {
-      archive.close()
+      pageSource.close()
     }
   } catch {
     // Missing access or invalid artwork should never prevent opening another book.

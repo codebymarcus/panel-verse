@@ -1,3 +1,4 @@
+import { comicTitle } from '@/lib/pages/formats'
 import { fileMetadata, type Source } from '../files/source'
 import { readBooks, writeBook, type Book } from './catalog'
 
@@ -103,7 +104,7 @@ export async function resolveBookRecord(source: Source, { signal, importing = fa
         delete book.relativePath
         delete book.pageCount
         book.handle = source.handle
-        if (previous && previous.title === previous.name.replace(/\.cbz$/i, '')) delete book.title
+        if (previous && previous.title === comicTitle(previous.name)) delete book.title
       }
       await writeBook(db, book)
       return { bookId: book.bookId, book, added: previous?.importedAt === undefined }

@@ -28,8 +28,8 @@ test('reopens at the saved page without overwriting it with the cover', async ()
 })
 
 const close = vi.fn()
-vi.mock('@/lib/archive/archive', () => ({
-  openArchive: async (file: File) => {
+vi.mock('@/lib/pages/source', () => ({
+  openPageSource: async (file: File) => {
     if (file.name === 'locked.cbz') throw new Error('Encrypted CBZ. Choose an unencrypted copy.')
     return { count: 10, close, page: async () => new Blob() }
   },

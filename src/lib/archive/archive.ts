@@ -1,9 +1,7 @@
 import type { Command, Reply } from './protocol'
 import type { PageSource } from '../pages/source'
 
-export type Archive = PageSource
-
-export async function openArchive(file: File, signal?: AbortSignal): Promise<Archive> {
+export async function openArchive(file: File, signal?: AbortSignal): Promise<PageSource> {
   signal?.throwIfAborted()
   const worker = new Worker(new URL('./archive.worker.ts', import.meta.url), { type: 'module' })
   const pending = new Map<number, {

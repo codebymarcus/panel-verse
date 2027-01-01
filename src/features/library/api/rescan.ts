@@ -1,3 +1,4 @@
+import { comicTitle } from '@/lib/pages/formats'
 import { fileMetadata } from '@/lib/files/source'
 import { openDb } from '@/lib/storage/db'
 import { readBooks, type Book } from '@/lib/storage/catalog'
@@ -122,7 +123,7 @@ async function reconcile(db: IDBDatabase, root: Root, files: ScannedFile[], resu
       importedAt: book?.importedAt ?? Date.now(), createdAt: book?.createdAt ?? Date.now(), availability: 'available',
     }
     if (changed && book) {
-      if (book.title === book.name.replace(/\.cbz$/i, '')) delete next.title
+      if (book.title === comicTitle(book.name)) delete next.title
       delete next.pageCount
       invalidate.add(id)
     }

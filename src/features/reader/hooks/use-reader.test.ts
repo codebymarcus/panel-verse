@@ -1,14 +1,14 @@
 import { StrictMode } from 'react'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { openArchive } from '@/lib/archive/archive'
+import { openPageSource } from '@/lib/pages/source'
 import { useReader } from './use-reader'
 import { IDBFactory } from 'fake-indexeddb'
 import * as progress from '@/lib/storage/progress'
 import { openDb } from '@/lib/storage/db'
 import { readBooks } from '@/lib/storage/catalog'
 
-vi.mock('@/lib/archive/archive', () => ({ openArchive: vi.fn() }))
+vi.mock('@/lib/pages/source', () => ({ openPageSource: vi.fn() }))
 const source = (name: string) => ({ file: new File([], name) })
 const create = vi.fn()
 const revoke = vi.fn()
@@ -25,7 +25,7 @@ afterEach(() => {
 test.each([1, 3])('only explicit forward completes a %i-page RTL book once', async count => {
   vi.stubGlobal('indexedDB', new IDBFactory())
   const finish = vi.spyOn(progress, 'finishBook')
-  vi.mocked(openArchive).mockResolvedValueOnce({ count, close: vi.fn(), page: async () => new Blob() })
+  vi.mocked(openPageSource).mockResolvedValueOnce({ count, close: vi.fn(), page: async () => new Blob() })
   const { result } = renderHook(() => useReader({ mode: 'spread', rtl: true, fit: 'screen' }))
   await act(() => result.current.open(source('End.cbz')))
   await act(() => result.current.show(count - 1))
@@ -56,7 +56,7 @@ test('a slow first page cannot replace a newer comic', async () => {
   const slow = new Promise<Blob>(resolve => { finish = resolve })
   const old = { count: 1, close: vi.fn(), page: vi.fn(() => slow) }
   const current = { count: 1, close: vi.fn(), page: vi.fn(async () => new Blob()) }
-  vi.mocked(openArchive).mockResolvedValueOnce(old).mockResolvedValueOnce(current)
+  vi.mocked(openPageSource).mockResolvedValueOnce(old).mockResolvedValueOnce(current)
   const { result, unmount } = renderHook(useReader, { wrapper: StrictMode })
   await act(async () => { void result.current.open(source('old.cbz')) })
   expect(old.page).toHaveBeenCalledWith(0)
@@ -72,7 +72,7 @@ test('a slow first page cannot replace a newer comic', async () => {
 })
 
 test('clamps oversized jumps and leaves the first and last pages visible at the boundaries', async () => {
-  vi.mocked(openArchive).mockResolvedValueOnce({
+  vi.mocked(openPageSource).mockResolvedValueOnce({
     count: 5, close: vi.fn(), page: async () => new Blob(),
   })
   const { result } = renderHook(useReader)
@@ -88,7 +88,7 @@ test('clamps oversized jumps and leaves the first and last pages visible at the 
 })
 
 test('releases each URL on replacement and explicit close', async () => {
-  vi.mocked(openArchive).mockImplementation(async () => ({
+  vi.mocked(openPageSource).mockImplementation(async () => ({
     count: 2, close: vi.fn(), page: async () => new Blob(),
   }))
   const { result, unmount } = renderHook(useReader, { wrapper: StrictMode })

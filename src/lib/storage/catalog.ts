@@ -1,3 +1,4 @@
+import { comicTitle } from '@/lib/pages/formats'
 import type { fileMetadata } from '../files/source'
 
 export type Book = ReturnType<typeof fileMetadata> & {
@@ -47,7 +48,7 @@ export async function readBooks(db: IDBDatabase) {
   })
   return books.map(book => ({
     ...book,
-    title: book.title ?? book.name.replace(/\.cbz$/i, ''),
+    title: book.title ?? comicTitle(book.name),
     favorite: book.favorite ?? false,
     availability: book.availability ?? 'unknown',
   }))

@@ -1,3 +1,4 @@
+import { formatOf } from '@/lib/pages/formats'
 export type Source = {
   file: File
   handle?: FileSystemFileHandle
@@ -31,7 +32,7 @@ export function fileMetadata({ name, size, lastModified }: File) {
 }
 
 function validate(file: File | undefined): Source {
-  if (!file || !/\.cbz$/i.test(file.name)) {
+  if (!file || !formatOf(file.name)) {
     throw new Error('Choose one CBZ file (.cbz).')
   }
   return { file }

@@ -1,3 +1,4 @@
+import { formatOf } from '@/lib/pages/formats'
 import { pickFiles, selectedSource, type Source } from '@/lib/files/source'
 import { openDb, resolveBookRecord } from '@/lib/storage/db'
 import { deleteBookRecords, readBooks } from '@/lib/storage/catalog'
@@ -73,7 +74,7 @@ async function runImport(items: (Source | File | FileSystemFileHandle)[]): Promi
   for (const item of items) {
     try {
       const source = 'file' in item ? item : await selectedSource(item)
-      if (!/\.cbz$/i.test(source.file.name)) {
+      if (!formatOf(source.file.name)) {
         result.failed++
         continue
       }

@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { openArchive } from '@/lib/archive/archive'
+import { openPageSource } from '@/lib/pages/source'
 import { useReader } from '@/features/reader/hooks/use-reader'
 import { defaultPrefs } from '@/features/reader'
 import { nextInSeries } from '@/features/library'
@@ -10,7 +10,7 @@ import { finishBook } from '@/lib/storage/progress'
 
 vi.mock('@/features/library', () => ({ nextInSeries: vi.fn() }))
 vi.mock('./open-book', () => ({ openBook: vi.fn() }))
-vi.mock('@/lib/archive/archive', () => ({ openArchive: vi.fn() }))
+vi.mock('@/lib/pages/source', () => ({ openPageSource: vi.fn() }))
 vi.mock('@/lib/storage/db', () => ({
   openDb: async () => ({ close() {} }),
   resolveBook: async ({ file }: { file: File }) => file.name,
@@ -23,7 +23,7 @@ vi.mock('@/lib/storage/progress', () => ({
 beforeEach(() => {
   vi.stubGlobal('URL', { createObjectURL: () => 'blob:page', revokeObjectURL: vi.fn() })
   vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ close() {} })))
-  vi.mocked(openArchive).mockImplementation(async () => ({ count: 1, close() {}, page: async () => new Blob() }))
+  vi.mocked(openPageSource).mockImplementation(async () => ({ count: 1, close() {}, page: async () => new Blob() }))
   vi.mocked(nextInSeries).mockResolvedValue('next')
   vi.mocked(openBook).mockResolvedValue({ linkedBookId: 'next', file: new File([], 'next') })
 })
@@ -44,6 +44,8 @@ test('three rapid forward actions hand off once without a permission prompt', as
   const result = await finish()
   await waitFor(() => expect(result.current.bookId).toBe('next'))
   expect(openBook).toHaveBeenCalledExactlyOnceWith('next', { automatic: true })
+  expect(vi.mocked(openPageSource).mock.calls.map(([file]) => file.name)).toEqual(['first', 'next'])
+  expect(vi.mocked(openPageSource).mock.calls[1][1]?.aborted).toBe(false)
   expect(result.current.end).toBeUndefined()
 })
 
@@ -67,5 +69,5 @@ test('a late handoff cannot replace a newly selected comic', async () => {
   await act(() => result.current.open({ file: new File([], 'other') }))
   await act(async () => release())
   expect(result.current.bookId).toBe('other')
-  expect(openArchive).toHaveBeenCalledTimes(2)
+  expect(openPageSource).toHaveBeenCalledTimes(2)
 })

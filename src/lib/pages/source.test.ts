@@ -48,6 +48,11 @@ test('opens a five-page CBZ and reads only requested, zero-based pages', async (
   source.close()
 })
 
+test('rejects unsupported extensions before starting a decoder', async () => {
+  await expect(openPageSource(new File([], 'old.cbr'))).rejects.toThrow(/unsupported/i)
+  expect(requests).toHaveLength(0)
+})
+
 test('rejects a damaged archive and releases its worker', async () => {
   await expect(openPageSource(new File(['broken'], 'broken.cbz'))).rejects.toThrow(/damaged/i)
   expect(terminate).toHaveBeenCalledOnce()

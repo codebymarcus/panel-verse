@@ -1,4 +1,5 @@
 import { openArchive } from '../archive/archive'
+import { formatOf } from './formats'
 
 /** One open comic. Page indices are zero-based and images are loaded on demand. */
 export interface PageSource {
@@ -8,6 +9,10 @@ export interface PageSource {
   close(): void
 }
 
-export function openPageSource(file: File, signal?: AbortSignal): Promise<PageSource> {
-  return openArchive(file, signal)
+export async function openPageSource(file: File, signal?: AbortSignal): Promise<PageSource> {
+  signal?.throwIfAborted()
+  switch (formatOf(file.name)) {
+    case 'cbz': return openArchive(file, signal)
+    case undefined: throw new Error('Unsupported file format. Choose a CBZ file.')
+  }
 }

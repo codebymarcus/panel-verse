@@ -2,11 +2,12 @@
 
 ## Current checkpoint
 
-**Next up is Phase 3, Task 03 — Route CBZ through the shared interface.** Task 02 is complete. No implementation task is in progress.
+**Next up is Phase 3, Task 04 — Evaluate offline CBR decoding.** Task 03 is complete. No implementation task is in progress.
 
-Start with the [Task 03 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-03--route-cbz-through-the-shared-interface). Test CBZ format detection and title handling, then migrate reader opens, prepared chapters, cache and covers. Native permission prompts remain a manual check in [Chrome acceptance notes](tests/manual.md).
+Start with the [Task 04 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-04--evaluate-offline-cbr-decoding). Evaluate licensing, packaging, cancellation and memory in a disposable offline build before deciding whether to adopt a RAR decoder. Native permission prompts remain a manual check in [Chrome acceptance notes](tests/manual.md).
 
 - Last verified on 2027-01-01. Working branch `phase-3/extended-reader` is local. Task 01 maps all 21 tasks to the design and existing code. No runtime changes.
+- Task 03 routed reader opens, prepared chapters, cache and covers through PageSource and centralized CBZ format and title handling. Initial tests exposed missing format helpers and the direct cover dependency. All 44 focused and 185 total tests, lint, production build and offline audit passed. Offline Chrome for Testing cancelled two delayed covers, preserved page 3 in all layouts and after reopening, advanced from a five-page CBZ to a ten-page CBZ and saved page 4 independently. Filtering to zero cards left zero active workers and image URLs. No HTTP requests observed. Internal refactor only, so no changelog entry.
 - Task 02 added PageSource and openPageSource with the existing CBZ implementation. The new tests first failed on the missing module. All 22 focused page and archive tests, 182 tests overall, lint, production build and offline audit passed. Node tests ran the real CBZ worker handler with simulated message delivery. No user-facing change or changelog entry. Test in Chrome after Task 03 routes the reader and library through the adapter.
 - Phase 2 is complete. Release [v0.12.0](CHANGELOG.md#0120---2027-01-01) at `d67bed3` and the annotated tag were pushed to GitHub. Verified the remote branch `phase-2/organization` and peeled tag point to that commit. Chrome displayed the rebuilt ID and restored page 3 with its bookmark. No merge into main.
 - v0.12.0 passed clean install, lint, 177 tests, production build, offline audit and manifest verification. Offline Chrome for Testing verified folder import, page 3 and bookmark restoration after reload with zero remote requests observed.
@@ -55,8 +56,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | --- | --- | --- |
 | 01 | Plan Phase 3 | Complete |
 | 02 | Extract the shared page source | Complete |
-| 03 | Route CBZ through the shared interface | Next |
-| 04 | Evaluate offline CBR decoding | Pending |
+| 03 | Route CBZ through the shared interface | Complete |
+| 04 | Evaluate offline CBR decoding | Next |
 | 05 | Implement the CBR adapter | Pending |
 | 06 | Integrate CBR with the library | Pending |
 | 07 | Evaluate local PDF rendering | Pending |

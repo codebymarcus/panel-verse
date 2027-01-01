@@ -4,12 +4,12 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { openDb } from '@/lib/storage/db'
 import { readBooks, writeBook } from '@/lib/storage/catalog'
 import { loadPosition, savePosition } from '@/lib/storage/progress'
-import { openArchive } from '@/lib/archive/archive'
+import { openPageSource } from '@/lib/pages/source'
 import { canRead, reopen, selectedSource } from '@/lib/files/source'
 import { useReader } from '@/features/reader/hooks/use-reader'
 import { openBook, resumeBook } from './open-book'
 
-vi.mock('@/lib/archive/archive', () => ({ openArchive: vi.fn() }))
+vi.mock('@/lib/pages/source', () => ({ openPageSource: vi.fn() }))
 vi.mock('@/lib/files/source', async original => ({
   ...await original<typeof import('@/lib/files/source')>(), reopen: vi.fn(), canRead: vi.fn(), selectedSource: vi.fn(),
 }))
@@ -30,7 +30,7 @@ beforeEach(async () => {
   db.close()
   await savePosition({ bookId: 'a', index: 6, offset: .4 })
   vi.mocked(reopen).mockResolvedValue({ file, handle })
-  vi.mocked(openArchive).mockResolvedValue({ count: 10, page: async () => new Blob(), close: vi.fn() })
+  vi.mocked(openPageSource).mockResolvedValue({ count: 10, page: async () => new Blob(), close: vi.fn() })
 })
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks() })
 
@@ -85,7 +85,7 @@ test('denied, unavailable and invalid opens leave history unchanged', async () =
   await expect(openBook('gone')).rejects.toThrow(/library/i)
   vi.mocked(reopen).mockResolvedValueOnce({ file: new File(['test'], 'Issue.cbz', { lastModified: 2 }) })
   await expect(openBook('a')).rejects.toThrow(/changed/i)
-  vi.mocked(openArchive).mockRejectedValueOnce(new Error('Invalid archive'))
+  vi.mocked(openPageSource).mockRejectedValueOnce(new Error('Invalid archive'))
   const { result } = renderHook(() => useReader())
   await act(async () => result.current.open(await openBook('a')))
   expect(result.current.error).toBe('Invalid archive')

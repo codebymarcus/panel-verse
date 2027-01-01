@@ -1,3 +1,4 @@
+import { formatOf } from '@/lib/pages/formats'
 import { selectedSource } from '@/lib/files/source'
 import { openDb, resolveBookRecord } from '@/lib/storage/db'
 import type { ImportEvent } from '../types'
@@ -77,7 +78,7 @@ export async function* walkFolder(root: FileSystemDirectoryHandle, signal: Abort
         const path = prefix + entry.name
         if (entry.kind === 'directory') {
           yield* walk(entry, path + '/')
-        } else if (/\.cbz$/i.test(entry.name)) {
+        } else if (formatOf(entry.name)) {
           try {
             const source = await selectedSource(entry)
             if (signal.aborted) return

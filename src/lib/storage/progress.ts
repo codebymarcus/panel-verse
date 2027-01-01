@@ -1,3 +1,4 @@
+import { comicTitle } from '@/lib/pages/formats'
 import { openDb } from './db'
 import type { Book } from './catalog'
 
@@ -14,7 +15,7 @@ function writeReadingState(db: IDBDatabase, position: Position, completedAt?: nu
     request.onsuccess = () => {
       const book: Book | undefined = request.result
       if (!book) return tx.abort()
-      title = book.manualTitle ?? book.title ?? book.name.replace(/\.cbz$/i, '')
+      title = book.manualTitle ?? book.title ?? comicTitle(book.name)
       books.put({ ...book, completedAt })
       tx.objectStore('positions').put(position)
     }

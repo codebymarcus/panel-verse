@@ -1,4 +1,4 @@
-import type { Archive } from '@/lib/archive/archive'
+import type { PageSource } from '@/lib/pages/source'
 import { reduceThumbnail } from '@/lib/images/thumbnail'
 
 type Waiting = {
@@ -12,7 +12,7 @@ type Preview = {
   finish(result: Blob | null): void
 }
 
-export function createPageCache(archive: Pick<Archive, 'count' | 'page'>, budget = 32 * 1024 * 1024) {
+export function createPageCache(pageSource: Pick<PageSource, 'count' | 'page'>, budget = 32 * 1024 * 1024) {
   const pages = new Map<number, Blob>()
   const running = new Set<number>()
   let visible: number[] = []
@@ -43,7 +43,7 @@ export function createPageCache(archive: Pick<Archive, 'count' | 'page'>, budget
     if (running.size) return
     while (preload.length && bytes() < budget && visible.every(index => pages.has(index))) {
       const index = preload.shift()!
-      if (index >= 0 && index < archive.count && !pages.has(index)) {
+      if (index >= 0 && index < pageSource.count && !pages.has(index)) {
         void extract(index)
         return
       }
@@ -92,7 +92,7 @@ export function createPageCache(archive: Pick<Archive, 'count' | 'page'>, budget
   async function extract(index: number) {
     running.add(index)
     try {
-      const blob = await archive.page(index)
+      const blob = await pageSource.page(index)
       if (closed) return
       if (visible.includes(index)) {
         pages.set(index, blob)
