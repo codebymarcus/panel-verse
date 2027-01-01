@@ -2,11 +2,12 @@
 
 ## Current checkpoint
 
-**Next up is Phase 3, Task 11 — Add contrast controls.** Task 10 is complete. No implementation task is in progress.
+**Next up is Phase 3, Task 12 — Persist and reset image adjustments.** Task 11 is complete. No implementation task is in progress.
 
-Start with the [Task 11 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-11--add-contrast-controls). Add Contrast beside Brightness and apply brightness before contrast. Persistence and reset follow in Task 12.
+Start with the [Task 12 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-12--persist-and-reset-image-adjustments). Store brightness and contrast in reader preferences, normalize missing or invalid settings and reset both without changing layout, fit or direction. Verify library return and Chrome restart.
 
 - Last verified on 2027-01-01. Working branch `phase-3/extended-reader` is local. Task 01 maps all 21 tasks to the design and existing code. No runtime changes.
+- Task 11 added Contrast below Brightness in the sun menu. The two new filter tests initially failed on the missing imageFilter function. Both focused tests, all 230 tests with both optional Chrome probes, lint, build and offline audit passed. Offline Chrome 161 verified keyboard adjustment to 75% brightness and 125% contrast on a spread without replacing image URLs or turning pages, retained both across all layouts, and independently restored each to 100%. Covers, toolbar and thumbnails remained unfiltered. The panel fit 320, 390 and 1280px widths. No remote requests observed. Updated Unreleased and README. Reload dist and test the two sliders in the sun menu. Both still reset on library return until Task 12.
 - Task 10 added a session-only brightness slider in the sun menu. The initial focused test failed on the missing adjustments module. All 21 reader tests and 229 total tests with both optional probes passed, plus lint, build and offline audit. Chrome 161 verified keyboard adjustment, 75%, neutral 100% and 125% across reading layouts, unchanged toolbar, thumbnails and covers, and responsive zoom. Checked 50% and 150% on PDF and CBR. Anchoring the panel to the toolbar fixed a narrow-screen overlap at 320px and passed six widths. No HTTP requests observed. Updated Unreleased and README. Reload dist, open a comic, select the sun and use Tab and the arrow keys. Returning to the library ends the session.
 - Task 09 enabled PDF in the format registry, file picker, drops and folder scans. Initial tests failed on PDF title and drop handling. Added cover and rescan checks, clarified replacement confirmation and excluded other formats from size/date rename suggestions. All 37 focused and 227 total tests including both optional browser probes passed, plus lint, production build and offline audit. Offline Chrome 161 with generated comics and simulated picker selections verified five cached WebP covers after two imports, CBZ → PDF → CBR → PDF → CBZ handoffs, direct open, drop, 125% zoom, RTL spreads and continuous resume at page 3 after reload. Declining then confirming a four-to-two-page replacement kept distinct same-stem IDs, resumed at page 2 and left page 4 marked Unavailable. No HTTP requests observed. Updated README and Unreleased. Test by reloading dist, importing a mixed folder, bookmarking the last PDF page and syncing a shorter test edition.
 - Task 08 implemented the [offline PDF adapter](docs/decisions/pdf.md#task-08-implementation) and audited 200 local resources, including OFL Liberation Sans 2.1.5. The focused test initially failed on the missing module. All 7 adapter and 223 full tests with both Chrome probes passed, plus lint, build, offline audit and the packaged Chrome test. The latter verified first and last page pixels, rotation, repeated 6000 × 4000 PNG output, rejection of damaged and locked files, cancellation, reopening, released canvas, zero remaining workers and no HTTP requests. Fixed a blank-page result for oversized images by checking the worker error and verified the next page renders. The limit covers the surface, not total process memory. Unreleased records packaging. PDF stays unavailable in the library until Task 09.
@@ -71,8 +72,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 08 | Implement the PDF adapter | Complete |
 | 09 | Integrate PDF with the library | Complete |
 | 10 | Add brightness controls | Complete |
-| 11 | Add contrast controls | Next |
-| 12 | Persist and reset image adjustments | Pending |
+| 11 | Add contrast controls | Complete |
+| 12 | Persist and reset image adjustments | Next |
 | 13 | Measure active reading time | Pending |
 | 14 | Count pages and completed books | Pending |
 | 15 | Show local reading statistics | Pending |

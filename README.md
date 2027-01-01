@@ -57,9 +57,9 @@ Chrome stores settings, file references, metadata and progress locally in your p
 
 ## Reader controls
 
-Use the top switch to choose **Single page**, **Two pages** or **Continuous**. The back arrow returns to the library. The top-right icons adjust brightness, switch reading direction, open a comic and toggle fullscreen. Hover over an icon to see its label.
+Use the top switch to choose **Single page**, **Two pages** or **Continuous**. The back arrow returns to the library. The top-right icons adjust brightness and contrast, switch reading direction, open a comic and toggle fullscreen. Hover over an icon to see its label.
 
-Select the **sun icon** to adjust page brightness from 50% to 150%. Use Tab to focus the slider, then the arrow keys to adjust it in 5% steps. Press Escape to dismiss the panel. At 100% the original image is shown. This setting lasts for the current reader session and leaves thumbnails, covers and original files unchanged.
+Select the **sun icon** to adjust brightness and contrast independently from 50% to 150%. Use Tab to focus either slider and the arrow keys to adjust it in 5% steps. Press Escape to dismiss the panel. Set both to 100% to see the original colors. Adjustments last for the current reader session and leave thumbnails, covers and original files unchanged.
 
 The footer groups thumbnails and bookmarks on the left, page navigation in the middle and fit and zoom on the right. Click the zoom percentage to reset it.
 

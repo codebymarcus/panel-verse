@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { brightnessFilter } from '../utils/adjustments'
 import { ReaderPage } from './ReaderPage'
 import { resolveBook } from '@/lib/storage/db'
 import { finishBook, loadPosition, savePosition } from '@/lib/storage/progress'
@@ -362,13 +361,7 @@ test('dropping a PDF resumes at the last valid page of a shorter edition', async
   expect(await screen.findByAltText('Page 10 of 10')).toBeVisible()
 })
 
-test('brightness is neutral at 100 and uses a percentage otherwise', () => {
-  expect(brightnessFilter(100)).toBe('none')
-  expect(brightnessFilter(75)).toBe('brightness(75%)')
-  expect(brightnessFilter(125)).toBe('brightness(125%)')
-})
-
-test('adjusting brightness keeps the page and decoded image in place', async () => {
+test('adjusting brightness and contrast keeps the page and decoded image in place', async () => {
   render(<ReaderPage />)
   const main = screen.getByRole('main')
   fireEvent.drop(main, { dataTransfer: { files: [new File([], 'Story.cbz')] } })
@@ -385,6 +378,18 @@ test('adjusting brightness keeps the page and decoded image in place', async () 
   fireEvent.change(slider, { target: { value: '75' } })
   expect(slider).toHaveAttribute('aria-valuetext', '75%')
   expect(main.style.getPropertyValue('--page-filter')).toBe('brightness(75%)')
+  const contrast = screen.getByLabelText(/Contrast/)
+  expect(contrast).toHaveValue('100')
+  expect(contrast).toHaveAttribute('min', '50')
+  expect(contrast).toHaveAttribute('max', '150')
+  expect(contrast).toHaveAttribute('step', '5')
+  fireEvent.change(contrast, { target: { value: '125' } })
+  expect(contrast).toHaveAttribute('aria-valuetext', '125%')
+  expect(main.style.getPropertyValue('--page-filter')).toBe('brightness(75%) contrast(125%)')
+  fireEvent.change(slider, { target: { value: '100' } })
+  expect(main.style.getPropertyValue('--page-filter')).toBe('contrast(125%)')
+  fireEvent.change(contrast, { target: { value: '100' } })
+  expect(main.style.getPropertyValue('--page-filter')).toBe('none')
   expect(screen.getByAltText('Page 1 of 10')).toBe(image)
   expect(image.getAttribute('src')).toBe(url)
 })

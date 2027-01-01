@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type CSSProperties } from 'react'
 import { fromDrop, pick, type Source } from '@/lib/files/source'
-import { brightnessFilter } from '../utils/adjustments'
+import { imageFilter } from '../utils/adjustments'
 import { useReader } from '../hooks/use-reader'
 import { ContinuousPages } from './ContinuousPages'
 import { PageCanvas } from './PageCanvas'
@@ -25,9 +25,27 @@ type Props = {
   preferenceError?: string
 }
 
+function AdjustmentSlider({ label, value, onChange }: {
+  label: string
+  value: number
+  onChange: (value: number) => void
+}) {
+  return (
+    <label>
+      {label}
+      <span aria-hidden="true">{value}%</span>
+      <input type="range" min={50} max={150} step={5} value={value}
+        aria-valuetext={`${value}%`}
+        onChange={event => onChange(event.currentTarget.valueAsNumber)} />
+    </label>
+  )
+}
+
 export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, onBack, prefs = defaultPrefs, update, preferenceError }: Props) {
   const adjustmentsId = useId()
   const [brightness, setBrightness] = useState(100)
+  const [contrast, setContrast] = useState(100)
+  const filter = imageFilter(brightness, contrast)
   const pan = usePan()
   const { sizing, changeZoom, fitTo, leavePage, edgeClick, doubleClick } = useZoom(prefs.fit)
   const [thumbnails, setThumbnails] = useState(false)
@@ -118,7 +136,7 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
   const build = <small className={styles.build} title="Version and Git commit">{import.meta.env.VITE_BUILD_LABEL}</small>
   return (
     <main
-      style={{ '--page-filter': brightnessFilter(brightness) } as CSSProperties}
+      style={{ '--page-filter': filter } as CSSProperties}
       onDoubleClick={doubleClick}
       className={count ? styles.reading : styles.reader}
       onDragOver={event => event.preventDefault()}
@@ -157,17 +175,12 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
                 {autoNext && update && <AutoAdvanceButton enabled={!!prefs.autoAdvance}
                   toggle={() => update({ autoAdvance: !prefs.autoAdvance })} />}
                 <button popoverTarget={adjustmentsId} aria-label="Image adjustments"
-                  title={`Brightness ${brightness}%`} data-adjusted={brightness !== 100}>
+                  title={`Brightness ${brightness}% · Contrast ${contrast}%`} data-adjusted={filter !== 'none'}>
                   <ReaderIcon name="sun" />
                 </button>
                 <div id={adjustmentsId} popover="auto" className={styles.adjustments}>
-                  <label>
-                    Brightness
-                    <span aria-hidden="true">{brightness}%</span>
-                    <input type="range" min={50} max={150} step={5} value={brightness}
-                      aria-valuetext={`${brightness}%`}
-                      onChange={event => setBrightness(event.currentTarget.valueAsNumber)} />
-                  </label>
+                  <AdjustmentSlider label="Brightness" value={brightness} onChange={setBrightness} />
+                  <AdjustmentSlider label="Contrast" value={contrast} onChange={setContrast} />
                 </div>
                 <button aria-pressed={rtl} title="Right to left" aria-label="Right to left"
                   onClick={() => { leavePage(); setRtl(!rtl) }}><ReaderIcon name="rtl" /></button>
