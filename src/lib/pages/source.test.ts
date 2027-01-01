@@ -49,7 +49,7 @@ test('opens a five-page CBZ and reads only requested, zero-based pages', async (
 })
 
 test('rejects unsupported extensions before starting a decoder', async () => {
-  await expect(openPageSource(new File([], 'old.cbr'))).rejects.toThrow(/unsupported/i)
+  await expect(openPageSource(new File([], 'old.pdf'))).rejects.toThrow(/unsupported/i)
   expect(requests).toHaveLength(0)
 })
 

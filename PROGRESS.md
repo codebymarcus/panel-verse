@@ -2,11 +2,12 @@
 
 ## Current checkpoint
 
-**Next up is Phase 3, Task 05 — Implement the CBR adapter.** Task 04 is complete. No implementation task is in progress.
+**Next up is Phase 3, Task 06 — Integrate CBR with the library.** Task 05 is complete. No implementation task is in progress.
 
-Start with the [Task 05 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-05--implement-the-cbr-adapter) and [decoder decision](docs/decisions/cbr.md). Test the dedicated worker, input and extraction limits, ownership and cancellation. Include pinned assets, notices and narrowly scoped WASM policy checks. Keep library import disabled until Task 06.
+Start with the [Task 06 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-06--integrate-cbr-with-the-library). Move internal CBR dispatch into the format registry, update picker and scan filters and test mixed folders, covers, reconnects, bookmarks and chapter handoffs offline. Benchmark a full-size real-world solid archive before exposing imports.
 
 - Last verified on 2027-01-01. Working branch `phase-3/extended-reader` is local. Task 01 maps all 21 tasks to the design and existing code. No runtime changes.
+- Task 05 implemented openCbr in a dedicated worker with pinned local WASM, packaged notices and policy and binary checks. The focused test initially failed on the missing module. All 11 adapter tests and 207 total tests including the optional Chrome probe passed, plus lint, production build and offline audit. Coverage includes ordinary and solid RAR4/5, duplicate names, oversized, encrypted, multipart and truncated archives, termination and reopening. Offline Chrome 161 ran the packaged worker, cancelled open and extraction, then read valid files with no remote requests. The first manual probe assumed archive order for the solid fixture. Correcting it to numeric order verified both pages in 76 ms including open. The separate 16 MiB expansion probe stayed below 96 MiB of WASM memory. These are synthetic fixtures. The decoder bounds extraction internally and returns one whole page per call. Public imports remain CBZ-only until Task 06. Unreleased records the packaging change.
 - Task 04 selected @bitplane/rars 0.13.7 for implementation. The isolated Chrome probe passed ordinary and solid RAR4 and RAR5, reverse-order extraction, byte comparisons, cancellation, damaged input and resource-limit checks with zero observed remote requests. The 16 MiB expansion fixture peaked at 66.19 MiB of WASM memory. Fixed two initially failing audit cases for missing and external WASM paths. All 25 focused and 192 full tests passed with the optional probe enabled, plus lint, build and production audit. No decoder or permission changes shipped, so no user-facing changelog entry.
 - Task 03 routed reader opens, prepared chapters, cache and covers through PageSource and centralized CBZ format and title handling. Initial tests exposed missing format helpers and the direct cover dependency. All 44 focused and 185 total tests, lint, production build and offline audit passed. Offline Chrome for Testing cancelled two delayed covers, preserved page 3 in all layouts and after reopening, advanced from a five-page CBZ to a ten-page CBZ and saved page 4 independently. Filtering to zero cards left zero active workers and image URLs. No HTTP requests observed. Internal refactor only, so no changelog entry.
 - Task 02 added PageSource and openPageSource with the existing CBZ implementation. The new tests first failed on the missing module. All 22 focused page and archive tests, 182 tests overall, lint, production build and offline audit passed. Node tests ran the real CBZ worker handler with simulated message delivery. No user-facing change or changelog entry. Test in Chrome after Task 03 routes the reader and library through the adapter.
@@ -59,8 +60,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 02 | Extract the shared page source | Complete |
 | 03 | Route CBZ through the shared interface | Complete |
 | 04 | [Evaluate offline CBR decoding](docs/decisions/cbr.md) | Complete |
-| 05 | Implement the CBR adapter | Next |
-| 06 | Integrate CBR with the library | Pending |
+| 05 | Implement the CBR adapter | Complete |
+| 06 | Integrate CBR with the library | Next |
 | 07 | Evaluate local PDF rendering | Pending |
 | 08 | Implement the PDF adapter | Pending |
 | 09 | Integrate PDF with the library | Pending |

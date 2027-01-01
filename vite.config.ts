@@ -35,5 +35,5 @@ export default defineConfig({
       this.emitFile({ type: 'asset', fileName, source: readFileSync(fileName, 'utf8') })
     },
   }],
-  resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+  resolve: { alias: { 'rars-decoder': fileURLToPath(new URL('./node_modules/@bitplane/rars/browser/wasm/rars_wasm.js', import.meta.url)), '@': fileURLToPath(new URL('./src', import.meta.url)) } },
 })

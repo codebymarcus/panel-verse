@@ -79,7 +79,7 @@ Run `npm run lint` and `npm run test:run` after installing dependencies. For the
 
 `npm run build` ends with a static offline audit. Run `node scripts/audit.mjs dist` to repeat it without rebuilding. The audit checks the manifest, local HTML resources, emitted JavaScript and worker references, and the packaged license notices. It allows React diagnostic links and XML namespaces. The archive bundle includes configurable zip.js loaders. The reader disables nested zip.js workers and supplies no external codec URLs. Static checks cannot establish every runtime URL, so verify network activity in Chrome during acceptance testing.
 
-React, React DOM, Scheduler, Framer Motion, Motion DOM and Motion Utils use the MIT license. zip.js uses the BSD 3-Clause license. The build includes [the copyright notices and license terms](THIRD_PARTY_NOTICES.md) in `dist`.
+React, React DOM, Scheduler, Framer Motion, Motion DOM and Motion Utils use the MIT license. zip.js uses the BSD 3-Clause license. The CBR worker uses the Apache-2.0 rars decoder and a local WebAssembly binary verified by the offline audit. See the [decoder decision](docs/decisions/cbr.md) for limits and dependencies. The build includes [the copyright notices and license terms](THIRD_PARTY_NOTICES.md) in `dist`.
 
 ## Release checklist
 

@@ -1,3 +1,8 @@
+export function imageType(filename: string) {
+  const extension = filename.split('.').pop()!.toLowerCase()
+  return 'image/' + (extension === 'jpg' ? 'jpeg' : extension)
+}
+
 const naturalOrder = new Intl.Collator('en', { numeric: true, sensitivity: 'accent' })
 const imageSuffix = /\.(?:jpe?g|png|webp|gif|avif)$/i
 

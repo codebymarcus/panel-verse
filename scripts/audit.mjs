@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { argv, stdout } from 'node:process'
@@ -43,7 +44,8 @@ function inspectScript(file, source, local) {
       const args = node.arguments ?? []
       if (ts.isNewExpression(node) && name === 'URL' && args[0] &&
           ts.isStringLiteralLike(args[0]) && /\.wasm(?:[?#]|$)/i.test(args[0].text)) {
-        check(args[1]?.getText(tree) === 'import.meta.url', file + ': unknown WebAssembly URL base')
+        const base = args[1]?.getText(tree)
+        check(base === 'import.meta.url' || (file.includes('.worker') && base === 'self.location.href'), file + ': unknown WebAssembly URL base')
         local(file, args[0].text)
       }
       const worker = ts.isNewExpression(node) && ['Worker', 'SharedWorker'].includes(name)
@@ -76,7 +78,14 @@ export async function audit(dir) {
   }
 
   const manifest = JSON.parse(await read('manifest.json'))
-  const allowed = ['name', 'version', 'manifest_version', 'permissions', 'background', 'action', 'description']
+  const allowed = ['name', 'version', 'manifest_version', 'permissions', 'background', 'action', 'description', 'content_security_policy']
+  const policy = manifest.content_security_policy
+  check(policy?.extension_pages === "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';" &&
+    Object.keys(policy).length === 1, 'Unexpected extension policy')
+  const binaries = [...files].filter(file => /\.wasm$/i.test(file))
+  check(binaries.length === 1, 'Expected one local decoder')
+  const digest = createHash('sha256').update(await readFile(join(root, binaries[0]))).digest('hex')
+  check(digest === 'da4b3bf79199e45a8cc6ee053d7257baaec28db7985f329fe161b2aa19295b86', 'Unexpected decoder hash')
   for (const key of Object.keys(manifest)) check(allowed.includes(key), 'Unexpected manifest entry: ' + key)
   check(manifest.manifest_version === 3 && Array.isArray(manifest.permissions) &&
     manifest.permissions.length === 1 && manifest.permissions[0] === 'storage', 'Expected MV3 with only storage permission')

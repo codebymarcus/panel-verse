@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Bundled a local WebAssembly decoder for upcoming CBR support. The extension still requires only storage permission. Library imports remain CBZ-only.
+
 ## [0.12.0] - 2027-01-01
 
 Reload the unpacked extension from the same folder to keep your library and preferences. No manual migration is needed.

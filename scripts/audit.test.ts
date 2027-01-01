@@ -6,11 +6,13 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import { audit } from './audit.mjs'
 
 let dir: string
-const manifest = { manifest_version: 3, permissions: ['storage'], background: { service_worker: 'action.js', type: 'module' } }
+const policy = { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';" }
+const manifest = { content_security_policy: policy, manifest_version: 3, permissions: ['storage'], background: { service_worker: 'action.js', type: 'module' } }
 const put = (file: string, text: string) => writeFile(join(dir, file), text)
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'panel-verse-audit-'))
   await mkdir(join(dir, 'assets'))
+  await copyFile('node_modules/@bitplane/rars/browser/wasm/rars_wasm_bg.wasm', join(dir, 'assets/decoder.wasm'))
   await put('manifest.json', JSON.stringify(manifest))
   await put('index.html', '<script type="module" src="./assets/app.js"></script>')
   await put('action.js', 'chrome.runtime.getURL("index.html")')
@@ -25,10 +27,20 @@ test('accepts local scripts and the nested Vite worker URL', async () => {
 })
 
 test('a decoder worker must reference a packaged WebAssembly binary', async () => {
-  await put('assets/archive.worker.js', 'new URL("./decoder.wasm", import.meta.url)')
-  await expect(audit(dir)).rejects.toThrow(/decoder\.wasm/)
+  await put('assets/archive.worker.js', 'new URL("./missing.wasm", import.meta.url)')
+  await expect(audit(dir)).rejects.toThrow(/missing\.wasm/)
+})
+
+test('rejects a modified decoder', async () => {
   await put('assets/decoder.wasm', 'fixture')
-  await expect(audit(dir)).resolves.toBeUndefined()
+  await expect(audit(dir)).rejects.toThrow(/hash/)
+})
+
+test.each([undefined, { ...policy, sandbox: 'extra' }, {
+  extension_pages: policy.extension_pages.replace('wasm-unsafe-eval', 'unsafe-eval'),
+}])('rejects a missing or changed extension policy %j', async content_security_policy => {
+  await put('manifest.json', JSON.stringify({ ...manifest, content_security_policy }))
+  await expect(audit(dir)).rejects.toThrow(/policy/)
 })
 
 test.each([
