@@ -2,11 +2,12 @@
 
 ## Current checkpoint
 
-**Next up is Phase 3, Task 18 — Centralize settings.** Task 17 is complete. No implementation task is in progress.
+**Next up is Phase 3, Task 19 — Stress-test supported formats.** Task 18 is complete. No implementation task is in progress.
 
-Start with the [Task 18 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-18--centralize-settings). Share one Settings dialog between the library and reader using the existing preferences hook.
+Start with the [Task 19 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-19--stress-test-supported-formats). Benchmark three 300-page traversals per supported format and three 1,000-record library cycles against Phase 2.
 
 - Last verified on 2027-01-01. Working branch `phase-3/extended-reader` is local. Task 01 maps all 21 tasks to the design and existing code. No runtime changes.
+- Task 18 added shared Settings to the library and reader. The initial test failed on the missing component. The focused test and all 266 tests with both probes passed, plus lint, build and offline audit. Chrome 161 offline with reduced motion verified desktop and 320px layout, folder search, page 3, live fit and direction, reloaded preferences, Escape, focus return and Continuous scroll at 340px.
 - Task 17 saves shortcut bindings with reader preferences and validates them on load. Initial tests failed on missing validation and reset. All 18 focused and 265 total tests including both browser probes passed, plus build, offline audit and lint. Five offline Chrome 161 launches verified A/D persistence, collision cancellation, reset and fallback from conflicting stored keys while retaining single-page mode and 75% brightness.
 - Task 16 added session-only left and right shortcut capture. The first regression failed on the missing shortcuts module. All 3 focused and 262 total tests with both browser probes passed, plus lint, build and offline audit. Offline Chrome 161 verified A/D in both directions, replaced arrows, dialog and slider interaction and modifier guards.
 - Task 15 added Library Statistics with loading, empty and retry states and support for older time-only records. The initial test failed on the missing component. All 259 tests including both browser probes, lint, build and offline audit passed. Offline Chrome 161 showed zero totals then 1s, 3 pages and 1 book for pages 1, 2 and 5 and 1394 ms saved. Restart, 320px layout, Escape focus return and Close passed. No remote requests.
@@ -85,8 +86,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 15 | Show local reading statistics | Complete |
 | 16 | Remap reader navigation shortcuts | Complete |
 | 17 | Validate, persist and reset shortcuts | Complete |
-| 18 | Centralize settings | Next |
-| 19 | Stress-test supported formats | Pending |
+| 18 | Centralize settings | Complete |
+| 19 | Stress-test supported formats | Next |
 | 20 | Accept the offline package in Chrome | Pending |
 | 21 | Prepare the Phase 3 release | Pending |
 

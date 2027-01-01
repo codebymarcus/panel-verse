@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type CSSProperties } from 'react'
 import { fromDrop, pick, type Source } from '@/lib/files/source'
 import { resolveTurn } from '../utils/shortcuts'
+import { AdjustmentSlider } from './AdjustmentSlider'
 import { Shortcuts } from './Shortcuts'
 import { imageFilter } from '../utils/adjustments'
 import { useReader } from '../hooks/use-reader'
@@ -17,6 +18,7 @@ import { defaultPrefs, type Prefs } from '../types'
 import styles from './ReaderPage.module.scss'
 
 type Props = {
+  renderSettings?: (change: (patch: Partial<Prefs>) => void) => React.ReactNode
   autoNext?: (bookId: string) => Promise<Source | null>
   nextChapter?: NextChapter
   initialSource?: Source
@@ -27,23 +29,7 @@ type Props = {
   preferenceError?: string
 }
 
-function AdjustmentSlider({ label, value, onChange }: {
-  label: string
-  value: number
-  onChange: (value: number) => void
-}) {
-  return (
-    <label>
-      {label}
-      <span aria-hidden="true">{value}%</span>
-      <input type="range" min={50} max={150} step={5} value={value}
-        aria-valuetext={`${value}%`}
-        onChange={event => onChange(event.currentTarget.valueAsNumber)} />
-    </label>
-  )
-}
-
-export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, onBack, prefs = defaultPrefs, update, preferenceError }: Props) {
+export function ReaderPage({ renderSettings, initialSource, nextChapter, autoNext, onDisplayed, onBack, prefs = defaultPrefs, update, preferenceError }: Props) {
   const adjustmentsId = useId()
   const [localAdjustments, setLocalAdjustments] = useState({ brightness: prefs.brightness, contrast: prefs.contrast })
   const { brightness, contrast } = update ? prefs : localAdjustments
@@ -63,6 +49,19 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
       fitTo(sizing.fit)
       return autoNext(id)
     }))
+  function changeSettings(patch: Partial<Prefs>) {
+    if (patch.mode !== undefined) {
+      leavePage()
+      setMode(patch.mode)
+    } else if (patch.rtl !== undefined) {
+      leavePage()
+      setRtl(patch.rtl)
+    } else {
+      if (patch.fit) fitTo(patch.fit)
+      update?.(patch)
+    }
+  }
+
   const heldAtEnd = useRef(false)
   const first = Math.min(index, ...pages.map(page => page.index))
   const last = Math.max(index, ...pages.map(page => page.index))
@@ -176,7 +175,7 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
                 </div>
               </div>
               <ReadingMode mode={scroll ? 'continuous' : paired ? 'spread' : 'single'}
-                select={mode => { leavePage(); setMode(mode) }} />
+                select={mode => changeSettings({ mode })} />
               <div className={styles.tools}>
                 {autoNext && update && <AutoAdvanceButton enabled={!!prefs.autoAdvance}
                   toggle={() => update({ autoAdvance: !prefs.autoAdvance })} />}
@@ -193,8 +192,9 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
                   })}>Reset to default</button>
                 </div>
                 <button aria-pressed={rtl} title="Right to left" aria-label="Right to left"
-                  onClick={() => { leavePage(); setRtl(!rtl) }}><ReaderIcon name="rtl" /></button>
+                  onClick={() => changeSettings({ rtl: !rtl })}><ReaderIcon name="rtl" /></button>
                 <button title="Open comic" aria-label="Open comic" onClick={() => void select()}><ReaderIcon name="open" /></button>
+                {renderSettings?.(changeSettings)}
                 <FullscreenButton />
               </div>
             </header>
@@ -260,11 +260,7 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
                 </button>
               </div>
               <div className={styles.zoom} dir="ltr" role="group" aria-label="Page size" title="Ctrl + mouse wheel to zoom at the pointer">
-                <select aria-label="Fit" value={sizing.fit} onChange={e => {
-                  const fit = e.target.value as Fit
-                  fitTo(fit)
-                  update?.({ fit })
-                }}>
+                <select aria-label="Fit" value={sizing.fit} onChange={e => changeSettings({ fit: e.target.value as Fit })}>
                   <option value="screen">Fit screen</option>
                   <option value="width">Fit width</option>
                   <option value="height">Fit height</option>

@@ -173,14 +173,23 @@
     }
   }
   @media (max-width: 64rem) { .modes button span { display: none; } }
-  @media (max-width: 40rem) {
+  @media (max-width: 47rem) {
     grid-template-columns: 1fr auto;
     .modes { grid-column: 1 / -1; grid-row: 2; }
     .modes button span { display: inline; }
     .modes > button { padding: 0 .25rem; font-size: .8rem; }
     .book { gap: .25rem; }
   }
-  @media (max-width: 25rem) { .modes button span { display: none; } }
+  @media (max-width: 29rem) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .35rem;
+    .book > div { display: flex; flex: 1; align-items: center; gap: .5rem; }
+    .book strong { margin-right: auto; }
+    .book .build { white-space: nowrap; }
+    .tools { width: 100%; justify-content: space-between; }
+    .modes { grid-row: 3; }
+    .modes button span { display: none; }
+  }
 }
 
 .keys {

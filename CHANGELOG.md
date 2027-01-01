@@ -4,6 +4,8 @@
 
 ### Added
 
+- Open Settings from the library or reader to change reading preferences, appearance and keyboard shortcuts in one place. The reader toolbar still offers quick controls.
+
 - Remap page turns from the reader toolbar. Custom keys follow the reading direction and persist across restarts. Reset shortcuts independently of other reader settings.
 
 - Open **Statistics** in the library to see active reading time, unique pages and completed books tracked on this device.

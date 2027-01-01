@@ -63,6 +63,8 @@ The first launch upgrades the local library to IndexedDB version 3. If Chrome re
 
 ## Reader controls
 
+Open **Settings** using the sliders icon beside Statistics in the library or beside Fullscreen in the reader. Reading mode, page fit, direction, auto-advance, image adjustments and shortcuts apply immediately and save locally. Choose **Done** or press Escape to return. During shortcut capture, the first Escape cancels the key change.
+
 Use the top switch to choose **Single page**, **Two pages** or **Continuous**. The back arrow returns to the library. The top-right icons adjust brightness and contrast, switch reading direction, open a comic and toggle fullscreen. Hover over an icon to see its label.
 
 Select the **keyboard icon** to change page turns for all comics. Choose **Turn left** or **Turn right**, then press one character or arrow key without modifiers. Press Escape to cancel capture or **Done** to return to reading. Right-to-left mode reverses the turns. Chrome saves each accepted key locally across restarts. **Reset shortcuts** restores the Left and Right arrows while keeping your other preferences.

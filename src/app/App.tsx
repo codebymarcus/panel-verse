@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { findNextComic, getCover, LibraryPage, selectImports, type LibraryContext } from '@/features/library'
 import type { Source } from '@/lib/files/source'
 import { ReaderPage } from '@/features/reader'
+import { Settings } from './Settings'
 import { usePreferences } from './use-preferences'
 import { openBook, resumeBook } from './open-book'
 import { advancePastEnd } from './chapters'
@@ -68,7 +69,7 @@ export function App() {
     return () => { cancelled = true }
   }, [pending])
   if (!prefs || pending) return null
-  if (!source) return <LibraryPage folderId={folderId} onFolder={setFolderId}
+  if (!source) return <LibraryPage settings={<Settings prefs={prefs} update={update} error={error} />} folderId={folderId} onFolder={setFolderId}
     startup={startup} recoveryId={recoveryId} context={context} onOpen={(comic, snapshot) => {
       setRecoveryId(undefined)
       setStartup(false)
@@ -76,6 +77,7 @@ export function App() {
       setSource(comic)
     }} onImport={selectImports} openBook={openBook} />
   return <ReaderPage initialSource={source} nextChapter={nextChapter} autoNext={advancePastEnd}
+    renderSettings={change => <Settings prefs={prefs} update={change} error={error} />}
     onDisplayed={rememberDisplay}
     onBack={() => { rememberTab(); setSource(null) }}
     prefs={prefs} update={update} preferenceError={error} />

@@ -35,9 +35,13 @@
     grid-template-columns: minmax(0, 1fr) auto;
     gap: .25rem;
     small { grid-column: 1; font-size: .65rem; }
-    > button { grid-column: 2; grid-row: 1 / 3; }
+    .actions { grid-column: 2; grid-row: 1 / 3; }
+  }
+  @media (max-width: 23rem) {
+    .actions { grid-column: 1 / -1; grid-row: 3; margin-top: .5rem; }
   }
 }
+.actions { display: flex; gap: .5rem; }
 .brand {
   gap: .65rem;
   font-weight: 750;

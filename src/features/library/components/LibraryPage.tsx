@@ -30,7 +30,7 @@ function savedView(): LibraryView {
   catch { return 'grid' }
 }
 
-export function LibraryPage({ onOpen, onImport, openBook, startup = false, recoveryId, folderId, onFolder, context }: LibraryPageProps) {
+export function LibraryPage({ settings, onOpen, onImport, openBook, startup = false, recoveryId, folderId, onFolder, context }: LibraryPageProps) {
   const reduced = useReducedMotion()
   const [view, setView] = useState(() => context?.view ?? savedView())
   const [limit, setLimit] = useState(context?.limit ?? batchSize)
@@ -255,7 +255,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, recov
           Panel Verse
         </div>
         <small title="Version and Git commit">{import.meta.env.VITE_BUILD_LABEL}</small>
-        <ReadingStats />
+        <div className={styles.actions}><ReadingStats />{settings}</div>
       </header>
       <div className={styles.content}>
         <div className={styles.heading}>

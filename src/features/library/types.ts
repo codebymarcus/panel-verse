@@ -11,6 +11,7 @@ export type LibraryContext = {
 }
 
 export type LibraryPageProps = {
+  settings?: React.ReactNode
   recoveryId?: string
   folderId?: string
   onFolder(id?: string): void
