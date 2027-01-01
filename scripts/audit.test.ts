@@ -24,7 +24,18 @@ test('accepts local scripts and the nested Vite worker URL', async () => {
   await expect(audit(dir)).resolves.toBeUndefined()
 })
 
+test('a decoder worker must reference a packaged WebAssembly binary', async () => {
+  await put('assets/archive.worker.js', 'new URL("./decoder.wasm", import.meta.url)')
+  await expect(audit(dir)).rejects.toThrow(/decoder\.wasm/)
+  await put('assets/decoder.wasm', 'fixture')
+  await expect(audit(dir)).resolves.toBeUndefined()
+})
+
 test.each([
+  ['assets/archive.worker.js', 'new URL("https://example.com/decoder.wasm", import.meta.url)'],
+  ['assets/archive.worker.js', 'new URL("../../decoder.wasm", import.meta.url)'],
+  ['assets/archive.worker.js', 'new URL("./decoder.wasm", base)'],
+  ['assets/archive.worker.js', 'fetch("https://example.com/decoder.wasm")'],
   ['index.html', '<script src="https://example.com/app.js"></script>'],
   ['index.html', '<script src="//example.com/app.js"></script>'],
   ['index.html', '<script>alert(1)</script>'],

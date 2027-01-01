@@ -41,6 +41,11 @@ function inspectScript(file, source, local) {
     if (ts.isNewExpression(node) || ts.isCallExpression(node)) {
       const name = ts.isPropertyAccessExpression(node.expression) ? node.expression.name.text : node.expression.getText(tree)
       const args = node.arguments ?? []
+      if (ts.isNewExpression(node) && name === 'URL' && args[0] &&
+          ts.isStringLiteralLike(args[0]) && /\.wasm(?:[?#]|$)/i.test(args[0].text)) {
+        check(args[1]?.getText(tree) === 'import.meta.url', file + ': unknown WebAssembly URL base')
+        local(file, args[0].text)
+      }
       const worker = ts.isNewExpression(node) && ['Worker', 'SharedWorker'].includes(name)
       const serviceWorker = name === 'register' && node.expression.getText(tree).includes('serviceWorker')
       if (worker || serviceWorker || name === 'addModule' || node.expression.kind === ts.SyntaxKind.ImportKeyword) {
