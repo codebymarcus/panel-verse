@@ -555,3 +555,15 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~
+
+## PDF.js 6.5.438
+
+Mozilla and the PDF.js contributors, Apache-2.0 (full text above). The display and worker modules are distributed unchanged from https://www.npmjs.com/package/pdfjs-dist/v/6.5.438.
+
+The extension includes the following notices alongside the corresponding resources.
+
+- Adobe character maps — pdf/cmaps/LICENSE
+- Foxit fonts — pdf/standard_fonts/LICENSE_FOXIT
+- Liberation Sans 2.1.5 — pdf/standard_fonts/LICENSE_OFL. These unmodified SIL Open Font License 1.1 fonts from https://deb.debian.org/debian/pool/main/f/fonts-liberation2/fonts-liberation2_2.1.5-1_all.deb replace the older Liberation files from pdfjs-dist.
+- ICC profile — pdf/iccs/LICENSE
+- JBIG2, OpenJPEG and qcms — pdf/wasm/LICENSE_JBIG2, LICENSE_OPENJPEG, LICENSE_QCMS, LICENSE_PDFJS_JBIG2, LICENSE_PDFJS_OPENJPEG and LICENSE_PDFJS_QCMS

@@ -1,7 +1,8 @@
 // @vitest-environment node
-import { mkdtemp, mkdir, rm, writeFile, copyFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, rm, writeFile, copyFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+
+import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { audit } from './audit.mjs'
 
@@ -23,7 +24,19 @@ beforeEach(async () => {
 afterEach(() => rm(dir, { recursive: true, force: true }))
 
 test('accepts local scripts and the nested Vite worker URL', async () => {
+  const assets = JSON.parse(await readFile('scripts/pdf-assets.json', 'utf8'))
+  await expect(audit(dir)).rejects.toThrow(/Missing PDF asset/)
+  for (const name of Object.keys(assets)) {
+    const source = /\.ttf$|LICENSE_OFL$/.test(name)
+      ? 'vendor/pdf-fonts/' + name.split('/')[1]
+      : 'node_modules/pdfjs-dist/' + name
+    const dest = join(dir, 'pdf', name)
+    await mkdir(dirname(dest), { recursive: true })
+    await copyFile(source, dest)
+  }
   await expect(audit(dir)).resolves.toBeUndefined()
+  await put('pdf/build/pdf.worker.min.mjs', 'modified')
+  await expect(audit(dir)).rejects.toThrow(/PDF asset hash/)
 })
 
 test('a decoder worker must reference a packaged WebAssembly binary', async () => {

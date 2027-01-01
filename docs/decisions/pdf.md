@@ -46,3 +46,13 @@ $env:PDF_CHROME = 'C:\path\to\chrome.exe'
 node tests/pdf-probe.mjs
 npm.cmd run test:run -- src/lib/pages/pdf-probe.test.ts scripts/audit.test.ts
 ```
+
+## Task 08 implementation
+
+The adapter loads PDF.js on demand and passes an explicit module worker to PDFWorker.create. The production build copies 200 SHA-256-pinned files listed in scripts/pdf-assets.json, including the license files. The PDF.js display and worker scripts remain unchanged. The four Liberation Sans files are replaced with unmodified SIL OFL 1.1 versions from Debian fonts-liberation2 2.1.5-1. See THIRD_PARTY_NOTICES.md for provenance. The extension policy and permissions are unchanged.
+
+A 256 MiB input ceiling precedes reading the file. The adapter serializes renders per document at up to two pixels per PDF unit, limited to 8192 per side and 24 million pixels. Cached output is owned by the caller. PNG encoding and PDF.js internals can allocate more than the canvas itself. Close cancels active work, releases the canvas and gives the document up to 500 ms to clear fonts and caches before forced worker termination.
+
+With the environment above, run `npm.cmd run build` and then `node tests/pdf-package.mjs`. This checks the built adapter directly in the unpacked extension, including an encrypted PDF generated with PDFKit 0.21.0, password test. The generated four-page fixture adds a green final page with Times text to the original probe. A second fixture has an 8192 × 3072 JPEG. PDF.js 6.5.438 can report its size violation on the worker stream while resolving the render with a blank canvas. The adapter checks that message and rejects the page. Recheck this behavior and the pinned resources on upgrades.
+
+Task 09 still needs public integration checks. The fixtures do not exercise every embedded font, CMap, JBIG2 or JPEG 2000 variant.

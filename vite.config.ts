@@ -4,6 +4,13 @@ import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+const pdfAssets = JSON.parse(readFileSync('scripts/pdf-assets.json', 'utf8'))
+function pdfAsset(file: string) {
+  return readFileSync(/\.ttf$|LICENSE_OFL$/.test(file)
+    ? 'vendor/pdf-fonts/' + file.split('/')[1]
+    : 'node_modules/pdfjs-dist/' + file)
+}
+
 function revision() {
   try {
     return execFileSync('git', ['rev-parse', '--verify', 'HEAD'], {
@@ -29,6 +36,31 @@ export default defineConfig({
     },
   },
   plugins: [react(), {
+    name: 'serve-pdf-assets',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/pdf', (req, res, next) => {
+        const file = req.url?.slice(1)
+        if (!file || !Object.hasOwn(pdfAssets, file)) return next()
+        const type = file.endsWith('.wasm') ? 'application/wasm'
+          : file.endsWith('.js') || file.endsWith('.mjs') ? 'text/javascript' : 'application/octet-stream'
+        res.setHeader('Content-Type', type)
+        res.end(pdfAsset(file))
+      })
+    },
+  }, {
+    name: 'local-pdf-assets',
+    apply: 'build',
+    enforce: 'pre',
+    resolveId(id) {
+      if (id === 'pdfjs-dist') return { id: '../pdf/build/pdf.min.mjs', external: true }
+    },
+    generateBundle() {
+      for (const file of Object.keys(pdfAssets)) {
+        this.emitFile({ type: 'asset', fileName: 'pdf/' + file, source: pdfAsset(file) })
+      }
+    },
+  }, {
     name: 'bundle-license-notices',
     generateBundle() {
       const fileName = 'THIRD_PARTY_NOTICES.md'

@@ -6,6 +6,8 @@ import { URL } from 'node:url'
 import { JSDOM } from 'jsdom'
 import ts from 'typescript'
 
+const pdfAssets = JSON.parse(await readFile(new URL('./pdf-assets.json', import.meta.url), 'utf8'))
+
 function check(condition, message) {
   if (!condition) throw new Error(message)
 }
@@ -51,7 +53,10 @@ function inspectScript(file, source, local) {
       const worker = ts.isNewExpression(node) && ['Worker', 'SharedWorker'].includes(name)
       const serviceWorker = name === 'register' && node.expression.getText(tree).includes('serviceWorker')
       if (worker || serviceWorker || name === 'addModule' || node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-        scriptPath(args[0])
+        // A literal Worker URL resolves against the document, unlike import.meta.url.
+        if (worker && args[0] && ts.isStringLiteralLike(args[0]) && args[0].text === './pdf/build/pdf.worker.min.mjs') {
+          local('index.html', args[0].text, true)
+        } else scriptPath(args[0])
       }
       if (name === 'importScripts') args.forEach(scriptPath)
       if (name === 'getURL' && args.length && ts.isStringLiteralLike(args[0])) local('manifest.json', args[0].text)
@@ -82,7 +87,7 @@ export async function audit(dir) {
   const policy = manifest.content_security_policy
   check(policy?.extension_pages === "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';" &&
     Object.keys(policy).length === 1, 'Unexpected extension policy')
-  const binaries = [...files].filter(file => /\.wasm$/i.test(file))
+  const binaries = [...files].filter(file => !file.startsWith('pdf/') && /\.wasm$/i.test(file))
   check(binaries.length === 1, 'Expected one local decoder')
   const digest = createHash('sha256').update(await readFile(join(root, binaries[0]))).digest('hex')
   check(digest === 'da4b3bf79199e45a8cc6ee053d7257baaec28db7985f329fe161b2aa19295b86', 'Unexpected decoder hash')
@@ -96,6 +101,11 @@ export async function audit(dir) {
 
   check(files.has('index.html'), 'Missing index.html')
   for (const file of files) {
+    // PDF.js has runtime codec imports. Accept only the reviewed byte-identical distribution.
+    if (file.startsWith('pdf/')) {
+      check(Object.hasOwn(pdfAssets, file.slice(4)), 'Unexpected PDF asset ' + file)
+      continue
+    }
     if (/\.html?$/i.test(file)) {
       const doc = new JSDOM(await read(file)).window.document
       check(!doc.querySelector('base, iframe, object, embed, meta[http-equiv]'), file + ': unexpected embedded content')
@@ -112,6 +122,12 @@ export async function audit(dir) {
   }
   const notices = await readFile(new URL('../THIRD_PARTY_NOTICES.md', import.meta.url), 'utf8')
   check(await read('THIRD_PARTY_NOTICES.md') === notices, 'Missing or stale third-party notices')
+  await Promise.all(Object.entries(pdfAssets).map(async ([name, hash]) => {
+    const file = 'pdf/' + name
+    check(files.has(file), 'Missing PDF asset ' + file)
+    const actual = createHash('sha256').update(await readFile(join(root, file))).digest('hex')
+    check(actual === hash, 'Unexpected PDF asset hash ' + file)
+  }))
 }
 
 if (import.meta.main) {

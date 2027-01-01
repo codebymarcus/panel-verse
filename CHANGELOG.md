@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- Bundled the offline PDF renderer and local fonts for upcoming PDF support. Import and direct opening remain limited to CBZ and CBR.
+
 ### Added
 
 - Import, drop and read CBR comics offline alongside CBZ. Library cards show the file format. Covers, bookmarks, progress, Locate and chapter navigation work across both formats.
