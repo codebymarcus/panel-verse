@@ -2,11 +2,12 @@
 
 ## Current checkpoint
 
-**Phase 2 is complete through Task 21.** No implementation task is in progress. Release [v0.12.0](CHANGELOG.md#0120---2027-01-01) on `phase-2/organization` includes the library card and slider changes, safe removal, offline audit and acceptance fixes.
+**Next up is Phase 3, Task 02 — Extract the shared page source.** Task 01 is complete. No implementation task is in progress.
 
-Verify the rebuilt release ID, tag and publish the branch and tag, then plan Phase 3. Native permission prompts remain a manual check in [Chrome acceptance notes](tests/manual.md). The [later roadmap](docs/superpowers/plans/2026-12-30-cbz-reader.md#later-roadmap) starts Phase 3 with a shared page source.
+Start with the [Task 02 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-02--extract-the-shared-page-source). Add the CBZ contract tests before implementing the shared adapter. Native permission prompts remain a manual check in [Chrome acceptance notes](tests/manual.md).
 
-- Last verified on 2027-01-01. Working branch `phase-2/organization`.
+- Last verified on 2027-01-01. Working branch `phase-3/extended-reader` is local. Task 01 maps all 21 tasks to the design and existing code. No runtime changes.
+- Phase 2 is complete. Release [v0.12.0](CHANGELOG.md#0120---2027-01-01) at `d67bed3` and the annotated tag were pushed to GitHub. Verified the remote branch `phase-2/organization` and peeled tag point to that commit. Chrome displayed the rebuilt ID and restored page 3 with its bookmark. No merge into main.
 - v0.12.0 passed clean install, lint, 177 tests, production build, offline audit and manifest verification. Offline Chrome for Testing verified folder import, page 3 and bookmark restoration after reload with zero remote requests observed.
 - Task 21 passed clean install, lint, 177 tests, production build, standalone audit and the Phase 1 diff check against `1597d81`. Offline Chrome for Testing verified migration, restart, mixed imports, recovery, chapters, 1,000 cards and 300-page memory checks. Fixed fractional restore rounding and stale cover jobs. Simulated picker and permission responses used real browser handles. Native prompts remain untested.
 - Task 20 added a static audit to production builds. All 175 tests passed. After matching the emitted Vite worker URL and fixing CLI output, 18 focused tests, lint and the audited production build passed.
@@ -46,6 +47,32 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | [19](docs/superpowers/plans/2026-12-30-phase-2-library.md#19--remove-a-local-library-entry-safely) | Remove one comic and its local data after confirmation. Preserve the original CBZ. | Complete |
 | [20](docs/superpowers/plans/2026-12-30-phase-2-library.md#20--audit-the-offline-package) | Automate the offline package audit after build. Check permissions, scripts, workers and dependency notices. | Complete |
 | [21](docs/superpowers/plans/2026-12-30-phase-2-library.md#21--accept-the-release-in-chrome) | Verify upgrades, offline reading, recovery and performance with 1,000 records. Record results in `tests/manual.md`. | Complete |
+
+### [Phase 3 — Extended reader](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md)
+
+| Task | Work | Status |
+| --- | --- | --- |
+| 01 | Plan Phase 3 | Complete |
+| 02 | Extract the shared page source | Next |
+| 03 | Route CBZ through the shared interface | Pending |
+| 04 | Evaluate offline CBR decoding | Pending |
+| 05 | Implement the CBR adapter | Pending |
+| 06 | Integrate CBR with the library | Pending |
+| 07 | Evaluate local PDF rendering | Pending |
+| 08 | Implement the PDF adapter | Pending |
+| 09 | Integrate PDF with the library | Pending |
+| 10 | Add brightness controls | Pending |
+| 11 | Add contrast controls | Pending |
+| 12 | Persist and reset image adjustments | Pending |
+| 13 | Measure active reading time | Pending |
+| 14 | Count pages and completed books | Pending |
+| 15 | Show local reading statistics | Pending |
+| 16 | Remap reader navigation shortcuts | Pending |
+| 17 | Validate, persist and reset shortcuts | Pending |
+| 18 | Centralize settings | Pending |
+| 19 | Stress-test supported formats | Pending |
+| 20 | Accept the offline package in Chrome | Pending |
+| 21 | Prepare the Phase 3 release | Pending |
 
 ## Extra enhancements already delivered
 
