@@ -2,14 +2,15 @@
 
 ## Unreleased
 
-### Changed
-
-- Bundled the offline PDF renderer and local fonts for upcoming PDF support. Import and direct opening remain limited to CBZ and CBR.
-
 ### Added
 
-- Import, drop and read CBR comics offline alongside CBZ. Library cards show the file format. Covers, bookmarks, progress, Locate and chapter navigation work across both formats.
+- Import, drop and read PDFs offline, with cached covers, bookmarks and chapter navigation across PDF, CBZ and CBR. The extension includes PDF.js and local fonts. Unlocked PDFs up to 256 MiB are supported.
+- Import, drop and read CBR comics offline alongside CBZ. Library cards show the file format. Covers, bookmarks, progress, Locate and chapter navigation work across all three formats.
 - CBR decoding uses a bundled local WebAssembly worker. The extension still requires only storage permission.
+
+### Changed
+
+- Folder sync explains when a file has changed and asks whether to keep its history and bookmarks. Files in different formats are no longer matched as possible renames based on size and date.
 
 ## [0.12.0] - 2027-01-01
 

@@ -1,6 +1,6 @@
 # Comic Reader
 
-Offline Chrome extension for local CBZ and CBR comics. Files stay on this device. The reader never uploads or modifies originals.
+Offline Chrome extension for local CBZ, CBR and PDF comics. Files stay on this device. The reader never uploads or modifies originals.
 
 ## Local setup
 
@@ -13,9 +13,13 @@ New tabs start in **Two pages** mode until you choose another layout. Chrome rem
 
 CBR supports single-volume, unencrypted RAR4 and RAR5 archives up to 256 MiB, with up to 10,000 entries and 128 MiB per page. Solid archives may take longer to seek or exceed the 64 MiB decoder workspace. If that happens, use a non-solid copy or repack with a smaller dictionary.
 
-Choose **Import Folder** to scan a directory and its subfolders for .cbz and .cbr files. The reader asks for read access only. It shows the current path and counts as files are processed. **Cancel** stops the scan and keeps completed imports. Choose the same folder again to pick up remaining files. Files that could not be read appear under **Show errors**.
+PDF supports unlocked files up to 256 MiB. Pages render locally as images, with a limit of 24 million pixels and 8192 pixels per side. Embedded images above 24 million pixels can prevent a page from rendering. Interactive forms, annotations, links and PDF scripts are disabled.
 
-Choose **Import Files** in Library and select one or more CBZ or CBR files. The library stores local references and metadata. Import checks the file extension and access. The reader checks the archive contents when you open it. Selecting the same linked file again counts it as existing. Two files with the same name in different folders can have separate entries.
+If you replace a comic with a shorter edition, run **Sync All**. Confirm only if the replacement is the same comic. Bookmarks beyond the new last page remain listed as **Unavailable** and can still be removed.
+
+Choose **Import Folder** to scan a directory and its subfolders for .cbz, .cbr and .pdf files. The reader asks for read access only. It shows the current path and counts as files are processed. **Cancel** stops the scan and keeps completed imports. Choose the same folder again to pick up remaining files. Files that could not be read appear under **Show errors**.
+
+Choose **Import Files** in Library and select one or more CBZ, CBR or PDF files. The library stores local references and metadata. Import checks the file extension and access. The reader checks the file contents when you open it. Selecting the same linked file again counts it as existing. Two files with the same name in different folders can have separate entries.
 
 Click a comic cover or **Read** to open it. Chrome may ask you to allow read access again after a restart or extension reload. If the file moved or access is unavailable, choose **Locate** on its card and select the original comic. Confirm the link only if it is the same comic. Its saved position stays with the library entry.
 
@@ -81,7 +85,7 @@ Run `npm run lint` and `npm run test:run` after installing dependencies. For the
 
 `npm run build` ends with a static offline audit. Run `node scripts/audit.mjs dist` to repeat it without rebuilding. The audit checks the manifest, local HTML resources, emitted JavaScript and worker references, and the packaged license notices. It allows React diagnostic links and XML namespaces. The archive bundle includes configurable zip.js loaders. The reader disables nested zip.js workers and supplies no external codec URLs. Static checks cannot establish every runtime URL, so verify network activity in Chrome during acceptance testing.
 
-React, React DOM, Scheduler, Framer Motion, Motion DOM and Motion Utils use the MIT license. zip.js uses the BSD 3-Clause license. The CBR worker uses the Apache-2.0 rars decoder and a local WebAssembly binary verified by the offline audit. See the [decoder decision](docs/decisions/cbr.md) for limits and dependencies. The internal PDF adapter packages PDF.js, local fonts and codecs. See the [PDF decision](docs/decisions/pdf.md) for the asset inventory and verification steps. The build includes [the copyright notices and license terms](THIRD_PARTY_NOTICES.md) in `dist`.
+React, React DOM, Scheduler, Framer Motion, Motion DOM and Motion Utils use the MIT license. zip.js uses the BSD 3-Clause license. The CBR worker uses the Apache-2.0 rars decoder and a local WebAssembly binary verified by the offline audit. See the [decoder decision](docs/decisions/cbr.md) for limits and dependencies. The PDF adapter packages PDF.js, local fonts and codecs. See the [PDF decision](docs/decisions/pdf.md) for the asset inventory and verification steps. The build includes [the copyright notices and license terms](THIRD_PARTY_NOTICES.md) in `dist`.
 
 ## Release checklist
 

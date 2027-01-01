@@ -1,5 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { comicTitle } from '@/lib/pages/formats'
 import { openDb } from '@/lib/storage/db'
 import { updateBook } from '@/lib/storage/catalog'
 import { savePosition, loadPosition } from '@/lib/storage/progress'
@@ -140,4 +141,33 @@ test('changes invalidate covers and page counts', async () => {
   await new Promise(resolve => { count.onsuccess = resolve })
   expect(count.result).toBe(0)
   check.close()
+})
+
+test('PDF rescan keeps same-stem comics separate and preserves a confirmed replacement ID', async () => {
+  expect(comicTitle('Story.PDF')).toBe('Story')
+  files.push('first.PDF', 'first.cbr')
+  expect(await sync()).toMatchObject({ added: 2, unchanged: 1 })
+  expect(await sync()).toMatchObject({ added: 0, unchanged: 3 })
+  const find = async () => (await importedBooks()).find(book => book.name === 'first.PDF')!
+  const pdf = await find()
+  expect(pdf.bookId).not.toBe(bookId)
+  expect(pdf.title).toBe('first')
+  files = ['first.PDF']
+  replacement = true
+  modified++
+  const ask = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  expect(await sync()).toMatchObject({ updated: 1 })
+  expect(ask).toHaveBeenCalledOnce()
+  expect(ask).toHaveBeenCalledWith(expect.stringMatching(/first\.PDF.*changed.*bookmarks/i))
+  expect(await find()).toMatchObject({ bookId: pdf.bookId, lastModified: modified })
+  expect(await loadPosition(bookId)).toMatchObject({ index: 6 })
+})
+
+test('a PDF with matching size and date is not a renamed CBZ', async () => {
+  files = ['first.pdf']
+  const ask = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  expect(await sync()).toMatchObject({ added: 1, missing: 1 })
+  expect(ask).not.toHaveBeenCalled()
+  const books = await importedBooks()
+  expect(books.find(book => book.name === 'first.pdf')?.bookId).not.toBe(bookId)
 })

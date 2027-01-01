@@ -12,11 +12,10 @@ export interface PageSource {
 
 export async function openPageSource(file: File, signal?: AbortSignal): Promise<PageSource> {
   signal?.throwIfAborted()
-  // Internal only until library integration registers PDF.
-  if (/\.pdf$/i.test(file.name)) return (await import('./pdf')).openPdf(file, signal)
   switch (formatOf(file.name)) {
     case 'cbz': return openArchive(file, signal)
     case 'cbr': return openCbr(file, signal)
+    case 'pdf': return (await import('./pdf')).openPdf(file, signal)
     case undefined: throw new Error(`Unsupported file format. Choose a ${comicFormats} file.`)
   }
 }

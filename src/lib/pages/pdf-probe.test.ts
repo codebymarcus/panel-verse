@@ -1,11 +1,6 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process'
 import { expect, test } from 'vitest'
-import { formatOf } from './formats'
-
-test('PDF stays unavailable during evaluation', () => {
-  expect(formatOf('probe.pdf')).toBeUndefined()
-})
 
 // The optional browser setup is documented in docs/decisions/pdf.md.
 test.skipIf(!process.env.PDF_PROBE_DIR)('renders only requested PDF pages locally and cancels work', () => {

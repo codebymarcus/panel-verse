@@ -35,7 +35,7 @@ test('keeps the native handle with the selected file', async () => {
 test('fallback accepts a file and handles cancellation on a later selection', async () => {
   vi.stubGlobal('showOpenFilePicker', undefined)
   vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementationOnce(function (this: HTMLInputElement) {
-    expect(this.accept).toBe('.cbz,.cbr')
+    expect(this.accept).toBe('.cbz,.cbr,.pdf')
     Object.defineProperty(this, 'files', { value: [comic] })
     this.dispatchEvent(new Event('change'))
   }).mockImplementationOnce(function (this: HTMLInputElement) {
@@ -51,13 +51,13 @@ test('rejects empty, multiple and unsupported drops', () => {
   }
 })
 
-test('the native picker and a single drop accept CBR', async () => {
-  const file = new File([], 'Issue.CBR')
+test.each(['Issue.CBR', 'Story.PDF'])('the native picker and a single drop accept %s', async name => {
+  const file = new File([], name)
   const picker = vi.fn().mockResolvedValue([file])
   vi.stubGlobal('showOpenFilePicker', picker)
   expect((await pick())?.file).toBe(file)
   expect(picker.mock.calls[0][0].types[0].accept).toEqual({
-    'application/zip': ['.cbz'], 'application/vnd.rar': ['.cbr'],
+    'application/zip': ['.cbz'], 'application/vnd.rar': ['.cbr'], 'application/pdf': ['.pdf'],
   })
   expect(fromDrop([file] as unknown as FileList).file).toBe(file)
 })

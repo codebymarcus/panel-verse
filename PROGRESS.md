@@ -2,11 +2,12 @@
 
 ## Current checkpoint
 
-**Next up is Phase 3, Task 09 — Integrate PDF with the library.** Task 08 is complete. No implementation task is in progress.
+**Next up is Phase 3, Task 10 — Add brightness controls.** Task 09 is complete. No implementation task is in progress.
 
-Start with the [Task 09 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-09--integrate-pdf-with-the-library). Move the internal PDF dispatch into the registry, verify first-page covers, shorter replacements and unavailable bookmarks, then test mixed-format navigation, layouts and resume offline.
+Start with the [Task 10 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-10--add-brightness-controls). Add a keyboard-accessible brightness slider from 50% to 150% in 5% steps. Keep 100% neutral and adjust only reading images.
 
 - Last verified on 2027-01-01. Working branch `phase-3/extended-reader` is local. Task 01 maps all 21 tasks to the design and existing code. No runtime changes.
+- Task 09 enabled PDF in the format registry, file picker, drops and folder scans. Initial tests failed on PDF title and drop handling. Added cover and rescan checks, clarified replacement confirmation and excluded other formats from size/date rename suggestions. All 37 focused and 227 total tests including both optional browser probes passed, plus lint, production build and offline audit. Offline Chrome 161 with generated comics and simulated picker selections verified five cached WebP covers after two imports, CBZ → PDF → CBR → PDF → CBZ handoffs, direct open, drop, 125% zoom, RTL spreads and continuous resume at page 3 after reload. Declining then confirming a four-to-two-page replacement kept distinct same-stem IDs, resumed at page 2 and left page 4 marked Unavailable. No HTTP requests observed. Updated README and Unreleased. Test by reloading dist, importing a mixed folder, bookmarking the last PDF page and syncing a shorter test edition.
 - Task 08 implemented the [offline PDF adapter](docs/decisions/pdf.md#task-08-implementation) and audited 200 local resources, including OFL Liberation Sans 2.1.5. The focused test initially failed on the missing module. All 7 adapter and 223 full tests with both Chrome probes passed, plus lint, build, offline audit and the packaged Chrome test. The latter verified first and last page pixels, rotation, repeated 6000 × 4000 PNG output, rejection of damaged and locked files, cancellation, reopening, released canvas, zero remaining workers and no HTTP requests. Fixed a blank-page result for oversized images by checking the worker error and verified the next page renders. The limit covers the surface, not total process memory. Unreleased records packaging. PDF stays unavailable in the library until Task 09.
 - Task 07 selected pdfjs-dist 6.5.438 after an isolated offline unpacked Chrome 161 probe. The initial test failed on the missing probe. The generated PDF rendered only the requested page, honored rotation, capped the large JPEG page at 24 million pixels and reopened after render cancellation. No remote requests, controls, dialogs or navigation observed. The decision records asset inventory, timing, reproduction and remaining font, codec and memory checks. All 32 focused tests and 216 full tests with both Chrome probes passed, plus lint, build and offline audit. No production dependency, UI or permission change and no changelog entry.
 - Task 06 enabled CBR in the shared registry for import, drop, scanning, Locate and reading. Cards show format alongside progress. Import and scan tests initially failed on unsupported CBR. All 18 focused tests and 211 total tests including the Chrome probe passed, plus lint, production build and offline audit. Offline Chrome 161 with generated files and simulated picker selections verified two imports with three covers, CBZ to CBR to CBZ handoffs, matching Story stems with distinct IDs, cancelled Locate, successful CBR relink and a page 2 bookmark after browser restart. No remote requests observed. A generated 32-page 1600 × 2400 JPEG solid RAR5 issue (105 MiB, 8 MiB dictionary) opened in 204 ms and decoded its last page in 598 ms. The default dictionary variant exceeded the 64 MiB workspace, now explained in the error message. No real-world full issue was available in the workspace. Updated Unreleased and README. Test by reloading dist and importing a mixed folder twice, checking format labels and bookmarking a CBR before reopening.
@@ -67,8 +68,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 06 | Integrate CBR with the library | Complete |
 | 07 | [Evaluate local PDF rendering](docs/decisions/pdf.md) | Complete |
 | 08 | Implement the PDF adapter | Complete |
-| 09 | Integrate PDF with the library | Next |
-| 10 | Add brightness controls | Pending |
+| 09 | Integrate PDF with the library | Complete |
+| 10 | Add brightness controls | Next |
 | 11 | Add contrast controls | Pending |
 | 12 | Persist and reset image adjustments | Pending |
 | 13 | Measure active reading time | Pending |

@@ -4,7 +4,7 @@ import { comicTitle, formatOf } from './formats'
 test('recognizes a final comic extension regardless of case', () => {
   expect(formatOf('Case.CBZ')).toBe('cbz')
   expect(formatOf('Book.CbZ')).toBe('cbz')
-  for (const name of ['old.cbr.tmp', 'Book.pdf', 'Book.cbz.tmp', 'cbz', 'filecbz', '']) {
+  for (const name of ['old.cbr.tmp', 'Book.pdf.zip', 'Book.cbz.tmp', 'cbz', 'filecbz', '']) {
     expect(formatOf(name)).toBeUndefined()
     expect(comicTitle(name)).toBe(name)
   }

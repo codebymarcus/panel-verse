@@ -1,4 +1,4 @@
-import { comicTitle } from '@/lib/pages/formats'
+import { comicTitle, formatOf } from '@/lib/pages/formats'
 import { fileMetadata } from '@/lib/files/source'
 import { openDb } from '@/lib/storage/db'
 import { readBooks, type Book } from '@/lib/storage/catalog'
@@ -90,7 +90,7 @@ async function reconcile(db: IDBDatabase, root: Root, files: ScannedFile[], resu
       }
       if (!book && complete) {
         const possible = absent.filter(b => !seen.has(b.bookId) &&
-          b.size === file.size && b.lastModified === file.lastModified)
+          formatOf(b.name) === formatOf(file.name) && b.size === file.size && b.lastModified === file.lastModified)
         if (possible.length === 1) {
           book = possible[0]
           uncertain = true
@@ -103,7 +103,10 @@ async function reconcile(db: IDBDatabase, root: Root, files: ScannedFile[], resu
         result.errors.push(path + ' — Run Sync Folder to confirm a possible replacement.')
         continue
       }
-      if (!window.confirm(`Is “${path}” the same comic as “${book.relativePath}”? Choose OK to keep its history or Cancel to leave the saved comic untouched.`)) {
+      const question = path === book.relativePath
+        ? `“${path}” has changed. Is it still the same comic?`
+        : `Is “${path}” the same comic as “${book.relativePath}”?`
+      if (!window.confirm(question + ' Choose OK to keep its history and bookmarks or Cancel to leave the saved comic untouched.')) {
         result.failed++
         result.errors.push(path + ' — Link skipped. History preserved.')
         continue

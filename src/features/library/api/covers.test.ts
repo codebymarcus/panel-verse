@@ -97,16 +97,16 @@ test('browsing never prompts and a broken cover releases the archive', async () 
   expect(close).toHaveBeenCalledOnce()
 })
 
-test('reduces the first CBR page and caches it for offline access', async () => {
-  const cbr = { ...book, name: 'Story.CBR' }
+test.each(['Story.CBR', 'Story.PDF'])('reduces the first page of %s and caches it for offline access', async name => {
+  const item = { ...book, name }
   const db = await openDb()
-  await writeBook(db, cbr)
+  await writeBook(db, item)
   db.close()
   const page = vi.fn(async () => new Blob())
   const close = vi.fn()
   vi.mocked(openPageSource).mockResolvedValue({ page, count: 2, close })
-  expect(await getCover(cbr, signal, new File(['data'], cbr.name, { lastModified: 1 }))).toBeTruthy()
-  expect(await getCover(cbr, signal)).toBeTruthy()
+  expect(await getCover(item, signal, new File(['data'], item.name, { lastModified: 1 }))).toBeTruthy()
+  expect(await getCover(item, signal)).toBeTruthy()
   expect(page.mock.calls).toEqual([[0]])
   expect(close).toHaveBeenCalledOnce()
 })

@@ -189,7 +189,7 @@ test('prevents drop navigation and preserves the selection across cancellation a
   expect(screen.getByRole('img')).toBe(original)
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByText('Original.cbz')).toBeVisible()
-  fireEvent.drop(main, { dataTransfer: { files: [new File([], 'wrong.pdf')] } })
+  fireEvent.drop(main, { dataTransfer: { files: [new File([], 'wrong.epub')] } })
   expect(screen.getByRole('alert')).toHaveTextContent(/one CBZ/i)
   expect(screen.getByText('Original.cbz')).toBeVisible()
   picker.mockResolvedValueOnce([{ getFile: async () => new File([], 'Next.CBZ') }])
@@ -352,4 +352,11 @@ test('turns pages by keyboard, buttons, edge clicks and slider without crossing 
   slider.focus()
   expect(fireEvent.keyDown(slider, { key: 'ArrowLeft' })).toBe(true)
   expect(slider).toHaveValue('9')
+})
+
+test('dropping a PDF resumes at the last valid page of a shorter edition', async () => {
+  vi.mocked(loadPosition).mockResolvedValueOnce({ bookId: 'book-id', index: 15, offset: 0 })
+  render(<ReaderPage />)
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Story.PDF')] } })
+  expect(await screen.findByAltText('Page 10 of 10')).toBeVisible()
 })
