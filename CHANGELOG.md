@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [0.12.0] - 2027-01-01
+
+Reload the unpacked extension from the same folder to keep your library and preferences. No manual migration is needed.
+
 ### Added
 
 - Production builds now check for unexpected extension permissions, remote scripts, missing local resources and stale dependency notices.
