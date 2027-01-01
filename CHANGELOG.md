@@ -16,6 +16,9 @@
 
 ### Fixed
 
+- Continuous reading now preserves the saved page fraction when Chrome rounds the restored scroll position to a whole pixel.
+- Fast library scrolling no longer starts cover extraction for cards that left the viewport during file access.
+
 - Removed the gray rectangle around the reader’s page slider. The fill and thumb glide together on page turns and respond immediately while dragging or using reduced motion.
 
 ## [0.11.0] - 2026-12-31

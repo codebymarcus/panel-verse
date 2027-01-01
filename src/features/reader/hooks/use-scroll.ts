@@ -47,14 +47,19 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
     let trackWidth = 0
     let sizeMode = initialSize
     let current: Frame | undefined
+    let restored: Target | undefined
     let bookmark: { index: number; fraction: number; x: number } | undefined
 
     function update() {
       if (!height) return
       const top = viewport.scrollTop
       const center = pageAt(offsets, top + height / 2)
-      const fraction = (top + height / 2 - offsets[center]) / (offsets[center + 1] - offsets[center])
-      notify(center, Math.max(0, Math.min(1, fraction)))
+      const size = offsets[center + 1] - offsets[center]
+      const within = top + height / 2 - offsets[center]
+      // Chrome can round a restored scrollTop to the nearest pixel.
+      if (restored?.index !== center || restored.offset === undefined ||
+          Math.abs(within - restored.offset * size) > .5) restored = undefined
+      notify(center, restored?.offset ?? Math.max(0, Math.min(1, within / size)))
       const first = pageAt(offsets, top)
       const last = pageAt(offsets, top + height - 1)
       if (current?.offsets === offsets && current.first === first &&
@@ -64,6 +69,7 @@ export function useScroll(count: number, target: Target, onIndex: (index: number
     }
 
     function layout(jump?: Target, action?: Sizing) {
+      if (jump) restored = jump
       const point = action?.point
       const restore = action?.restore && bookmark
       const y = viewport.scrollTop + (point?.y ?? height / 2)

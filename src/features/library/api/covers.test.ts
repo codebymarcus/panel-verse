@@ -38,6 +38,14 @@ test('removing a comic cancels shared cover work', async () => {
   expect(await Promise.all([first, second])).toEqual([null, null])
 })
 
+test('skips extraction if a card left the viewport while opening its file', async () => {
+  let visible = true
+  const pending = getCover(book, signal, file, () => visible)
+  visible = false
+  expect(await pending).toBeNull()
+  expect(openArchive).not.toHaveBeenCalled()
+})
+
 test('overlapping views share page zero', async () => {
   const page = vi.fn(async () => new Blob())
   const close = vi.fn()

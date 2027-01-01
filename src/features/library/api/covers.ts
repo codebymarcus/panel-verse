@@ -41,7 +41,8 @@ async function save(cover: Cover) {
   }
 }
 
-type Job = { bookId: string; controller: AbortController; result: Promise<Blob | null>; viewers: number }
+type Viewer = () => boolean
+type Job = { bookId: string; controller: AbortController; result: Promise<Blob | null>; viewers: Set<Viewer> }
 const jobs = new Map<string, Job>()
 
 export function cancelCovers(bookId: string) {
@@ -52,20 +53,23 @@ export function cancelCovers(bookId: string) {
   }
 }
 
-export async function getCover(book: Book, signal: AbortSignal, selected?: File): Promise<Blob | null> {
+export async function getCover(book: Book, signal: AbortSignal, selected?: File, visible?: Viewer): Promise<Blob | null> {
   if (signal.aborted) return null
   // A manually selected file can be readable even when the stored handle isn't.
   const key = JSON.stringify([book.bookId, revision(selected ?? book), !!selected])
   let job = jobs.get(key)
   if (!job) {
     const controller = new AbortController()
-    const result = loadCover(book, controller.signal, selected)
-    job = { bookId: book.bookId, controller, result, viewers: 0 }
+    const viewers = new Set<Viewer>()
+    const result = loadCover(book, controller.signal, viewers, selected)
+    job = { bookId: book.bookId, controller, result, viewers }
     jobs.set(key, job)
   }
-  job.viewers++
+  const viewer = () => visible?.() ?? true
+  job.viewers.add(viewer)
   const release = () => {
-    if (--job.viewers === 0) {
+    job.viewers.delete(viewer)
+    if (!job.viewers.size) {
       if (jobs.get(key) === job) jobs.delete(key)
       job.controller.abort()
     }
@@ -80,7 +84,7 @@ export async function getCover(book: Book, signal: AbortSignal, selected?: File)
   }
 }
 
-async function loadCover(book: Book, signal: AbortSignal, selected?: File): Promise<Blob | null> {
+async function loadCover(book: Book, signal: AbortSignal, viewers: Set<Viewer>, selected?: File): Promise<Blob | null> {
   try {
     const saved = await cached(book.bookId)
     signal.throwIfAborted()
@@ -92,6 +96,8 @@ async function loadCover(book: Book, signal: AbortSignal, selected?: File): Prom
       file = await book.handle.getFile()
     }
     signal.throwIfAborted()
+    // Scrolling can outrun IntersectionObserver during an asynchronous file read.
+    if (![...viewers].some(visible => visible())) return null
     const archive = await openArchive(file, signal)
     try {
       const first = await archive.page(0)

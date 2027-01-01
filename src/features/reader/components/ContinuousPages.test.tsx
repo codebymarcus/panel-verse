@@ -8,6 +8,26 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+test('restoring a fractional page survives pixel rounding until the reader scrolls', () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  vi.stubGlobal('IntersectionObserver', class { observe() {} unobserve() {} disconnect() {} })
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(401)
+  const cache = createPageCache({ count: 10, page: () => new Promise<Blob>(() => {}) })
+  const onIndex = vi.fn()
+  const { unmount } = render(<ContinuousPages count={10} cache={cache} onIndex={onIndex}
+    target={{ index: 6, offset: .4 }} />)
+  const root = screen.getByRole('region')
+  root.scrollTop = Math.round(root.scrollTop)
+  fireEvent.scroll(root)
+  expect(onIndex).toHaveBeenLastCalledWith(6, .4)
+  root.scrollTop += 12
+  fireEvent.scroll(root)
+  expect(onIndex.mock.lastCall?.[1]).toBeGreaterThan(.4)
+  unmount()
+  cache.close()
+})
+
 test('only a fresh downward gesture at the bottom requests completion', async () => {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(600)
