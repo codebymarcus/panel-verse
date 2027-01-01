@@ -184,7 +184,7 @@ test('prevents drop navigation and preserves the selection across cancellation a
   expect(fireEvent.drop(main, { dataTransfer: { files: [new File([], 'Original.cbz')] } })).toBe(false)
   const original = await screen.findByRole('img')
   expect(screen.getByText('Original.cbz')).toBeVisible()
-  await userEvent.click(screen.getByRole('button', { name: 'Open CBZ' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Open comic' }))
   expect(picker).toHaveBeenCalledOnce()
   expect(screen.getByRole('img')).toBe(original)
   expect(screen.queryByRole('alert')).toBeNull()
@@ -193,7 +193,7 @@ test('prevents drop navigation and preserves the selection across cancellation a
   expect(screen.getByRole('alert')).toHaveTextContent(/one CBZ/i)
   expect(screen.getByText('Original.cbz')).toBeVisible()
   picker.mockResolvedValueOnce([{ getFile: async () => new File([], 'Next.CBZ') }])
-  await userEvent.click(screen.getByRole('button', { name: 'Open CBZ' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Open comic' }))
   expect(await screen.findByText('Next.CBZ')).toBeVisible()
   expect(screen.queryByRole('alert')).toBeNull()
 })
@@ -321,7 +321,7 @@ test('a double-click through the edge control zooms without turning or firing a 
 
 test('keeps the opening action inside the main reading area', () => {
   render(<ReaderPage />)
-  expect(screen.getByRole('main')).toContainElement(screen.getByRole('button', { name: 'Open CBZ' }))
+  expect(screen.getByRole('main')).toContainElement(screen.getByRole('button', { name: 'Open comic' }))
 })
 
 test('turns pages by keyboard, buttons, edge clicks and slider without crossing boundaries', async () => {

@@ -254,7 +254,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
       await show(restore?.index ?? 0, { continuous: continuousMode, restore })
     } catch (error) {
       if (active.current !== session) return
-      const message = error instanceof Error ? error.message : 'Cannot open this CBZ. Try another file.'
+      const message = error instanceof Error ? error.message : 'Cannot open this comic. Try another file.'
       setView({ ...empty, source, error: message })
     }
   }

@@ -53,7 +53,10 @@ function explain(error: unknown) {
   const reason = String(code) + ' ' + String(error)
   if (/volume/i.test(reason)) return multipart
   if (/password|encrypt/i.test(reason)) return encrypted
-  if (/limit|too large|workspace|dictionary|past.declared.size/i.test(reason)) return oversized
+  if (/workspace|dictionary/i.test(reason)) {
+    return 'This CBR needs too much decoder memory. Choose a non-solid copy or repack with a smaller dictionary.'
+  }
+  if (/limit|too large|past.declared.size/i.test(reason)) return oversized
   return damaged
 }
 

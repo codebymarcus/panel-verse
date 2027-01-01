@@ -1,3 +1,4 @@
+import { comicFormats } from '@/lib/pages/formats'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { fromDrop, pick } from '@/lib/files/source'
 import { libraryPages } from '@/lib/storage/progress'
@@ -162,7 +163,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, recov
       setBooks(items)
       setLoaded(true)
     }, () => {
-      if (active) setError('Could not load the library. You can still open a CBZ directly.')
+      if (active) setError('Could not load the library. You can still open a comic directly.')
     })
     return () => { active = false }
   }, [revision])
@@ -258,7 +259,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, recov
         <div className={styles.heading}>
           <h1 tabIndex={-1}>Library</h1>
           {books.length > 0 && <button disabled={busy} className={styles.secondary}
-            onClick={() => void select()}>Open CBZ</button>}
+            onClick={() => void select()}>Open comic</button>}
           <button disabled={busy} onClick={() => void startImport()}>Import Files</button>
           <button disabled={busy} className={styles.secondary} onClick={() => {
             selection.current++
@@ -280,7 +281,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, recov
         {importingFiles && <p role="status">Importing files…</p>}
         {summary && <p role="status" className={styles.summary}>
           {summary.added} added · {summary.existing} existing · {summary.failed} failed · {summary.cancelled} cancelled
-          {summary.failed > 0 && ' — Check file access and select .cbz files.'}
+          {summary.failed > 0 && ` — Check file access and select ${comicFormats} files.`}
         </p>}
         {error && <p role="alert">{error}</p>}
         {favorites.error && <p role="alert">{favorites.error}</p>}
@@ -320,7 +321,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, recov
           {visible.slice(0, limit).map((book, index) => renderBook(book, index))}
         </ul> : filtering && books.length ? <p role="status" className={styles.empty}>
           No matching comics. Try another title or clear filters.
-        </p> : current ? <p>No comics in this folder. Sync after adding CBZ files.</p>
+        </p> : current ? <p>No comics in this folder. Sync after adding {comicFormats} files.</p>
           : !books.length && !sync.roots.length && <section className={styles.empty} aria-labelledby="open-title">
           <svg width="230" viewBox="0 0 240 142" aria-hidden="true">
             <defs>
@@ -342,12 +343,12 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, recov
             <path stroke="#d1bbff" strokeWidth="3" strokeLinecap="round" d="M17 51l9 4M19 74l8-2m183-16 12-5m-10 21 10 3M111 24l-7-12m20 11 4-15m9 20 9-9"/>
           </svg>
           <h2 id="open-title">{dragging ? 'Drop your comic here' : 'Your library is empty'}</h2>
-          <p>Import files to build your library, or drop a CBZ here to read it.</p>
+          <p>Import files to build your library, or drop a {comicFormats} file here to read it.</p>
           <button disabled={busy} onClick={() => void select()}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
               <path d="M3 19V5h7l2 2h9v4M3 19l3-8h16l-3 8z"/>
             </svg>
-            Open CBZ
+            Open comic
           </button>
         </section>}
         {limit < visible.length && <button ref={more} className={styles.secondary}

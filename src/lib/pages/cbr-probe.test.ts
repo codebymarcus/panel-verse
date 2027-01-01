@@ -2,11 +2,6 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test } from 'vitest'
 import { pageIndices } from '../archive/entries'
-import { formatOf } from './formats'
-
-test('the decoder evaluation does not enable CBR imports', () => {
-  expect(formatOf('probe.cbr')).toBeUndefined()
-})
 
 // See docs/decisions/cbr.md for the isolated Chromium and RAR fixtures.
 test.skipIf(!process.env.CBR_PROBE_DIR)('decodes local RAR fixtures offline and bounds extraction', () => {

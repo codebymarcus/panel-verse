@@ -14,7 +14,7 @@ export async function reconnect(bookId: string): Promise<Source | null> {
   if (!same && source.handle) {
     for (const other of books) {
       if (other.bookId !== bookId && other.handle && await source.handle.isSameEntry(other.handle).catch(() => false)) {
-        throw Error('That file is already linked to another comic. Choose the original CBZ.')
+        throw Error('That file is already linked to another comic. Choose the original comic.')
       }
     }
   }

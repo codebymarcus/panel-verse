@@ -1,6 +1,6 @@
 # Comic Reader
 
-Offline Chrome extension for local CBZ comics. Files stay on this device. The reader never uploads or modifies originals.
+Offline Chrome extension for local CBZ and CBR comics. Files stay on this device. The reader never uploads or modifies originals.
 
 ## Local setup
 
@@ -11,13 +11,15 @@ New tabs start in **Two pages** mode until you choose another layout. Chrome rem
 
 ## Adding comics
 
-Choose **Import Folder** to scan a directory and its subfolders for .cbz files. The reader asks for read access only. It shows the current path and counts as files are processed. **Cancel** stops the scan and keeps completed imports. Choose the same folder again to pick up remaining files. Files that could not be read appear under **Show errors**.
+CBR supports single-volume, unencrypted RAR4 and RAR5 archives up to 256 MiB, with up to 10,000 entries and 128 MiB per page. Solid archives may take longer to seek or exceed the 64 MiB decoder workspace. If that happens, use a non-solid copy or repack with a smaller dictionary.
 
-Choose **Import Files** in Library and select one or more CBZ files. The library stores local references and metadata. Import checks the file extension and access. The reader checks the archive contents when you open it. Selecting the same linked file again counts it as existing. Two files with the same name in different folders can have separate entries.
+Choose **Import Folder** to scan a directory and its subfolders for .cbz and .cbr files. The reader asks for read access only. It shows the current path and counts as files are processed. **Cancel** stops the scan and keeps completed imports. Choose the same folder again to pick up remaining files. Files that could not be read appear under **Show errors**.
 
-Click a comic cover or **Read** to open it. Chrome may ask you to allow read access again after a restart or extension reload. If the file moved or access is unavailable, choose **Locate** on its card and select the original CBZ. Confirm the link only if it is the same comic. Its saved position stays with the library entry.
+Choose **Import Files** in Library and select one or more CBZ or CBR files. The library stores local references and metadata. Import checks the file extension and access. The reader checks the archive contents when you open it. Selecting the same linked file again counts it as existing. Two files with the same name in different folders can have separate entries.
 
-The library caches reduced first-page images locally. A cover may be unavailable until you grant access or locate the file. Use **Open CBZ** or drop one file for direct reading. The comic can still appear in your reading history.
+Click a comic cover or **Read** to open it. Chrome may ask you to allow read access again after a restart or extension reload. If the file moved or access is unavailable, choose **Locate** on its card and select the original comic. Confirm the link only if it is the same comic. Its saved position stays with the library entry.
+
+The library caches reduced first-page images locally. A cover may be unavailable until you grant access or locate the file. Use **Open comic** or drop one file for direct reading. The comic can still appear in your reading history.
 
 Linked files stay in their original locations. Panel Verse requests read access through Chrome's file and folder pickers. The extension uses the `storage` permission for preferences and requires no host permissions. Losing access leaves saved pages and bookmarks in your profile. Use **Locate** for a file or **Reconnect** for a folder before trying **Auto-advance** again.
 
@@ -43,15 +45,15 @@ Refreshing the reader tab reopens the current comic at its saved position. For a
 
 Opening Panel Verse in a new tab automatically resumes the last comic you successfully viewed, including after a browser restart. It restores your saved reading preferences and page or centered position in Continuous mode. If the last comic is finished or removed, the library opens without selecting an older comic.
 
-If Chrome needs permission, choose **Reconnect** to grant access or **Locate** to select the original CBZ. Dropped files without a saved handle need **Locate** after closing the tab. Confirm only if it is the same comic. Your progress stays with the original library entry.
+If Chrome needs permission, choose **Reconnect** to grant access or **Locate** to select the original comic. Dropped files without a saved handle need **Locate** after closing the tab. Confirm only if it is the same comic. Your progress stays with the original library entry.
 
 Drag-and-drop and the fallback file picker may provide only a file. If the name, size and modification date match a saved comic, confirm only when you recognize it. Cancel skips that match. If you skip all matches, the reader creates a separate record. Changing the file or moving it may prevent automatic recognition.
 
-Chrome stores settings, file references, metadata and progress locally in your profile. To erase all reader data, close the reader tabs, open `chrome://extensions`, choose **Remove** on Comic Reader and confirm. This also removes the extension. You can load `dist` again for a fresh start. Original CBZ files stay on disk.
+Chrome stores settings, file references, metadata and progress locally in your profile. To erase all reader data, close the reader tabs, open `chrome://extensions`, choose **Remove** on Comic Reader and confirm. This also removes the extension. You can load `dist` again for a fresh start. Original comic files stay on disk.
 
 ## Reader controls
 
-Use the top switch to choose **Single page**, **Two pages** or **Continuous**. The back arrow returns to the library. The top-right icons switch reading direction, open a CBZ and toggle fullscreen. Hover over an icon to see its label.
+Use the top switch to choose **Single page**, **Two pages** or **Continuous**. The back arrow returns to the library. The top-right icons switch reading direction, open a comic and toggle fullscreen. Hover over an icon to see its label.
 
 The footer groups thumbnails and bookmarks on the left, page navigation in the middle and fit and zoom on the right. Click the zoom percentage to reset it.
 

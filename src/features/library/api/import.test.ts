@@ -1,3 +1,4 @@
+import { comicTitle, formatOf } from '@/lib/pages/formats'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { resolveBook } from '@/lib/storage/db'
@@ -10,8 +11,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function comic(folder: string) {
-  const file = new File(['data'], 'Issue.CBZ', { lastModified: 123 })
+function comic(folder: string, name = 'Issue.CBZ') {
+  const file = new File(['data'], name, { lastModified: 123 })
   const handle = Object.defineProperties({ folder }, {
     isSameEntry: { value: async (other: { folder: string }) => other.folder === folder },
     getFile: { value: async () => file },
@@ -75,4 +76,15 @@ test('the file input fallback supports multi-select', async () => {
     this.dispatchEvent(new Event('change'))
   })
   expect(await selectImports()).toMatchObject({ added: 2 })
+})
+
+test('imports CBR and CBZ with matching titles as separate comics', async () => {
+  expect(formatOf('Story.CBR')).toBe('cbr')
+  expect(comicTitle('Story.CBR')).toBe('Story')
+  const files = ['Story.CBR', 'Story.cbz'].map(name => comic(name, name))
+  expect(await importFiles(files)).toMatchObject({ added: 2 })
+  expect(await importFiles(files)).toMatchObject({ existing: 2 })
+  const [first, second] = await importedBooks()
+  await savePosition({ bookId: first.bookId, index: 2, offset: 0 })
+  expect(await loadPosition(second.bookId)).toBeFalsy()
 })

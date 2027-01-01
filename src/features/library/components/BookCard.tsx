@@ -1,3 +1,4 @@
+import { formatOf } from '@/lib/pages/formats'
 import { useId, useState } from 'react'
 import { motion } from 'framer-motion'
 import type { Source } from '@/lib/files/source'
@@ -92,7 +93,7 @@ export function BookCard({ id, book, disabled, onSelect, openBook, shared, revea
         </span>
         <strong>{title}</strong>
         <span className={styles.meta} id={description + '-meta'}>
-          {[series, position].filter(Boolean).join(' · ')}
+          {[formatOf(book.name)?.toUpperCase(), series, position].filter(Boolean).join(' · ')}
         </span>
         <span className={styles.action}>{opening ? 'Opening…' : label} →</span>
       </button>

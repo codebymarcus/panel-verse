@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeAll, expect, test, vi } from 'vitest'
+import { openPageSource } from './source'
 import { openCbr } from './cbr'
 import type { Reply, Request } from '../archive/protocol'
 
@@ -90,4 +91,11 @@ test.each(['open', 'page'])('abort terminates a worker blocked on %s', async pha
   const next = await openCbr(comic('v5s'))
   expect((await next.page(0)).size).toBeGreaterThan(0)
   next.close()
+})
+
+test('rejects ZIP data disguised as a CBR through the shared reader', async () => {
+  await useDecoder()
+  const zip = new File([new Uint8Array([80, 75, 5, 6, ...Array(18).fill(0)])], 'Story.CBR')
+  await expect(openPageSource(zip)).rejects.toThrow(/RAR4 or RAR5/)
+  expect(terminate).toHaveBeenCalledOnce()
 })

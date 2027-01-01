@@ -55,3 +55,10 @@ test('cancellation preserves committed books and stops the next import', async (
   expect((await iterator.next()).done).toBe(true)
   expect(await importedBooks()).toHaveLength(1)
 })
+
+test('rescans matching CBZ and CBR stems independently', async () => {
+  const root = folder(entry('Story.cbz'), entry('Story.CBR'), entry('Story.cbr.tmp'))
+  expect((await collect(root)).map(event => event.path)).toEqual(['Story.cbz', 'Story.CBR'])
+  expect((await collect(root)).map(event => event.type)).toEqual(['existing', 'existing'])
+  expect(await importedBooks()).toHaveLength(2)
+})

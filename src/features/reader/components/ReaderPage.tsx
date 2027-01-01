@@ -111,7 +111,7 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
     onBack?.()
   }
 
-  const openButton = <button onClick={() => void select()}>Open CBZ</button>
+  const openButton = <button onClick={() => void select()}>Open comic</button>
   const build = <small className={styles.build} title="Version and Git commit">{import.meta.env.VITE_BUILD_LABEL}</small>
   return (
     <main
@@ -154,7 +154,7 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
                   toggle={() => update({ autoAdvance: !prefs.autoAdvance })} />}
                 <button aria-pressed={rtl} title="Right to left" aria-label="Right to left"
                   onClick={() => { leavePage(); setRtl(!rtl) }}><ReaderIcon name="rtl" /></button>
-                <button title="Open CBZ" aria-label="Open CBZ" onClick={() => void select()}><ReaderIcon name="open" /></button>
+                <button title="Open comic" aria-label="Open comic" onClick={() => void select()}><ReaderIcon name="open" /></button>
                 <FullscreenButton />
               </div>
             </header>
@@ -252,7 +252,7 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
                 Selected <strong>{source.file.name}</strong>
                 {!error && 'Indexing pages…'}
               </>
-            ) : 'Drop a CBZ file here or choose one from your device.'}
+            ) : 'Drop a comic file here or choose one from your device.'}
           </p>
           {(selectionError || error) && <p role="alert">{selectionError || error}</p>}
           {openButton}

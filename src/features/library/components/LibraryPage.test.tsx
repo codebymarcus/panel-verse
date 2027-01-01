@@ -36,7 +36,7 @@ test('direct reads join positions by ID and completed books only appear in histo
   expect(continuing.queryByText('Beta')).toBeNull()
   const recent = within(screen.getByRole('region', { name: /Recently Opened/ }))
   expect(recent.getByText('Finished')).toBeVisible()
-  expect(recent.getByText('Page 9')).toBeVisible()
+  expect(recent.getByText('CBZ · Page 9')).toBeVisible()
   expect(recent.getAllByRole('button', { name: /^Locate/ })[0]).toHaveAccessibleName('Locate Beta')
   expect(screen.queryByRole('list', { name: 'Imported comics' })).toBeNull()
 })

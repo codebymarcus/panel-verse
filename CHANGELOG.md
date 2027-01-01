@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-### Changed
+### Added
 
-- Bundled a local WebAssembly decoder for upcoming CBR support. The extension still requires only storage permission. Library imports remain CBZ-only.
+- Import, drop and read CBR comics offline alongside CBZ. Library cards show the file format. Covers, bookmarks, progress, Locate and chapter navigation work across both formats.
+- CBR decoding uses a bundled local WebAssembly worker. The extension still requires only storage permission.
 
 ## [0.12.0] - 2027-01-01
 
