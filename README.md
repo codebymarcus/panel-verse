@@ -55,6 +55,8 @@ Drag-and-drop and the fallback file picker may provide only a file. If the name,
 
 Chrome stores settings, file references, metadata, progress and reading time locally in your profile. Active reading time starts when a page displays in a focused, visible tab. It pauses after 60 seconds without input, on a tab change or loss of focus, and when you finish or leave the comic. Only one reader tab counts at a time. The reader saves elapsed time every 15 seconds and when timing stops. It stores totals per comic, without recording individual inputs.
 
+Choose **Statistics** in the library header to see active reading time, unique pages and completed books across the whole library. Older records that contain only reading time contribute to that total alone. Press Escape to return to the library.
+
 Reading statistics count each displayed page once per comic. In **Two pages** mode both visible pages count. In **Continuous** mode only the centered page counts. Thumbnails, previews, skipped pages and failed images do not count. Finishing a comic counts it once, even if you choose **Read Again** and finish it a second time. These counts start with this update and do not reconstruct earlier reading history.
 
 The first launch upgrades the local library to IndexedDB version 3. If Chrome reports a blocked upgrade, close other Comic Reader tabs and reopen the extension. To erase all reader data, close the reader tabs, open `chrome://extensions`, choose **Remove** on Comic Reader and confirm. This also removes the extension. You can load `dist` again for a fresh start. Original comic files stay on disk.

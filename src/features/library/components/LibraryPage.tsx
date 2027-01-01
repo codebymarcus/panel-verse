@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { fromDrop, pick } from '@/lib/files/source'
 import { libraryPages } from '@/lib/storage/progress'
 import { BookCard } from './BookCard'
+import { ReadingStats } from './ReadingStats'
 import { ReadingShelf } from './ReadingShelf'
 import type { Book } from '@/lib/storage/catalog'
 import { LibraryControls } from './LibraryControls'
@@ -254,6 +255,7 @@ export function LibraryPage({ onOpen, onImport, openBook, startup = false, recov
           Panel Verse
         </div>
         <small title="Version and Git commit">{import.meta.env.VITE_BUILD_LABEL}</small>
+        <ReadingStats />
       </header>
       <div className={styles.content}>
         <div className={styles.heading}>

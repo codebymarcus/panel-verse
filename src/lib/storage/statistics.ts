@@ -71,3 +71,30 @@ export function recordFinish(bookId: string): Promise<void> {
 export function queueFinish(tx: IDBTransaction, bookId: string) {
   modify(tx.objectStore('statistics'), bookId, complete)
 }
+
+export type ReadingTotals = { activeMs: number; pages: number; books: number }
+
+export async function readTotals(): Promise<ReadingTotals> {
+  const db = await openDb()
+  try {
+    return await new Promise<ReadingTotals>((resolve, reject) => {
+      const totals = { activeMs: 0, pages: 0, books: 0 }
+      const tx = db.transaction('statistics')
+      tx.oncomplete = () => resolve(totals)
+      tx.onabort = () => reject(tx.error ?? new Error('Could not read statistics'))
+      // Walk one book at a time so large page arrays can be released immediately.
+      const request = tx.objectStore('statistics').openCursor()
+      request.onsuccess = () => {
+        const cursor = request.result
+        if (!cursor) return
+        const row: Partial<Statistics> = cursor.value
+        totals.activeMs += row.activeMs ?? 0
+        totals.pages += row.pageIndexes?.length ?? 0
+        if (row.completed) totals.books++
+        cursor.continue()
+      }
+    })
+  } finally {
+    db.close()
+  }
+}

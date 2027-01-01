@@ -3,7 +3,7 @@ import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { openDb } from './db'
 import { finishBook, restartBook } from './progress'
-import { addReadingTime, recordFinish, recordPages, type Statistics } from './statistics'
+import { addReadingTime, readTotals, recordFinish, recordPages, type Statistics } from './statistics'
 
 let db: IDBDatabase
 beforeEach(async () => {
@@ -69,4 +69,16 @@ test('late updates never create statistics for a removed book', async () => {
   await recordPages('a', [0])
   await recordFinish('a')
   expect(await stats()).toBeUndefined()
+})
+
+test('totals include time-only records and count each book independently', async () => {
+  expect(await readTotals()).toEqual({ activeMs: 0, pages: 0, books: 0 })
+  db.transaction('statistics', 'readwrite').objectStore('statistics').put({ bookId: 'b', activeMs: 500 })
+  await addReadingTime('a', 1000)
+  await recordPages('a', [0, 1, 0, 2])
+  await recordFinish('a')
+  await recordFinish('a')
+  expect(await readTotals()).toEqual({ activeMs: 1500, pages: 3, books: 1 })
+  await recordPages('b', [0])
+  expect(await readTotals()).toEqual({ activeMs: 1500, pages: 4, books: 1 })
 })
