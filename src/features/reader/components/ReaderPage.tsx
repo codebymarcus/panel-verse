@@ -43,8 +43,12 @@ function AdjustmentSlider({ label, value, onChange }: {
 
 export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, onBack, prefs = defaultPrefs, update, preferenceError }: Props) {
   const adjustmentsId = useId()
-  const [brightness, setBrightness] = useState(100)
-  const [contrast, setContrast] = useState(100)
+  const [localAdjustments, setLocalAdjustments] = useState({ brightness: prefs.brightness, contrast: prefs.contrast })
+  const { brightness, contrast } = update ? prefs : localAdjustments
+  function adjust(change: Partial<Pick<Prefs, 'brightness' | 'contrast'>>) {
+    if (update) update(change)
+    else setLocalAdjustments(current => ({ ...current, ...change }))
+  }
   const filter = imageFilter(brightness, contrast)
   const pan = usePan()
   const { sizing, changeZoom, fitTo, leavePage, edgeClick, doubleClick } = useZoom(prefs.fit)
@@ -179,8 +183,11 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
                   <ReaderIcon name="sun" />
                 </button>
                 <div id={adjustmentsId} popover="auto" className={styles.adjustments}>
-                  <AdjustmentSlider label="Brightness" value={brightness} onChange={setBrightness} />
-                  <AdjustmentSlider label="Contrast" value={contrast} onChange={setContrast} />
+                  <AdjustmentSlider label="Brightness" value={brightness} onChange={brightness => adjust({ brightness })} />
+                  <AdjustmentSlider label="Contrast" value={contrast} onChange={contrast => adjust({ contrast })} />
+                  <button type="button" disabled={filter === 'none'} onClick={() => adjust({
+                    brightness: defaultPrefs.brightness, contrast: defaultPrefs.contrast,
+                  })}>Reset to default</button>
                 </div>
                 <button aria-pressed={rtl} title="Right to left" aria-label="Right to left"
                   onClick={() => { leavePage(); setRtl(!rtl) }}><ReaderIcon name="rtl" /></button>

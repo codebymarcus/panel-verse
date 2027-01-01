@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { defaultPrefs, type Prefs } from '@/features/reader'
 
+function adjustment(value: unknown): number {
+  return typeof value === 'number' && value >= 50 && value <= 150 && value % 5 === 0 ? value : 100
+}
+
 export async function readPrefs(): Promise<Prefs> {
   const { prefs } = await chrome.storage.local.get('prefs')
   if (!prefs || typeof prefs !== 'object') return defaultPrefs
-  const { mode, rtl, fit, autoAdvance } = prefs as Partial<Prefs>
+  const { mode, rtl, fit, autoAdvance, brightness, contrast } = prefs as Partial<Prefs>
   return {
+    brightness: adjustment(brightness),
+    contrast: adjustment(contrast),
     autoAdvance: autoAdvance === true,
     mode: mode === 'spread' || mode === 'single' || mode === 'continuous' ? mode : defaultPrefs.mode,
     rtl: typeof rtl === 'boolean' ? rtl : defaultPrefs.rtl,

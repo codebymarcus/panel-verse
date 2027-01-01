@@ -112,6 +112,13 @@
     text-align: left;
     font-weight: 600;
   }
+  > button {
+    width: 100%;
+    margin: .4rem 0 .25rem;
+    font-size: .875rem;
+    &:disabled { opacity: .55; cursor: default; }
+    &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  }
   span { color: var(--accent); font-variant-numeric: tabular-nums; }
   input {
     grid-column: 1 / -1;

@@ -4,7 +4,7 @@
 
 ### Added
 
-- Adjust page brightness and contrast independently from 50% to 150% with the sun icon in the reader toolbar. Both settings apply across all reading modes for the current session.
+- Adjust page brightness and contrast independently from 50% to 150% with the sun icon in the reader toolbar. Chrome remembers both settings across comics and restarts. **Reset to default** restores both to 100% and keeps your other reader preferences.
 
 - Import, drop and read PDFs offline, with cached covers, bookmarks and chapter navigation across PDF, CBZ and CBR. The extension includes PDF.js and local fonts. Unlocked PDFs up to 256 MiB are supported.
 - Import, drop and read CBR comics offline alongside CBZ. Library cards show the file format. Covers, bookmarks, progress, Locate and chapter navigation work across all three formats.

@@ -1,3 +1,4 @@
+import { defaultPrefs } from '../types'
 import { StrictMode } from 'react'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -26,7 +27,7 @@ test.each([1, 3])('only explicit forward completes a %i-page RTL book once', asy
   vi.stubGlobal('indexedDB', new IDBFactory())
   const finish = vi.spyOn(progress, 'finishBook')
   vi.mocked(openPageSource).mockResolvedValueOnce({ count, close: vi.fn(), page: async () => new Blob() })
-  const { result } = renderHook(() => useReader({ mode: 'spread', rtl: true, fit: 'screen' }))
+  const { result } = renderHook(() => useReader({ ...defaultPrefs, mode: 'spread', rtl: true, fit: 'screen' }))
   await act(() => result.current.open(source('End.cbz')))
   await act(() => result.current.show(count - 1))
   act(() => {

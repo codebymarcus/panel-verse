@@ -1,3 +1,4 @@
+import { defaultPrefs } from '@/features/reader/types'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -35,7 +36,7 @@ beforeEach(async () => {
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks() })
 
 test('linked open restores page 7 before recording the first visible page', async () => {
-  const { result } = renderHook(() => useReader({ mode: 'single', rtl: false, fit: 'screen' }))
+  const { result } = renderHook(() => useReader({ ...defaultPrefs, mode: 'single', rtl: false, fit: 'screen' }))
   await act(async () => result.current.open(await openBook('a')))
   expect(result.current.index).toBe(6)
   expect((await saved()).openedAt).toBeUndefined()
@@ -57,7 +58,7 @@ test('launch checks only the last displayed book, including a finished or remove
   vi.mocked(selectedSource).mockResolvedValueOnce({ file: new File(['test'], 'Issue.cbz', { lastModified: 1 }), handle: book.handle })
   const source = await resumeBook('a')
   expect(source?.linkedBookId).toBe('a')
-  const { result } = renderHook(() => useReader({ mode: 'continuous', rtl: true, fit: 'width' }))
+  const { result } = renderHook(() => useReader({ ...defaultPrefs, mode: 'continuous', rtl: true, fit: 'width' }))
   await act(() => result.current.open(source!))
   expect(result.current.scroll?.target).toEqual({ index: 6, offset: .4 })
   expect(result.current.rtl).toBe(true)

@@ -2,11 +2,12 @@
 
 ## Current checkpoint
 
-**Next up is Phase 3, Task 12 — Persist and reset image adjustments.** Task 11 is complete. No implementation task is in progress.
+**Next up is Phase 3, Task 13 — Measure active reading time.** Task 12 is complete. No implementation task is in progress.
 
-Start with the [Task 12 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-12--persist-and-reset-image-adjustments). Store brightness and contrast in reader preferences, normalize missing or invalid settings and reset both without changing layout, fit or direction. Verify library return and Chrome restart.
+Start with the [Task 13 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-13--measure-active-reading-time). Add the IndexedDB v3 statistics store and test migration, rollback and active reading time. Pause on inactivity or loss of visibility and avoid counting multiple tabs twice.
 
 - Last verified on 2027-01-01. Working branch `phase-3/extended-reader` is local. Task 01 maps all 21 tasks to the design and existing code. No runtime changes.
+- Task 12 saves brightness and contrast through the existing serialized Chrome preferences and adds Reset to default in the sun menu. Missing or invalid percentages fall back to 100 independently. Failed writes retain tab settings and retry on the next change. The initial 12 preference tests failed before implementation. All 33 focused tests and 240 total tests with both optional probes passed, plus lint, build and offline audit. Offline Chrome 161 kept 75% brightness and 125% contrast after library returns, switching comics and restarting. Keyboard Reset restored 100% for both through another restart, preserving single page, Fit height, RTL, auto-advance and the original CBZ SHA-256. No remote requests observed. Updated README and Unreleased. Reload dist, change both sliders, reopen via the library and restart Chrome before and after Reset to default.
 - Task 11 added Contrast below Brightness in the sun menu. The two new filter tests initially failed on the missing imageFilter function. Both focused tests, all 230 tests with both optional Chrome probes, lint, build and offline audit passed. Offline Chrome 161 verified keyboard adjustment to 75% brightness and 125% contrast on a spread without replacing image URLs or turning pages, retained both across all layouts, and independently restored each to 100%. Covers, toolbar and thumbnails remained unfiltered. The panel fit 320, 390 and 1280px widths. No remote requests observed. Updated Unreleased and README. Reload dist and test the two sliders in the sun menu. Both still reset on library return until Task 12.
 - Task 10 added a session-only brightness slider in the sun menu. The initial focused test failed on the missing adjustments module. All 21 reader tests and 229 total tests with both optional probes passed, plus lint, build and offline audit. Chrome 161 verified keyboard adjustment, 75%, neutral 100% and 125% across reading layouts, unchanged toolbar, thumbnails and covers, and responsive zoom. Checked 50% and 150% on PDF and CBR. Anchoring the panel to the toolbar fixed a narrow-screen overlap at 320px and passed six widths. No HTTP requests observed. Updated Unreleased and README. Reload dist, open a comic, select the sun and use Tab and the arrow keys. Returning to the library ends the session.
 - Task 09 enabled PDF in the format registry, file picker, drops and folder scans. Initial tests failed on PDF title and drop handling. Added cover and rescan checks, clarified replacement confirmation and excluded other formats from size/date rename suggestions. All 37 focused and 227 total tests including both optional browser probes passed, plus lint, production build and offline audit. Offline Chrome 161 with generated comics and simulated picker selections verified five cached WebP covers after two imports, CBZ → PDF → CBR → PDF → CBZ handoffs, direct open, drop, 125% zoom, RTL spreads and continuous resume at page 3 after reload. Declining then confirming a four-to-two-page replacement kept distinct same-stem IDs, resumed at page 2 and left page 4 marked Unavailable. No HTTP requests observed. Updated README and Unreleased. Test by reloading dist, importing a mixed folder, bookmarking the last PDF page and syncing a shorter test edition.
@@ -73,8 +74,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 09 | Integrate PDF with the library | Complete |
 | 10 | Add brightness controls | Complete |
 | 11 | Add contrast controls | Complete |
-| 12 | Persist and reset image adjustments | Next |
-| 13 | Measure active reading time | Pending |
+| 12 | Persist and reset image adjustments | Complete |
+| 13 | Measure active reading time | Next |
 | 14 | Count pages and completed books | Pending |
 | 15 | Show local reading statistics | Pending |
 | 16 | Remap reader navigation shortcuts | Pending |

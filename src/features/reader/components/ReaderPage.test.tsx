@@ -1,3 +1,4 @@
+import { defaultPrefs } from '../types'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -65,7 +66,7 @@ afterEach(() => { vi.unstubAllGlobals() })
 
 test('scrubbing and held arrows do not finish a comic, explicit RTL forward does, even without a cover', async () => {
   const back = vi.fn()
-  render(<ReaderPage onBack={back} prefs={{ rtl: true, mode: 'single', fit: 'screen' }} />)
+  render(<ReaderPage onBack={back} prefs={{ ...defaultPrefs, rtl: true, mode: 'single', fit: 'screen' }} />)
   fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Book.cbz')] } })
   await screen.findByRole('img')
   async function lastPage() {
@@ -111,7 +112,7 @@ test('next chapter keeps completion available on failure and opens the next comi
 test('automatic handoff skips the end screen and a held arrow cannot turn the next comic', async () => {
   const autoNext = vi.fn(async () => ({ file: new File([], 'Next.cbz') }))
   const update = vi.fn()
-  render(<ReaderPage prefs={{ rtl: false, mode: 'single', fit: 'screen', autoAdvance: true }}
+  render(<ReaderPage prefs={{ ...defaultPrefs, rtl: false, mode: 'single', fit: 'screen', autoAdvance: true }}
     autoNext={autoNext} update={update} />)
   fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'First.cbz')] } })
   await screen.findByRole('img')
@@ -392,4 +393,18 @@ test('adjusting brightness and contrast keeps the page and decoded image in plac
   expect(main.style.getPropertyValue('--page-filter')).toBe('none')
   expect(screen.getByAltText('Page 1 of 10')).toBe(image)
   expect(image.getAttribute('src')).toBe(url)
+})
+
+test('uses saved adjustments and resets both in one preference update', async () => {
+  const update = vi.fn()
+  render(<ReaderPage prefs={{ ...defaultPrefs, brightness: 75, contrast: 125, rtl: true }} update={update} />)
+  const main = screen.getByRole('main')
+  fireEvent.drop(main, { dataTransfer: { files: [new File([], 'Story.cbz')] } })
+  await screen.findByAltText('Page 1 of 10')
+  await userEvent.click(screen.getByRole('button', { name: 'Image adjustments' }))
+  expect(screen.getByLabelText(/Brightness/)).toHaveValue('75')
+  expect(screen.getByLabelText(/Contrast/)).toHaveValue('125')
+  expect(main.style.getPropertyValue('--page-filter')).toBe('brightness(75%) contrast(125%)')
+  await userEvent.click(screen.getByText('Reset to default'))
+  expect(update.mock.calls).toEqual([[{ brightness: 100, contrast: 100 }]])
 })
