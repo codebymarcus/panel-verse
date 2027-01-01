@@ -4,6 +4,8 @@
 
 ### Added
 
+- Adjust page brightness from 50% to 150% with the sun icon in the reader toolbar. The setting applies across all reading modes for the current session.
+
 - Import, drop and read PDFs offline, with cached covers, bookmarks and chapter navigation across PDF, CBZ and CBR. The extension includes PDF.js and local fonts. Unlocked PDFs up to 256 MiB are supported.
 - Import, drop and read CBR comics offline alongside CBZ. Library cards show the file format. Covers, bookmarks, progress, Locate and chapter navigation work across all three formats.
 - CBR decoding uses a bundled local WebAssembly worker. The extension still requires only storage permission.
