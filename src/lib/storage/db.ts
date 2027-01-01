@@ -4,7 +4,7 @@ import { readBooks, writeBook, type Book } from './catalog'
 
 export function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('panel-verse', 2)
+    const request = indexedDB.open('panel-verse', 3)
     let blocked = false
     request.onblocked = () => {
       blocked = true
@@ -14,17 +14,20 @@ export function openDb(): Promise<IDBDatabase> {
       // A blocked open cannot be cancelled until its upgrade transaction starts.
       if (blocked) return request.transaction!.abort()
       const db = request.result
-      if (event.oldVersion === 0) {
+      if (event.oldVersion < 1) {
         db.createObjectStore('books', { keyPath: 'bookId' })
         db.createObjectStore('positions', { keyPath: 'bookId' })
       }
-      const books = request.transaction!.objectStore('books')
-      books.createIndex('openedAt', 'openedAt')
-      books.createIndex('rootId', 'rootId')
-      db.createObjectStore('roots', { keyPath: 'rootId' })
-      db.createObjectStore('covers', { keyPath: 'bookId' })
-      const bookmarks = db.createObjectStore('bookmarks', { keyPath: ['bookId', 'index'] })
-      bookmarks.createIndex('bookId', 'bookId')
+      if (event.oldVersion < 2) {
+        const books = request.transaction!.objectStore('books')
+        books.createIndex('openedAt', 'openedAt')
+        books.createIndex('rootId', 'rootId')
+        db.createObjectStore('roots', { keyPath: 'rootId' })
+        db.createObjectStore('covers', { keyPath: 'bookId' })
+        const bookmarks = db.createObjectStore('bookmarks', { keyPath: ['bookId', 'index'] })
+        bookmarks.createIndex('bookId', 'bookId')
+      }
+      if (event.oldVersion < 3) db.createObjectStore('statistics', { keyPath: 'bookId' })
     }
     request.onerror = () => reject(request.error)
     request.onsuccess = () => {

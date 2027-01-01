@@ -4,6 +4,8 @@
 
 ### Added
 
+- Track active reading time locally per comic. Timing pauses when you leave the reader, switch tabs, finish a comic or spend 60 seconds without input. Removing a comic also deletes its reading time. The statistics view is planned for a later update.
+
 - Adjust page brightness and contrast independently from 50% to 150% with the sun icon in the reader toolbar. Chrome remembers both settings across comics and restarts. **Reset to default** restores both to 100% and keeps your other reader preferences.
 
 - Import, drop and read PDFs offline, with cached covers, bookmarks and chapter navigation across PDF, CBZ and CBR. The extension includes PDF.js and local fonts. Unlocked PDFs up to 256 MiB are supported.

@@ -2,9 +2,10 @@
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { removeBook } from '@/features/library/api/import'
+import { addReadingTime } from './statistics'
 import { openDb, resolveBookRecord } from './db'
 
-const stores = ['books', 'positions', 'covers', 'bookmarks']
+const stores = ['books', 'positions', 'covers', 'bookmarks', 'statistics']
 const original = new File(['original bytes'], 'issue.cbz')
 let db: IDBDatabase
 let id: string
@@ -39,18 +40,28 @@ async function records(id: string) {
 test('removes only one comic and preserves the original bytes', async () => {
   const before = await original.arrayBuffer()
   await removeBook(id)
-  expect(await records(id)).toEqual([0, 0, 0, 0])
-  expect(await records(id + 'b')).toEqual([1, 1, 1, 2])
+  expect(await records(id)).toEqual([0, 0, 0, 0, 0])
+  expect(await records(id + 'b')).toEqual([1, 1, 1, 2, 1])
   expect(await original.arrayBuffer()).toEqual(before)
 })
 
-test('a failed bookmark deletion rolls back the whole removal', async () => {
+test.each(['bookmarks', 'statistics'])('a failed %s deletion rolls back the whole removal', async store => {
   const del = IDBObjectStore.prototype.delete
   vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(function (this: IDBObjectStore, key) {
     const request = del.call(this, key)
-    if (this.name === 'bookmarks') this.transaction.abort()
+    if (this.name === store) this.transaction.abort()
     return request
   })
   await expect(removeBook(id)).rejects.toBeDefined()
-  expect(await records(id)).toEqual([1, 1, 1, 2])
+  expect(await records(id)).toEqual([1, 1, 1, 2, 1])
+})
+
+test('concurrent increments preserve existing fields and late writes skip a removed comic', async () => {
+  await Promise.all([addReadingTime(id, 1200), addReadingTime(id, 800, db)])
+  const request = db.transaction('statistics').objectStore('statistics').get(id)
+  await new Promise(resolve => { request.onsuccess = resolve })
+  expect(request.result).toEqual({ bookId: id, index: 0, activeMs: 2000 })
+  await removeBook(id)
+  await addReadingTime(id, 3000)
+  expect(await records(id)).toEqual([0, 0, 0, 0, 0])
 })

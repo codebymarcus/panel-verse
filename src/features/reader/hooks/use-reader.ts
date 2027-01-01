@@ -7,6 +7,7 @@ import { recordDisplay } from '@/lib/storage/catalog'
 import { finishBook, restartBook, loadPosition, savePosition, type Position } from '@/lib/storage/progress'
 import { createPageCache } from '../utils/cache'
 import { defaultPrefs, type Prefs } from '../types'
+import { useReadingTime } from './use-reading-time'
 import { spread, turnTarget } from '../utils/layout'
 
 type Prepared = { pageSource: PageSource; cache: ReturnType<typeof createPageCache> }
@@ -17,6 +18,7 @@ type Session = {
   restarting?: boolean
   displayedIndex?: number
   displayed?: () => void
+  pauseReading?: () => void
   remember?: (index: number, offset?: number) => void
   flush?: () => void
   db?: IDBDatabase
@@ -55,6 +57,7 @@ function release(session: Session) {
 function dispose(session: Session | null) {
   if (!session) return
   session.flush?.()
+  session.pauseReading?.()
   session.db?.close()
   release(session)
   session.cache?.close()
@@ -65,6 +68,7 @@ function dispose(session: Session | null) {
 export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial<Prefs>) => void,
   onDisplayed?: (bookId: string, source: Source) => void,
   autoNext?: (bookId: string) => Promise<Source | null>) {
+  const readingTime = useReadingTime()
   const active = useRef<Session | null>(null)
   const [view, setView] = useState(empty)
   const [paired, setPaired] = useState(prefs.mode !== 'single')
@@ -116,6 +120,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
     const { pageSource } = session
     const index = Math.max(0, Math.min(pageSource.count - 1, Math.trunc(target)))
     if (continuous) {
+      session.pauseReading?.()
       session.index = index
       session.paired = undefined
       session.request++
@@ -126,6 +131,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
     }
     if (!reflow && index === session.index && session.paired === twoPages) return
     session.index = index
+    session.pauseReading?.()
     session.paired = twoPages
     const indices = twoPages ? spread(index, pageSource.count, false, session.wide) : [index]
     // On a backward turn keep the nearest page if a newly detected landscape splits the pair.
@@ -228,8 +234,11 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
           pending = undefined
         }
         session.flush = flush
+        session.pauseReading = () => readingTime()
         session.displayed = () => {
-          if (displayed || active.current !== session) return
+          if (active.current !== session || session.ending) return
+          readingTime(bookId, db)
+          if (displayed) return
           displayed = true
           onDisplayed?.(bookId, source)
           flush()
@@ -290,6 +299,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
   async function onEnd() {
     const session = active.current
     if (!session?.pageSource || session.ending) return
+    session.pauseReading?.()
     session.ending = true
     session.flush?.()
     let title = comicTitle(view.source!.file.name)
@@ -360,6 +370,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
     if (!active.current || active.current.ending || active.current.cache !== view.scroll?.cache || !view.scroll) return
     active.current.remember?.(index, offset)
     if (active.current.index === index) return
+    active.current.pauseReading?.()
     active.current.index = index
     setView(previous => previous.index === index ? previous : { ...previous, index })
   }

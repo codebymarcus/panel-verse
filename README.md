@@ -27,7 +27,7 @@ The library caches reduced first-page images locally. A cover may be unavailable
 
 Linked files stay in their original locations. Panel Verse requests read access through Chrome's file and folder pickers. The extension uses the `storage` permission for preferences and requires no host permissions. Losing access leaves saved pages and bookmarks in your profile. Use **Locate** for a file or **Reconnect** for a folder before trying **Auto-advance** again.
 
-Choose **Edit → Remove from library** to erase one entry, including its cover, edits, history and bookmarks. The original file stays on disk. A later folder sync can rediscover it as a new entry.
+Choose **Edit → Remove from library** to erase one entry, including its cover, edits, history, bookmarks and reading time. The original file stays on disk. A later folder sync can rediscover it as a new entry.
 
 ## Syncing folders
 
@@ -53,7 +53,9 @@ If Chrome needs permission, choose **Reconnect** to grant access or **Locate** t
 
 Drag-and-drop and the fallback file picker may provide only a file. If the name, size and modification date match a saved comic, confirm only when you recognize it. Cancel skips that match. If you skip all matches, the reader creates a separate record. Changing the file or moving it may prevent automatic recognition.
 
-Chrome stores settings, file references, metadata and progress locally in your profile. To erase all reader data, close the reader tabs, open `chrome://extensions`, choose **Remove** on Comic Reader and confirm. This also removes the extension. You can load `dist` again for a fresh start. Original comic files stay on disk.
+Chrome stores settings, file references, metadata, progress and reading time locally in your profile. Active reading time starts when a page displays in a focused, visible tab. It pauses after 60 seconds without input, on a tab change or loss of focus, and when you finish or leave the comic. Only one reader tab counts at a time. The reader saves elapsed time every 15 seconds and when timing stops. It stores totals per comic, without recording individual inputs.
+
+The first launch upgrades the local library to IndexedDB version 3. If Chrome reports a blocked upgrade, close other Comic Reader tabs and reopen the extension. To erase all reader data, close the reader tabs, open `chrome://extensions`, choose **Remove** on Comic Reader and confirm. This also removes the extension. You can load `dist` again for a fresh start. Original comic files stay on disk.
 
 ## Reader controls
 

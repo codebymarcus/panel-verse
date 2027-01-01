@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { openPageSource } from '@/lib/pages/source'
 import { useReader } from './use-reader'
 import { IDBFactory } from 'fake-indexeddb'
+import * as statistics from '@/lib/storage/statistics'
 import * as progress from '@/lib/storage/progress'
 import { openDb } from '@/lib/storage/db'
 import { readBooks } from '@/lib/storage/catalog'
@@ -20,6 +21,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   vi.clearAllMocks()
 })
 
@@ -100,4 +102,25 @@ test('releases each URL on replacement and explicit close', async () => {
   expect(result.current.source).toBeNull()
   unmount()
   expect(revoke.mock.calls).toEqual([['blob:1'], ['blob:2'], ['blob:3']])
+})
+
+test('time starts on image display and excludes pending and failed pages', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+  const save = vi.spyOn(statistics, 'addReadingTime').mockResolvedValue()
+  vi.mocked(openPageSource).mockResolvedValueOnce({
+    count: 3, close: vi.fn(), page: async () => new Blob(),
+  })
+  const { result } = renderHook(() => useReader({ ...defaultPrefs, mode: 'single' }))
+  await act(() => result.current.open(source('Timing.cbz')))
+  const now = vi.spyOn(performance, 'now').mockReturnValue(10000)
+  act(() => result.current.imageLoaded(0, result.current.pages[0].url!, new Image()))
+  now.mockReturnValue(13000)
+  await act(() => result.current.show(1))
+  expect(save).toHaveBeenCalledWith(result.current.bookId, 3000, expect.anything())
+  now.mockReturnValue(16000)
+  act(() => result.current.decodeFailed(result.current.pages[0].url!))
+  now.mockReturnValue(19000)
+  act(() => result.current.close())
+  expect(save).toHaveBeenCalledOnce()
 })
