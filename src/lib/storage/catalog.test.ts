@@ -60,7 +60,7 @@ test('concurrent increments preserve existing fields and late writes skip a remo
   await Promise.all([addReadingTime(id, 1200), addReadingTime(id, 800, db)])
   const request = db.transaction('statistics').objectStore('statistics').get(id)
   await new Promise(resolve => { request.onsuccess = resolve })
-  expect(request.result).toEqual({ bookId: id, index: 0, activeMs: 2000 })
+  expect(request.result).toMatchObject({ bookId: id, index: 0, activeMs: 2000 })
   await removeBook(id)
   await addReadingTime(id, 3000)
   expect(await records(id)).toEqual([0, 0, 0, 0, 0])

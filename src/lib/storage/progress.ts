@@ -1,4 +1,5 @@
 import { comicTitle } from '@/lib/pages/formats'
+import { queueFinish } from './statistics'
 import { openDb } from './db'
 import type { Book } from './catalog'
 
@@ -6,7 +7,9 @@ export type Position = { bookId: string; index: number; offset: number }
 
 function writeReadingState(db: IDBDatabase, position: Position, completedAt?: number): Promise<string> {
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(['positions', 'books'], 'readwrite')
+    const stores = ['positions', 'books']
+    if (completedAt !== undefined) stores.push('statistics')
+    const tx = db.transaction(stores, 'readwrite')
     const books = tx.objectStore('books')
     const request = books.get(position.bookId)
     let title: string
@@ -18,6 +21,7 @@ function writeReadingState(db: IDBDatabase, position: Position, completedAt?: nu
       title = book.manualTitle ?? book.title ?? comicTitle(book.name)
       books.put({ ...book, completedAt })
       tx.objectStore('positions').put(position)
+      if (completedAt !== undefined) queueFinish(tx, position.bookId)
     }
   })
 }

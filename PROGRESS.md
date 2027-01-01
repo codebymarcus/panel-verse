@@ -2,11 +2,12 @@
 
 ## Current checkpoint
 
-**Next up is Phase 3, Task 14 — Count pages and completed books.** Task 13 is complete. No implementation task is in progress.
+**Next up is Phase 3, Task 15 — Show local reading statistics.** Task 14 is complete. No implementation task is in progress.
 
-Start with the [Task 14 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-14--count-pages-and-completed-books). Extend the per-book statistics record with unique displayed indices and one completion flag. Preserve activeMs, exclude previews and failed renders, and count a finish only after it succeeds.
+Start with the [Task 15 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-15--show-local-reading-statistics). Aggregate activeMs, pageIndexes and completed across records. Treat missing fields in older time-only records as zero. Add an accessible Statistics dialog with a tracking-start explanation, loading, empty and failure states.
 
 - Last verified on 2027-01-01. Working branch `phase-3/extended-reader` is local. Task 01 maps all 21 tasks to the design and existing code. No runtime changes.
+- Task 14 stores unique page indexes and a completion flag per comic. Finish saves the flag in the same transaction as the final position. The four initial statistics tests failed on the missing functions. All 16 focused and 255 total tests with both optional probes passed, plus lint, build and offline audit. Chrome 161 verified a cover, spread and centered page counted four unique pages with no extra counts for thumbnails, preview, skipped pages or a failed chapter handoff. Retrying added only the new chapter’s first page. Rereading and finishing twice still counted one completed book after restart. Cancelling removal preserved statistics and confirming cleared them. No HTTP requests observed. Updated README and Unreleased. Inspect panel-verse → statistics in DevTools until Task 15 adds the dialog.
 - Task 13 added local per-book activeMs in IndexedDB v3. Timing starts on display, flushes every 15 seconds and at boundaries, pauses after 60 seconds idle or loss of visibility or focus, and uses a Web Lock across tabs. Initial tests caught the missing hook and old schema. All 23 focused and 249 total tests with optional Chrome probes passed, plus lint, build and offline audit. Covered v1 and v2 upgrades, blocking, rollback, removal, concurrent increments, delayed and failed display, idle caps and handoff. Offline Chrome 161 verified no time on covers, paused on blur, resumed in Continuous and stopped on library return and completion. Two concurrent tabs recorded 15.00 seconds at the first flush and 16.53 seconds after handoff, with zero remote requests. Updated README and Unreleased. Inspect panel-verse → statistics in Chrome DevTools after reading. The dashboard is scheduled for Task 15.
 - Task 12 saves brightness and contrast through the existing serialized Chrome preferences and adds Reset to default in the sun menu. Missing or invalid percentages fall back to 100 independently. Failed writes retain tab settings and retry on the next change. The initial 12 preference tests failed before implementation. All 33 focused tests and 240 total tests with both optional probes passed, plus lint, build and offline audit. Offline Chrome 161 kept 75% brightness and 125% contrast after library returns, switching comics and restarting. Keyboard Reset restored 100% for both through another restart, preserving single page, Fit height, RTL, auto-advance and the original CBZ SHA-256. No remote requests observed. Updated README and Unreleased. Reload dist, change both sliders, reopen via the library and restart Chrome before and after Reset to default.
 - Task 11 added Contrast below Brightness in the sun menu. The two new filter tests initially failed on the missing imageFilter function. Both focused tests, all 230 tests with both optional Chrome probes, lint, build and offline audit passed. Offline Chrome 161 verified keyboard adjustment to 75% brightness and 125% contrast on a spread without replacing image URLs or turning pages, retained both across all layouts, and independently restored each to 100%. Covers, toolbar and thumbnails remained unfiltered. The panel fit 320, 390 and 1280px widths. No remote requests observed. Updated Unreleased and README. Reload dist and test the two sliders in the sun menu. Both still reset on library return until Task 12.
@@ -77,8 +78,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 11 | Add contrast controls | Complete |
 | 12 | Persist and reset image adjustments | Complete |
 | 13 | Measure active reading time | Complete |
-| 14 | Count pages and completed books | Next |
-| 15 | Show local reading statistics | Pending |
+| 14 | Count pages and completed books | Complete |
+| 15 | Show local reading statistics | Next |
 | 16 | Remap reader navigation shortcuts | Pending |
 | 17 | Validate, persist and reset shortcuts | Pending |
 | 18 | Centralize settings | Pending |

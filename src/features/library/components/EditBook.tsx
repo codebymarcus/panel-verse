@@ -18,7 +18,7 @@ export function EditBook({ book, onClose, onSaved }: Props) {
   async function remove() {
     const path = book.relativePath ?? book.name
     const sync = book.rootId ? ' A folder rescan or startup sync can add it again.' : ''
-    if (!window.confirm(`Remove “${path}” from your library? This permanently deletes its local reading history, progress, bookmarks and edits. The original file stays on disk.${sync}`)) return
+    if (!window.confirm(`Remove “${path}” from your library? This permanently deletes its local reading history, statistics, progress, bookmarks and edits. The original file stays on disk.${sync}`)) return
     setSaving(true)
     setError('')
     try {

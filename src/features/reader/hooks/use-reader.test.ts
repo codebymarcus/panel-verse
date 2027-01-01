@@ -124,3 +124,48 @@ test('time starts on image display and excludes pending and failed pages', async
   act(() => result.current.close())
   expect(save).toHaveBeenCalledOnce()
 })
+
+test('counts only displayed spread pages, excluding abandoned and failed images', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  const record = vi.spyOn(statistics, 'recordPages').mockResolvedValue()
+  vi.mocked(openPageSource).mockResolvedValueOnce({
+    count: 6, close: vi.fn(), page: async () => new Blob(),
+  })
+  const { result } = renderHook(() => useReader())
+  await act(() => result.current.open(source('Spread.cbz')))
+  const stale = result.current.pages[0].url!
+  await act(() => result.current.show(1))
+  const [left, right] = result.current.pages
+  act(() => result.current.imageLoaded(0, stale, new Image()))
+  act(() => result.current.imageLoaded(left.index, left.url!, new Image()))
+  expect(record).not.toHaveBeenCalled()
+  act(() => result.current.imageLoaded(right.index, right.url!, new Image()))
+  expect(record).toHaveBeenCalledWith(result.current.bookId, [1, 2], expect.anything())
+  await act(() => result.current.show(3))
+  const [failed, good] = result.current.pages
+  act(() => result.current.decodeFailed(failed.url!))
+  act(() => result.current.imageLoaded(good.index, good.url!, new Image()))
+  expect(record.mock.calls.map(call => call[1])).toEqual([[1, 2], [4]])
+})
+
+test('continuous mode ignores neighbors, duplicate notifications and hidden pages', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  const record = vi.spyOn(statistics, 'recordPages').mockResolvedValue()
+  vi.mocked(openPageSource).mockResolvedValueOnce({
+    count: 5, close: vi.fn(), page: async () => new Blob(),
+  })
+  const { result } = renderHook(() => useReader({ ...defaultPrefs, mode: 'continuous' }))
+  await act(() => result.current.open(source('Vertical.cbz')))
+  act(() => result.current.onScrollDisplay(0))
+  expect(record).not.toHaveBeenCalled()
+  hidden.mockReturnValue(false)
+  act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  act(() => result.current.onScrollIndex(2, .5))
+  act(() => {
+    result.current.onScrollDisplay(1)
+    result.current.onScrollDisplay(2)
+    result.current.onScrollDisplay(2)
+  })
+  expect(record.mock.calls.map(call => call[1])).toEqual([[2]])
+})

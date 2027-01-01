@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { openPageSource, type PageSource } from '@/lib/pages/source'
 import type { Source } from '@/lib/files/source'
 import { openDb, resolveBook } from '@/lib/storage/db'
+import { recordPages } from '@/lib/storage/statistics'
 import { recordDisplay } from '@/lib/storage/catalog'
 import { finishBook, restartBook, loadPosition, savePosition, type Position } from '@/lib/storage/progress'
 import { createPageCache } from '../utils/cache'
@@ -17,7 +18,7 @@ type Session = {
   advancing?: boolean
   restarting?: boolean
   displayedIndex?: number
-  displayed?: () => void
+  displayed?: (indexes: number[]) => void
   pauseReading?: () => void
   remember?: (index: number, offset?: number) => void
   flush?: () => void
@@ -71,22 +72,25 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
   const readingTime = useReadingTime()
   const active = useRef<Session | null>(null)
   const [view, setView] = useState(empty)
+  const [visible, setVisible] = useState(() => !document.hidden)
   const [paired, setPaired] = useState(prefs.mode !== 'single')
   const [rtl, setDirection] = useState(prefs.rtl)
   const [continuousMode, setContinuousMode] = useState(prefs.mode === 'continuous')
 
   useEffect(() => {
     const session = active.current
-    if (!session || view.scroll || view.pages.some(page => !page.ready && !page.error)) return
-    const target = view.pages.find(page => page.index === view.index)
-    if (target?.ready && target.url && session.urls.has(target.url)) session.displayed?.()
-  }, [view.pages, view.scroll, view.index])
+    if (!session || !visible || view.scroll || session.index !== view.index) return
+    // The spread stays hidden until every slot is ready or has failed.
+    if (view.pages.some(page => !page.ready && !page.error)) return
+    const shown = view.pages.filter(page => page.ready && page.url && session.urls.has(page.url))
+    if (shown.length) session.displayed?.(shown.map(page => page.index))
+  }, [view.pages, view.scroll, view.index, visible])
 
   function onScrollDisplay(index: number) {
     const session = active.current
     if (view.scroll && session?.cache === view.scroll.cache && session.index === index) {
       session.displayedIndex = index
-      session.displayed?.()
+      if (visible) session.displayed?.([index])
     }
   }
 
@@ -97,10 +101,14 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
 
   useEffect(() => {
     const flush = () => active.current?.flush?.()
-    document.addEventListener('visibilitychange', flush)
+    const visibility = () => {
+      setVisible(!document.hidden)
+      flush()
+    }
+    document.addEventListener('visibilitychange', visibility)
     window.addEventListener('pagehide', flush)
     return () => {
-      document.removeEventListener('visibilitychange', flush)
+      document.removeEventListener('visibilitychange', visibility)
       window.removeEventListener('pagehide', flush)
       dispose(active.current)
       active.current = null
@@ -235,9 +243,17 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
         }
         session.flush = flush
         session.pauseReading = () => readingTime()
-        session.displayed = () => {
+        const counted = new Set<number>()
+        session.displayed = indexes => {
           if (active.current !== session || session.ending) return
           readingTime(bookId, db)
+          const fresh = indexes.filter(index => !counted.has(index))
+          if (fresh.length) {
+            for (const index of fresh) counted.add(index)
+            void recordPages(bookId, fresh, db).catch(() => {
+              for (const index of fresh) counted.delete(index)
+            })
+          }
           if (displayed) return
           displayed = true
           onDisplayed?.(bookId, source)
