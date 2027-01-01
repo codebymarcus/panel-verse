@@ -1,10 +1,7 @@
 import type { Command, Reply } from './protocol'
+import type { PageSource } from '../pages/source'
 
-export interface Archive {
-  count: number
-  page(index: number): Promise<Blob>
-  close(): void
-}
+export type Archive = PageSource
 
 export async function openArchive(file: File, signal?: AbortSignal): Promise<Archive> {
   signal?.throwIfAborted()
