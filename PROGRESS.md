@@ -2,11 +2,12 @@
 
 ## Current checkpoint
 
-**Next up is Phase 3, Task 07 — Evaluate local PDF rendering.** Task 06 is complete. No implementation task is in progress.
+**Next up is Phase 3, Task 08 — Implement the PDF adapter.** Task 07 is complete. No implementation task is in progress.
 
-Start with the [Task 07 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-07--evaluate-local-pdf-rendering). Evaluate PDF independently and keep it disabled until qualified.
+Start with the [Task 08 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-08--implement-the-pdf-adapter) and [PDF decision](docs/decisions/pdf.md). Implement openPdf with local assets, notices, audited hashes and cancellation. Keep public PDF imports disabled until Task 09.
 
 - Last verified on 2027-01-01. Working branch `phase-3/extended-reader` is local. Task 01 maps all 21 tasks to the design and existing code. No runtime changes.
+- Task 07 selected pdfjs-dist 6.5.438 after an isolated offline unpacked Chrome 161 probe. The initial test failed on the missing probe. The generated PDF rendered only the requested page, honored rotation, capped the large JPEG page at 24 million pixels and reopened after render cancellation. No remote requests, controls, dialogs or navigation observed. The decision records asset inventory, timing, reproduction and remaining font, codec and memory checks. All 32 focused tests and 216 full tests with both Chrome probes passed, plus lint, build and offline audit. No production dependency, UI or permission change and no changelog entry.
 - Task 06 enabled CBR in the shared registry for import, drop, scanning, Locate and reading. Cards show format alongside progress. Import and scan tests initially failed on unsupported CBR. All 18 focused tests and 211 total tests including the Chrome probe passed, plus lint, production build and offline audit. Offline Chrome 161 with generated files and simulated picker selections verified two imports with three covers, CBZ to CBR to CBZ handoffs, matching Story stems with distinct IDs, cancelled Locate, successful CBR relink and a page 2 bookmark after browser restart. No remote requests observed. A generated 32-page 1600 × 2400 JPEG solid RAR5 issue (105 MiB, 8 MiB dictionary) opened in 204 ms and decoded its last page in 598 ms. The default dictionary variant exceeded the 64 MiB workspace, now explained in the error message. No real-world full issue was available in the workspace. Updated Unreleased and README. Test by reloading dist and importing a mixed folder twice, checking format labels and bookmarking a CBR before reopening.
 - Task 05 implemented openCbr in a dedicated worker with pinned local WASM, packaged notices and policy and binary checks. The focused test initially failed on the missing module. All 11 adapter tests and 207 total tests including the optional Chrome probe passed, plus lint, production build and offline audit. Coverage includes ordinary and solid RAR4/5, duplicate names, oversized, encrypted, multipart and truncated archives, termination and reopening. Offline Chrome 161 ran the packaged worker, cancelled open and extraction, then read valid files with no remote requests. The first manual probe assumed archive order for the solid fixture. Correcting it to numeric order verified both pages in 76 ms including open. The separate 16 MiB expansion probe stayed below 96 MiB of WASM memory. These are synthetic fixtures. The decoder bounds extraction internally and returns one whole page per call. Public imports remain CBZ-only until Task 06. Unreleased records the packaging change.
 - Task 04 selected @bitplane/rars 0.13.7 for implementation. The isolated Chrome probe passed ordinary and solid RAR4 and RAR5, reverse-order extraction, byte comparisons, cancellation, damaged input and resource-limit checks with zero observed remote requests. The 16 MiB expansion fixture peaked at 66.19 MiB of WASM memory. Fixed two initially failing audit cases for missing and external WASM paths. All 25 focused and 192 full tests passed with the optional probe enabled, plus lint, build and production audit. No decoder or permission changes shipped, so no user-facing changelog entry.
@@ -63,8 +64,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 04 | [Evaluate offline CBR decoding](docs/decisions/cbr.md) | Complete |
 | 05 | Implement the CBR adapter | Complete |
 | 06 | Integrate CBR with the library | Complete |
-| 07 | Evaluate local PDF rendering | Next |
-| 08 | Implement the PDF adapter | Pending |
+| 07 | [Evaluate local PDF rendering](docs/decisions/pdf.md) | Complete |
+| 08 | Implement the PDF adapter | Next |
 | 09 | Integrate PDF with the library | Pending |
 | 10 | Add brightness controls | Pending |
 | 11 | Add contrast controls | Pending |
