@@ -1,0 +1,59 @@
+import { useId, useRef, useState } from 'react'
+import { captureKey, type Bindings } from '../utils/shortcuts'
+import styles from './ReaderPage.module.scss'
+
+export function Shortcuts({ bindings, change }: { bindings: Bindings; change: (keys: Bindings) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const title = useId()
+  const [capture, setCapture] = useState<keyof Bindings>()
+  const [error, setError] = useState('')
+
+  function cancel() {
+    setCapture(undefined)
+    setError('')
+  }
+
+  return <>
+    <button aria-label="Keyboard shortcuts" title="Keyboard shortcuts" aria-haspopup="dialog"
+      onClick={() => dialog.current?.showModal()}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <rect x="2" y="5" width="20" height="14" rx="2" />
+        <path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M8 15h8" />
+      </svg>
+    </button>
+    <dialog ref={dialog} aria-labelledby={title} className={styles.keys} onClose={cancel}>
+      <h2 id={title}>Keyboard shortcuts</h2>
+      <p>Choose a side and press an arrow or a single character without modifiers. Right-to-left reading reverses the turns.</p>
+      {(['left', 'right'] as const).map(side =>
+        <button key={side} aria-pressed={capture === side} onBlur={cancel}
+          onClick={() => { setError(''); setCapture(side) }}
+          onKeyDown={event => {
+            if (capture !== side || event.key === 'Tab') return
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              cancel()
+              return
+            }
+            const key = captureKey(event.nativeEvent)
+            if (!key) {
+              setError('Use a single character or arrow without modifiers.')
+              return
+            }
+            event.preventDefault()
+            if (event.repeat) return
+            const other = side === 'left' ? 'right' : 'left'
+            if (key === bindings[other]) {
+              setError('That key already turns ' + other + '. Choose another key.')
+              return
+            }
+            change({ ...bindings, [side]: key })
+            cancel()
+          }}>
+          Turn {side} <kbd>{capture === side ? 'Press a key' : bindings[side]}</kbd>
+        </button>)}
+      {error && <p role="alert">{error}</p>}
+      <p>Changes apply until you leave the reader.</p>
+      <button onClick={() => dialog.current?.close()}>Done</button>
+    </dialog>
+  </>
+}

@@ -4,6 +4,8 @@
 
 ### Added
 
+- Remap page turns from the reader toolbar for the current session. Custom keys follow the reading direction.
+
 - Open **Statistics** in the library to see active reading time, unique pages and completed books tracked on this device.
 
 - Count unique pages and completed comics locally from this update onward. Rereading a page or finishing the same comic again leaves these counts unchanged.

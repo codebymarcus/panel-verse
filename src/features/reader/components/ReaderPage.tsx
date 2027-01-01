@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type CSSProperties } from 'react'
 import { fromDrop, pick, type Source } from '@/lib/files/source'
+import { defaults, resolveTurn } from '../utils/shortcuts'
+import { Shortcuts } from './Shortcuts'
 import { imageFilter } from '../utils/adjustments'
 import { useReader } from '../hooks/use-reader'
 import { ContinuousPages } from './ContinuousPages'
@@ -90,24 +92,23 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
     turnPage(delta)
   }
 
-  const onArrow = useEffectEvent((event: KeyboardEvent) => {
+  const [bindings, setBindings] = useState(defaults)
+  const onTurnKey = useEffectEvent((event: KeyboardEvent) => {
     if (end) return
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    if (event.target instanceof HTMLElement &&
-      (event.target.isContentEditable || event.target.closest('dialog, input, textarea, select'))) return
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    const direction = resolveTurn(event, bindings, rtl)
+    if (!direction) return
     event.preventDefault()
-    const forward = (event.key === 'ArrowLeft') === rtl
+    const forward = direction === 1
     if (!event.repeat) heldAtEnd.current = false
     if (forward && event.repeat && (atEnd || heldAtEnd.current)) return
     if (forward && atEnd) heldAtEnd.current = true
-    turn(forward ? 1 : -1)
+    turn(direction)
   })
 
   useEffect(() => {
     if (!count) return
-    window.addEventListener('keydown', onArrow)
-    return () => window.removeEventListener('keydown', onArrow)
+    window.addEventListener('keydown', onTurnKey)
+    return () => window.removeEventListener('keydown', onTurnKey)
   }, [count])
 
   async function select(files?: FileList) {
@@ -178,6 +179,7 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
               <div className={styles.tools}>
                 {autoNext && update && <AutoAdvanceButton enabled={!!prefs.autoAdvance}
                   toggle={() => update({ autoAdvance: !prefs.autoAdvance })} />}
+                <Shortcuts bindings={bindings} change={setBindings} />
                 <button popoverTarget={adjustmentsId} aria-label="Image adjustments"
                   title={`Brightness ${brightness}% · Contrast ${contrast}%`} data-adjusted={filter !== 'none'}>
                   <ReaderIcon name="sun" />

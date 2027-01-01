@@ -183,6 +183,28 @@
   @media (max-width: 25rem) { .modes button span { display: none; } }
 }
 
+.keys {
+  width: min(24rem, 90vw);
+  padding: 1.25rem;
+  border: 1px solid #51485f;
+  border-radius: 1rem;
+  background: #191820;
+  color: white;
+  text-align: left;
+  &::backdrop { background: #080710bf; }
+  h2 { margin: 0; font-size: 1.2rem; }
+  p { color: #ccc6db; line-height: 1.5; }
+  button[aria-pressed] {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: .5rem;
+    padding: .75rem;
+    &[aria-pressed='true'] { outline: 2px solid var(--accent); }
+  }
+  kbd { color: var(--accent); }
+}
+
 .bookmarks {
   width: min(26rem, 92vw);
   max-height: 80dvh;

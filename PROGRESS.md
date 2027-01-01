@@ -2,11 +2,12 @@
 
 ## Current checkpoint
 
-**Next up is Phase 3, Task 16 — Remap reader navigation shortcuts.** Task 15 is complete. No implementation task is in progress.
+**Next up is Phase 3, Task 17 — Validate, persist and reset shortcuts.** Task 16 is complete. No implementation task is in progress.
 
-Start with the [Task 16 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-16--remap-reader-navigation-shortcuts). Add configurable left and right navigation keys, preserving arrow defaults, RTL behavior and input and dialog guards.
+Start with the [Task 17 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-17--validate-persist-and-reset-shortcuts). Validate stored bindings at startup, save remaps and add a shortcuts-only reset. Check conflicts and cancellation.
 
 - Last verified on 2027-01-01. Working branch `phase-3/extended-reader` is local. Task 01 maps all 21 tasks to the design and existing code. No runtime changes.
+- Task 16 added session-only left and right shortcut capture. The first regression failed on the missing shortcuts module. All 3 focused and 262 total tests with both browser probes passed, plus lint, build and offline audit. Offline Chrome 161 verified A/D in both directions, replaced arrows, dialog and slider interaction and modifier guards.
 - Task 15 added Library Statistics with loading, empty and retry states and support for older time-only records. The initial test failed on the missing component. All 259 tests including both browser probes, lint, build and offline audit passed. Offline Chrome 161 showed zero totals then 1s, 3 pages and 1 book for pages 1, 2 and 5 and 1394 ms saved. Restart, 320px layout, Escape focus return and Close passed. No remote requests.
 - Task 14 stores unique page indexes and a completion flag per comic. Finish saves the flag in the same transaction as the final position. The four initial statistics tests failed on the missing functions. All 16 focused and 255 total tests with both optional probes passed, plus lint, build and offline audit. Chrome 161 verified a cover, spread and centered page counted four unique pages with no extra counts for thumbnails, preview, skipped pages or a failed chapter handoff. Retrying added only the new chapter’s first page. Rereading and finishing twice still counted one completed book after restart. Cancelling removal preserved statistics and confirming cleared them. No HTTP requests observed. Updated README and Unreleased. Inspect panel-verse → statistics in DevTools until Task 15 adds the dialog.
 - Task 13 added local per-book activeMs in IndexedDB v3. Timing starts on display, flushes every 15 seconds and at boundaries, pauses after 60 seconds idle or loss of visibility or focus, and uses a Web Lock across tabs. Initial tests caught the missing hook and old schema. All 23 focused and 249 total tests with optional Chrome probes passed, plus lint, build and offline audit. Covered v1 and v2 upgrades, blocking, rollback, removal, concurrent increments, delayed and failed display, idle caps and handoff. Offline Chrome 161 verified no time on covers, paused on blur, resumed in Continuous and stopped on library return and completion. Two concurrent tabs recorded 15.00 seconds at the first flush and 16.53 seconds after handoff, with zero remote requests. Updated README and Unreleased. Inspect panel-verse → statistics in Chrome DevTools after reading. The dashboard is scheduled for Task 15.
@@ -81,8 +82,8 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 13 | Measure active reading time | Complete |
 | 14 | Count pages and completed books | Complete |
 | 15 | Show local reading statistics | Complete |
-| 16 | Remap reader navigation shortcuts | Next |
-| 17 | Validate, persist and reset shortcuts | Pending |
+| 16 | Remap reader navigation shortcuts | Complete |
+| 17 | Validate, persist and reset shortcuts | Next |
 | 18 | Centralize settings | Pending |
 | 19 | Stress-test supported formats | Pending |
 | 20 | Accept the offline package in Chrome | Pending |
