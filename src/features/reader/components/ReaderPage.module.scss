@@ -1,5 +1,6 @@
 .reading {
   [data-zoom] { user-select: none; }
+  [data-zoom] img { filter: var(--page-filter, none); }
   [data-pannable], [data-zoom][role='region'] { cursor: grab; }
   [data-panning] [data-zoom], [data-panning] button[data-page-edge]:enabled { cursor: grabbing; }
   display: flex;
@@ -79,7 +80,7 @@
     font-size: inherit;
     &:hover:enabled { background: #383344; color: white; }
     &:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-    &[aria-pressed='true'] { color: var(--accent); background: #403554; }
+    &[data-adjusted='true'], &:has(+ :popover-open), &[aria-pressed='true'] { color: var(--accent); background: #403554; }
     &:disabled { opacity: .35; cursor: default; }
     @media (prefers-reduced-motion: no-preference) {
       transition: background 150ms, color 150ms, transform 150ms;
@@ -89,7 +90,49 @@
   @media (max-width: 48rem) { padding: .45rem .6rem; gap: .4rem; }
 }
 
+.adjustments {
+  position: fixed;
+  inset: 4.25rem 1rem auto auto;
+  position-anchor: --reader-toolbar;
+  top: calc(anchor(bottom) + .35rem);
+  margin: 0;
+  width: min(17rem, calc(100vw - 2rem));
+  box-sizing: border-box;
+  padding: .9rem 1rem .6rem;
+  border: 1px solid #51485f;
+  border-radius: .85rem;
+  background: #211e2b;
+  color: #f6f2ff;
+  box-shadow: 0 .75rem 2rem #0007;
+
+  label {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    text-align: left;
+    font-weight: 600;
+  }
+  > button {
+    width: 100%;
+    margin: .4rem 0 .25rem;
+    font-size: .875rem;
+    &:disabled { opacity: .55; cursor: default; }
+    &:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  }
+  span { color: var(--accent); font-variant-numeric: tabular-nums; }
+  input {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 2rem;
+    margin: .25rem 0 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+    &:focus-visible { outline: 2px solid var(--accent); border-radius: .4rem; }
+  }
+}
+
 .toolbar {
+  anchor-name: --reader-toolbar;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   border-bottom: 1px solid #302c3b;
   .book {
@@ -130,14 +173,45 @@
     }
   }
   @media (max-width: 64rem) { .modes button span { display: none; } }
-  @media (max-width: 40rem) {
+  @media (max-width: 47rem) {
     grid-template-columns: 1fr auto;
     .modes { grid-column: 1 / -1; grid-row: 2; }
     .modes button span { display: inline; }
     .modes > button { padding: 0 .25rem; font-size: .8rem; }
     .book { gap: .25rem; }
   }
-  @media (max-width: 25rem) { .modes button span { display: none; } }
+  @media (max-width: 29rem) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .35rem;
+    .book > div { display: flex; flex: 1; align-items: center; gap: .5rem; }
+    .book strong { margin-right: auto; }
+    .book .build { white-space: nowrap; }
+    .tools { width: 100%; justify-content: space-between; }
+    .modes { grid-row: 3; }
+    .modes button span { display: none; }
+  }
+}
+
+.keys {
+  width: min(24rem, 90vw);
+  padding: 1.25rem;
+  border: 1px solid #51485f;
+  border-radius: 1rem;
+  background: #191820;
+  color: white;
+  text-align: left;
+  &::backdrop { background: #080710bf; }
+  h2 { margin: 0; font-size: 1.2rem; }
+  p { color: #ccc6db; line-height: 1.5; }
+  button[aria-pressed] {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: .5rem;
+    padding: .75rem;
+    &[aria-pressed='true'] { outline: 2px solid var(--accent); }
+  }
+  kbd { color: var(--accent); }
 }
 
 .bookmarks {
@@ -209,30 +283,70 @@
     max-width: 48rem;
     justify-self: center;
     [role='status'] { margin-inline: .6rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  }
+  .scrubber {
+    --radius: .425rem;
+    overflow: clip;
+    overflow-clip-margin: 1.25rem;
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    margin-inline: var(--radius);
+    height: 3px;
+    background: #504a5f;
+    border-radius: 2px;
+
+    // Keep the native hit area and keyboard controls aligned with the drawn thumb.
     input {
-      appearance: none;
-      flex: 1;
-      min-width: 0;
-      margin: 0;
+      position: absolute;
+      inset-inline-start: calc(-1 * var(--radius));
+      top: 50%;
+      transform: translateY(-50%);
+      width: calc(100% + 2 * var(--radius));
       height: 2rem;
-      background-image: linear-gradient(var(--accent), var(--accent)), linear-gradient(#504a5f, #504a5f);
-      background-position: left center;
-      background-repeat: no-repeat;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      appearance: none;
+      background: transparent;
       cursor: pointer;
       &::-webkit-slider-thumb {
         appearance: none;
-        width: .85rem;
-        height: .85rem;
-        border-radius: 50%;
-        background: var(--accent);
-        @media (prefers-reduced-motion: no-preference) { transition: transform 150ms, box-shadow 150ms; }
-      }
-      &:hover::-webkit-slider-thumb, &:focus-visible::-webkit-slider-thumb {
-        transform: scale(1.15);
-        box-shadow: 0 0 0 5px #c2abff29;
+        width: calc(2 * var(--radius));
+        height: calc(2 * var(--radius));
+        background: transparent;
       }
     }
-    &[dir='rtl'] input { background-position: right center; }
+    span, i {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    span {
+      transform-origin: left;
+      border-radius: inherit;
+      background: var(--accent);
+      &:dir(rtl) { transform-origin: right; }
+    }
+    i::after {
+      content: '';
+      position: absolute;
+      inset-inline-start: calc(-1 * var(--radius));
+      top: 50%;
+      width: calc(2 * var(--radius));
+      height: calc(2 * var(--radius));
+      border-radius: 50%;
+      background: var(--accent);
+      transform: translateY(-50%);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      input:not(:active) ~ :is(span, i) { transition: transform 110ms ease-out; }
+      i::after { transition: transform 150ms, box-shadow 150ms; }
+    }
+    input:is(:hover, :focus-visible) ~ i::after {
+      transform: translateY(-50%) scale(1.15);
+      box-shadow: 0 0 0 5px #c2abff29;
+    }
   }
   .zoom {
     justify-self: end;

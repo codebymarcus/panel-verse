@@ -1,3 +1,4 @@
+import { comicTitle } from '@/lib/pages/formats'
 import type { Book } from '@/lib/storage/catalog'
 
 type SeriesGuess = Pick<Book, 'inferredSeries' | 'inferredVolume'>
@@ -5,7 +6,7 @@ type Metadata = SeriesGuess & Pick<Book, 'manualSeries' | 'manualVolume'>
 
 export function inferSeries(path: string): SeriesGuess {
   const parts = path.split(/[\\/]/)
-  const name = parts.pop()!.replace(/\.cbz$/i, '').trim()
+  const name = comicTitle(parts.pop()!).trim()
   const parent = parts.pop()?.trim()
   // A collection prefix can differ from the explicitly labelled issue number.
   const issue = /^(?:\d+\s+)?([^\d]+?)\s+issue\s*#\s*(\d+)$/i.exec(name)

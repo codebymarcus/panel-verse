@@ -3,6 +3,7 @@ import type { Book } from '@/lib/storage/catalog'
 import { getCover } from '../api/covers'
 
 const pending = new Set<() => Promise<void>>()
+const minimumVisibility = .001
 let active = 0
 
 function pump() {
@@ -17,13 +18,14 @@ function pump() {
   }
 }
 
-export function useCover<T extends HTMLElement = HTMLButtonElement>(book: Book) {
+export function useCover<T extends HTMLElement = HTMLButtonElement>(book: Book, load = getCover) {
   const ref = useRef<T>(null)
   const [preview, setPreview] = useState<{ book: Book; url: string | null }>()
   useEffect(() => {
     let release: (() => void) | undefined
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) {
+    const observer = new IntersectionObserver(entries => {
+      const entry = entries[entries.length - 1]
+      if (!entry.isIntersecting || entry.intersectionRatio < minimumVisibility) {
         release?.()
         release = undefined
         setPreview(undefined)
@@ -33,7 +35,10 @@ export function useCover<T extends HTMLElement = HTMLButtonElement>(book: Book) 
       const controller = new AbortController()
       let current: string | undefined
       const work = async () => {
-        const blob = await getCover(book, controller.signal)
+        const blob = await load(book, controller.signal, undefined, () => {
+          const rect = ref.current?.getBoundingClientRect()
+          return !!rect && rect.bottom > 0 && rect.top < window.innerHeight
+        })
         if (controller.signal.aborted) return
         current = blob ? URL.createObjectURL(blob) : undefined
         setPreview({ book, url: current ?? null })
@@ -45,12 +50,12 @@ export function useCover<T extends HTMLElement = HTMLButtonElement>(book: Book) 
       }
       pending.add(work)
       pump()
-    }, { rootMargin: '200px' })
+    }, { threshold: minimumVisibility })
     observer.observe(ref.current!)
     return () => {
       observer.disconnect()
       release?.()
     }
-  }, [book])
+  }, [book, load])
   return { ref, url: preview?.book === book ? preview.url : undefined }
 }

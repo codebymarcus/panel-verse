@@ -1,5 +1,10 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { fromDrop, pick, type Source } from '@/lib/files/source'
+import { useEffect, useEffectEvent, useId, useRef, useState, type CSSProperties } from 'react'
+import type { Source } from '@/lib/files/source'
+import { dropLocal, pick } from '@/lib/providers/local'
+import { resolveTurn } from '../utils/shortcuts'
+import { AdjustmentSlider } from './AdjustmentSlider'
+import { Shortcuts } from './Shortcuts'
+import { imageFilter } from '../utils/adjustments'
 import { useReader } from '../hooks/use-reader'
 import { ContinuousPages } from './ContinuousPages'
 import { PageCanvas } from './PageCanvas'
@@ -14,6 +19,7 @@ import { defaultPrefs, type Prefs } from '../types'
 import styles from './ReaderPage.module.scss'
 
 type Props = {
+  renderSettings?: (change: (patch: Partial<Prefs>) => void) => React.ReactNode
   autoNext?: (bookId: string) => Promise<Source | null>
   nextChapter?: NextChapter
   initialSource?: Source
@@ -24,7 +30,15 @@ type Props = {
   preferenceError?: string
 }
 
-export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, onBack, prefs = defaultPrefs, update, preferenceError }: Props) {
+export function ReaderPage({ renderSettings, initialSource, nextChapter, autoNext, onDisplayed, onBack, prefs = defaultPrefs, update, preferenceError }: Props) {
+  const adjustmentsId = useId()
+  const [localAdjustments, setLocalAdjustments] = useState({ brightness: prefs.brightness, contrast: prefs.contrast })
+  const { brightness, contrast } = update ? prefs : localAdjustments
+  function adjust(change: Partial<Pick<Prefs, 'brightness' | 'contrast'>>) {
+    if (update) update(change)
+    else setLocalAdjustments(current => ({ ...current, ...change }))
+  }
+  const filter = imageFilter(brightness, contrast)
   const pan = usePan()
   const { sizing, changeZoom, fitTo, leavePage, edgeClick, doubleClick } = useZoom(prefs.fit)
   const [thumbnails, setThumbnails] = useState(false)
@@ -36,7 +50,21 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
       fitTo(sizing.fit)
       return autoNext(id)
     }))
+  function changeSettings(patch: Partial<Prefs>) {
+    if (patch.mode !== undefined) {
+      leavePage()
+      setMode(patch.mode)
+    } else if (patch.rtl !== undefined) {
+      leavePage()
+      setRtl(patch.rtl)
+    } else {
+      if (patch.fit) fitTo(patch.fit)
+      update?.(patch)
+    }
+  }
+
   const heldAtEnd = useRef(false)
+  const progress = count <= 1 ? 1 : index / (count - 1)
   const first = Math.min(index, ...pages.map(page => page.index))
   const last = Math.max(index, ...pages.map(page => page.index))
   const loading = pages.some(page => !page.ready && !page.error)
@@ -65,30 +93,30 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
     turnPage(delta)
   }
 
-  const onArrow = useEffectEvent((event: KeyboardEvent) => {
+  const [localBindings, setLocalBindings] = useState(prefs.bindings)
+  const bindings = update ? prefs.bindings : localBindings
+  const onTurnKey = useEffectEvent((event: KeyboardEvent) => {
     if (end) return
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-    if (event.target instanceof HTMLElement &&
-      (event.target.isContentEditable || event.target.closest('dialog, input, textarea, select'))) return
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    const direction = resolveTurn(event, bindings, rtl)
+    if (!direction) return
     event.preventDefault()
-    const forward = (event.key === 'ArrowLeft') === rtl
+    const forward = direction === 1
     if (!event.repeat) heldAtEnd.current = false
     if (forward && event.repeat && (atEnd || heldAtEnd.current)) return
     if (forward && atEnd) heldAtEnd.current = true
-    turn(forward ? 1 : -1)
+    turn(direction)
   })
 
   useEffect(() => {
     if (!count) return
-    window.addEventListener('keydown', onArrow)
-    return () => window.removeEventListener('keydown', onArrow)
+    window.addEventListener('keydown', onTurnKey)
+    return () => window.removeEventListener('keydown', onTurnKey)
   }, [count])
 
   async function select(files?: FileList) {
     const id = ++selection.current
     try {
-      const next = files ? fromDrop(files) : await pick()
+      const next = await (files ? dropLocal(files) : pick())
       if (!next || id !== selection.current) return
       leavePage()
       setSelectionError('')
@@ -111,10 +139,11 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
     onBack?.()
   }
 
-  const openButton = <button onClick={() => void select()}>Open CBZ</button>
+  const openButton = <button onClick={() => void select()}>Open comic</button>
   const build = <small className={styles.build} title="Version and Git commit">{import.meta.env.VITE_BUILD_LABEL}</small>
   return (
     <main
+      style={{ '--page-filter': filter } as CSSProperties}
       onDoubleClick={doubleClick}
       className={count ? styles.reading : styles.reader}
       onDragOver={event => event.preventDefault()}
@@ -148,13 +177,26 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
                 </div>
               </div>
               <ReadingMode mode={scroll ? 'continuous' : paired ? 'spread' : 'single'}
-                select={mode => { leavePage(); setMode(mode) }} />
+                select={mode => changeSettings({ mode })} />
               <div className={styles.tools}>
                 {autoNext && update && <AutoAdvanceButton enabled={!!prefs.autoAdvance}
                   toggle={() => update({ autoAdvance: !prefs.autoAdvance })} />}
+                <Shortcuts bindings={bindings} change={keys => update ? update({ bindings: keys }) : setLocalBindings(keys)} />
+                <button popoverTarget={adjustmentsId} aria-label="Image adjustments"
+                  title={`Brightness ${brightness}% · Contrast ${contrast}%`} data-adjusted={filter !== 'none'}>
+                  <ReaderIcon name="sun" />
+                </button>
+                <div id={adjustmentsId} popover="auto" className={styles.adjustments}>
+                  <AdjustmentSlider label="Brightness" value={brightness} onChange={brightness => adjust({ brightness })} />
+                  <AdjustmentSlider label="Contrast" value={contrast} onChange={contrast => adjust({ contrast })} />
+                  <button type="button" disabled={filter === 'none'} onClick={() => adjust({
+                    brightness: defaultPrefs.brightness, contrast: defaultPrefs.contrast,
+                  })}>Reset to default</button>
+                </div>
                 <button aria-pressed={rtl} title="Right to left" aria-label="Right to left"
-                  onClick={() => { leavePage(); setRtl(!rtl) }}><ReaderIcon name="rtl" /></button>
-                <button title="Open CBZ" aria-label="Open CBZ" onClick={() => void select()}><ReaderIcon name="open" /></button>
+                  onClick={() => changeSettings({ rtl: !rtl })}><ReaderIcon name="rtl" /></button>
+                <button title="Open comic" aria-label="Open comic" onClick={() => void select()}><ReaderIcon name="open" /></button>
+                {renderSettings?.(changeSettings)}
                 <FullscreenButton />
               </div>
             </header>
@@ -202,10 +244,13 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
                 <button title="Previous page" aria-label="Previous page" disabled={first === 0} onClick={() => turn(-1)}>
                   <ReaderIcon name={rtl ? 'right' : 'left'} />
                 </button>
-                <input type="range" aria-label="Page" min={1} max={count} value={index + 1}
-                  style={{ backgroundSize: (count === 1 ? 100 : index * 100 / (count - 1)) + '% 3px, 100% 3px' }}
-                  aria-valuetext={`Page ${index + 1} of ${count}`} disabled={count === 1}
-                  onChange={event => jump(event.currentTarget.valueAsNumber - 1)} />
+                <div className={styles.scrubber}>
+                  <input type="range" aria-label="Page" min={1} max={count} value={index + 1}
+                    aria-valuetext={`Page ${index + 1} of ${count}`} disabled={count === 1}
+                    onChange={event => jump(event.currentTarget.valueAsNumber - 1)} />
+                  <span aria-hidden="true" style={{ transform: 'scaleX(' + progress + ')' }} />
+                  <i aria-hidden="true" style={{ transform: 'translateX(' + (rtl ? -1 : 1) * progress * 100 + '%)' }} />
+                </div>
                 <span role="status" dir="ltr">
                   {pages.length === 2 ? `Pages ${first + 1}–${last + 1} of ${count}`
                     : <>Page {index + 1} of <span>{count} {count === 1 ? 'page' : 'pages'}</span></>}
@@ -218,11 +263,7 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
                 </button>
               </div>
               <div className={styles.zoom} dir="ltr" role="group" aria-label="Page size" title="Ctrl + mouse wheel to zoom at the pointer">
-                <select aria-label="Fit" value={sizing.fit} onChange={e => {
-                  const fit = e.target.value as Fit
-                  fitTo(fit)
-                  update?.({ fit })
-                }}>
+                <select aria-label="Fit" value={sizing.fit} onChange={e => changeSettings({ fit: e.target.value as Fit })}>
                   <option value="screen">Fit screen</option>
                   <option value="width">Fit width</option>
                   <option value="height">Fit height</option>
@@ -250,7 +291,7 @@ export function ReaderPage({ initialSource, nextChapter, autoNext, onDisplayed, 
                 Selected <strong>{source.file.name}</strong>
                 {!error && 'Indexing pages…'}
               </>
-            ) : 'Drop a CBZ file here or choose one from your device.'}
+            ) : 'Drop a comic file here or choose one from your device.'}
           </p>
           {(selectionError || error) && <p role="alert">{selectionError || error}</p>}
           {openButton}

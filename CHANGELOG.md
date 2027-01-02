@@ -2,6 +2,55 @@
 
 ## Unreleased
 
+## [0.13.0] - 2027-01-02
+
+Reload the unpacked Chrome extension from the same folder to keep your library, bookmarks and preferences. The Electron preview uses a separate library. If you imported files in an early desktop preview, use **Locate** once to restore missing links.
+
+### Added
+
+- Read CBR and unlocked PDF comics alongside CBZ in Chrome and Electron. Covers, bookmarks, folder sync and chapter navigation work across formats. PDF files are limited to 256 MiB.
+- Adjust page brightness and contrast from 50% to 150%. Reset image adjustments without changing other preferences.
+- Open Settings from the library or reader. Remap page-turn keys, follow your reading direction and reset shortcuts independently.
+- View local reading statistics for active time, unique pages and finished comics. Tracking starts with this update and pauses after a minute of inactivity.
+- Launch the Windows Electron preview with `npm run desktop`. Open or drop local comics, import nested folders and reconnect moved folders.
+- Connect Google Drive in Electron with your own Desktop OAuth client. Select files or folders and optionally enable full folder scans with separate account-wide read-only consent. Panel Verse scans only the chosen locations.
+- Browse Drive in grid or list view with search, favorites, page progress, status filters and sorting. Returning from a comic restores your place. Covers appear when a preview is available or after you read the first page.
+- Read Drive comics up to 256 MiB on demand or save a revision offline. Saved copies survive disconnect. Use **Edit → Remove download** to keep your progress and the Drive original. Reading history stays local.
+
+### Changed
+
+- Folder grids show their first rows sooner. Sync reports the current path and scanned count without redrawing the entire library for each file.
+- Folder sync asks whether to keep history and bookmarks when a file changes. Files in different formats are no longer treated as possible renames based on size and date.
+- Chrome continues to work offline with only the storage permission. CBR and PDF decoding resources are bundled locally.
+
+### Fixed
+
+- Electron enters fullscreen from the toolbar and restores the window with Escape. Imported desktop comics reopen directly after restart.
+- Opening a folder no longer takes keyboard focus away from a subsequent Grid or List selection.
+
+## [0.12.0] - 2027-01-01
+
+Reload the unpacked extension from the same folder to keep your library and preferences. No manual migration is needed.
+
+### Added
+
+- Production builds now check for unexpected extension permissions, remote scripts, missing local resources and stale dependency notices.
+
+- Choose **Edit → Remove from library** to delete one comic’s local history, bookmarks, cover and edits after confirmation. The original CBZ stays on disk. Syncing its folder can add it again.
+
+### Changed
+
+- Library cards have layered shadows and lift slightly on hover or keyboard focus. Reduced motion keeps the highlight without movement.
+
+- Library cards now dim missing covers and show separate access and reading badges. Edit and Favorite sit outside the artwork, with a gold star button for saved favorites.
+
+### Fixed
+
+- Continuous reading now preserves the saved page fraction when Chrome rounds the restored scroll position to a whole pixel.
+- Fast library scrolling no longer starts cover extraction for cards that left the viewport during file access.
+
+- Removed the gray rectangle around the reader’s page slider. The fill and thumb glide together on page turns and respond immediately while dragging or using reduced motion.
+
 ## [0.11.0] - 2026-12-31
 
 ### Added

@@ -1,2 +1,5 @@
+export { validateBindings } from './utils/shortcuts'
+export { AdjustmentSlider } from './components/AdjustmentSlider'
+export { ShortcutEditor } from './components/Shortcuts'
 export { ReaderPage } from './components/ReaderPage'
 export { defaultPrefs, type Prefs } from './types'

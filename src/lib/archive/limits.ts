@@ -1,5 +1,5 @@
 import type { FileEntry, ZipReader } from '@zip.js/zip.js/lib/zip-core-native.js'
-import { pageIndices } from './entries'
+import { imageType, pageIndices } from './entries'
 
 const mib = 1024 * 1024
 const defaults = { entries: 10_000, pageBytes: 128 * mib }
@@ -44,6 +44,5 @@ export async function readPage(entry: FileEntry, limits = defaults) {
     },
   })
   await entry.getData(output, { checkSignature: true, useWebWorkers: false })
-  const extension = entry.filename.split('.').pop()!.toLowerCase()
-  return new Blob(chunks, { type: 'image/' + (extension === 'jpg' ? 'jpeg' : extension) })
+  return new Blob(chunks, { type: imageType(entry.filename) })
 }

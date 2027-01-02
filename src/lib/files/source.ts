@@ -1,8 +1,48 @@
+import { comicAccept, comicExtensions, comicFormats, formatOf } from '@/lib/pages/formats'
+import { desktop } from '../platform'
 export type Source = {
   file: File
+  onCover?: (blob: Blob) => void
+  desktopId?: string
+  edition?: string
+  offline?: boolean
   handle?: FileSystemFileHandle
   linkedBookId?: string
   relocated?: boolean
+}
+
+export type DesktopFolder = { desktopFolder: string; name: string }
+type DesktopEntry = { relative: string } & ({ error: string } |
+  { desktopId: string; name: string; size: number; lastModified: number })
+
+declare global {
+  interface Window {
+    desktopComics?: {
+      chooseFolder(): Promise<DesktopFolder | null>
+      start(id: string): Promise<string | null>
+      next(token: string): Promise<{ entries: DesktopEntry[]; done: boolean } | null>
+      stop(token: string): Promise<void>
+      retain(ids: string[]): Promise<void>
+      link(file: File): Promise<string | null> | null
+      read(id: string, offset: number): Promise<{ name: string; size: number; lastModified: number; bytes: Uint8Array<ArrayBuffer> } | null>
+    }
+  }
+}
+
+export async function desktopSource(desktopId: string, expected: ReturnType<typeof fileMetadata>, signal?: AbortSignal): Promise<Source> {
+  const parts: Blob[] = []
+  for (let offset = 0; offset < expected.size;) {
+    signal?.throwIfAborted()
+    const data = desktop && await window.desktopComics?.read(desktopId, offset)
+    signal?.throwIfAborted()
+    if (!data || !data.bytes.length) throw Error('Cannot open this comic. Choose Locate to select the original file again.')
+    if (data.size !== expected.size || data.lastModified !== expected.lastModified) {
+      throw Error('This file has changed. Choose Locate to confirm the file.')
+    }
+    parts.push(new Blob([data.bytes]))
+    offset += data.bytes.length
+  }
+  return { ...validate(new File(parts, expected.name, { lastModified: expected.lastModified })), desktopId }
 }
 
 type ReadHandle = FileSystemHandle & {
@@ -22,17 +62,17 @@ export async function reopen(handle: FileSystemFileHandle & ReadHandle): Promise
     if (permission === 'denied' || permission === 'prompt') throw new Error('Access denied')
     return await selectedSource(handle)
   } catch (cause) {
-    throw new Error('Access is unavailable. Choose Locate to select the original CBZ again.', { cause })
+    throw new Error('Access is unavailable. Choose Locate to select the original comic again.', { cause })
   }
 }
 
-export function fileMetadata({ name, size, lastModified }: File) {
+export function fileMetadata({ name, size, lastModified }: Pick<File, 'name' | 'size' | 'lastModified'>) {
   return { name, size, lastModified }
 }
 
 function validate(file: File | undefined): Source {
-  if (!file || !/\.cbz$/i.test(file.name)) {
-    throw new Error('Choose one CBZ file (.cbz).')
+  if (!file || !formatOf(file.name)) {
+    throw new Error(`Choose one ${comicFormats} file.`)
   }
   return { file }
 }
@@ -44,7 +84,7 @@ export function fromDrop(files: FileList): Source {
 function pickWithInput(multiple: boolean): Promise<File[]> {
   const input = document.createElement('input')
   input.type = 'file'
-  input.accept = '.cbz'
+  input.accept = comicExtensions.join(',')
   input.multiple = multiple
   return new Promise<FileList | null>(resolve => {
     input.oncancel = () => resolve(null)
@@ -62,16 +102,16 @@ type PickerWindow = Window & {
 
 export async function pickFiles(multiple: boolean): Promise<(File | FileSystemFileHandle)[]> {
   const browser = window as PickerWindow
-  if (!browser.showOpenFilePicker) return pickWithInput(multiple)
+  if (desktop || !browser.showOpenFilePicker) return pickWithInput(multiple)
 
   try {
     return await browser.showOpenFilePicker({
       multiple,
-      types: [{ description: 'CBZ comics', accept: { 'application/zip': ['.cbz'] } }],
+      types: [{ description: comicFormats + ' comics', accept: comicAccept }],
     })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') return []
-    throw new Error('Could not open the file picker. Try dropping a CBZ file here.', { cause: error })
+    throw new Error('Could not open the file picker. Try dropping a comic here.', { cause: error })
   }
 }
 

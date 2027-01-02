@@ -1,0 +1,69 @@
+button.trigger {
+  padding: .55rem;
+  color: var(--accent);
+  background: #30283f;
+  &:hover { background: #413653; }
+}
+
+.drive {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+  strong { color: var(--accent); }
+  ul { max-height: 12rem; overflow: auto; padding: 0; list-style: none; margin: .4rem 0; }
+  li { padding: .4rem .6rem; border-bottom: 1px solid #40394f; }
+  summary { cursor: pointer; color: var(--accent); }
+}
+
+.dialog {
+  width: min(32rem, calc(100vw - 1.5rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  padding: 0 clamp(1rem, 4vw, 1.5rem) 1.25rem;
+  background: #1b1923;
+  color: #faf8ff;
+  border: 1px solid #494158;
+  border-radius: 1.2rem;
+  box-shadow: 0 1.5rem 5rem #0009;
+  overscroll-behavior: contain;
+  scroll-padding-top: 5rem;
+  font-size: .9rem;
+  &::backdrop { background: #080710c9; }
+  header, label, button[aria-pressed] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .4rem;
+    flex-wrap: wrap;
+  }
+  header {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    background: inherit;
+    padding: 1rem 0;
+  }
+  h2, h3 { margin: 0; }
+  h3 { font-size: 1rem; color: var(--accent); margin-bottom: .5rem; }
+  section { border-top: 1px solid #40394f; padding: .85rem 0; }
+  label { min-height: 2.25rem; margin: .25rem 0; }
+  button, select {
+    background: #302a40;
+    color: inherit;
+    border: 1px solid #51485f;
+    border-radius: .6rem;
+    padding: .5rem .75rem;
+    font: inherit;
+  }
+  button:hover:enabled, button[aria-pressed='true'] { background: #514266; }
+  button:disabled { opacity: .55; cursor: default; }
+  header button { background: var(--accent); color: #191424; font-weight: 650; }
+  header button:hover:enabled { background: #d8c8ff; }
+  button[aria-pressed] { width: 100%; margin-bottom: .5rem; }
+  input { accent-color: var(--accent); cursor: pointer; }
+  input[type='checkbox'] { width: 1.2rem; height: 1.2rem; }
+  input[type='range'] { width: 100%; margin: 0 0 .5rem; }
+  kbd, span { color: var(--accent); }
+  p { color: var(--muted); margin: .6rem 0; }
+  [role='alert'] { color: #ffb2ad; }
+}

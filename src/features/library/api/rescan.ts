@@ -1,7 +1,8 @@
+import { comicTitle, formatOf } from '@/lib/pages/formats'
 import { fileMetadata } from '@/lib/files/source'
 import { openDb } from '@/lib/storage/db'
 import { readBooks, type Book } from '@/lib/storage/catalog'
-import { walkFolder, type Root, type ScannedFile } from './scan'
+import { cleanLinks, walkFolder, type Folder, type Root, type ScannedFile } from './scan'
 
 export type SyncSummary = {
   added: number; updated: number; unchanged: number; missing: number
@@ -26,7 +27,7 @@ export async function listRoots(): Promise<Root[]> {
 }
 
 type Options = {
-  handle?: FileSystemDirectoryHandle
+  handle?: Folder
   reconnect?: boolean
   automatic?: boolean
   progress?(path: string): void
@@ -75,21 +76,23 @@ async function reconcile(db: IDBDatabase, root: Root, files: ScannedFile[], resu
     let book = byPath.get(path)
     let uncertain = false
     if (book) {
-      const same = handle && book.handle && await handle.isSameEntry(book.handle).catch(() => false)
+      const same = source.desktopId ? source.desktopId === book.desktopId :
+        handle && book.handle && await handle.isSameEntry(book.handle).catch(() => false)
       const confirmedPath = reconnect && file.lastModified === book.lastModified
       uncertain = (!same && !confirmedPath) || file.size !== book.size
     } else {
       // A file imported individually or through another folder can already have an ID.
       for (const candidate of [...absent, ...others]) {
-        if (seen.has(candidate.bookId) || !handle || !candidate.handle) continue
-        if (await handle.isSameEntry(candidate.handle).catch(() => false)) {
+        if (seen.has(candidate.bookId)) continue
+        if (source.desktopId ? candidate.desktopId === source.desktopId :
+          handle && candidate.handle && await handle.isSameEntry(candidate.handle).catch(() => false)) {
           book = candidate
           break
         }
       }
       if (!book && complete) {
         const possible = absent.filter(b => !seen.has(b.bookId) &&
-          b.size === file.size && b.lastModified === file.lastModified)
+          formatOf(b.name) === formatOf(file.name) && b.size === file.size && b.lastModified === file.lastModified)
         if (possible.length === 1) {
           book = possible[0]
           uncertain = true
@@ -102,7 +105,10 @@ async function reconcile(db: IDBDatabase, root: Root, files: ScannedFile[], resu
         result.errors.push(path + ' — Run Sync Folder to confirm a possible replacement.')
         continue
       }
-      if (!window.confirm(`Is “${path}” the same comic as “${book.relativePath}”? Choose OK to keep its history or Cancel to leave the saved comic untouched.`)) {
+      const question = path === book.relativePath
+        ? `“${path}” has changed. Is it still the same comic?`
+        : `Is “${path}” the same comic as “${book.relativePath}”?`
+      if (!window.confirm(question + ' Choose OK to keep its history and bookmarks or Cancel to leave the saved comic untouched.')) {
         result.failed++
         result.errors.push(path + ' — Link skipped. History preserved.')
         continue
@@ -118,11 +124,11 @@ async function reconcile(db: IDBDatabase, root: Root, files: ScannedFile[], resu
       continue
     }
     const next: Book = {
-      ...book, ...fileMetadata(file), bookId: id, handle, rootId: root.rootId, relativePath: path,
+      ...book, ...fileMetadata(file), bookId: id, handle, desktopId: source.desktopId, rootId: root.rootId, relativePath: path,
       importedAt: book?.importedAt ?? Date.now(), createdAt: book?.createdAt ?? Date.now(), availability: 'available',
     }
     if (changed && book) {
-      if (book.title === book.name.replace(/\.cbz$/i, '')) delete next.title
+      if (book.title === comicTitle(book.name)) delete next.title
       delete next.pageCount
       invalidate.add(id)
     }
@@ -156,7 +162,7 @@ export async function rescan(rootId: string, signal: AbortSignal, options: Optio
     if (!root) throw Error('Folder is no longer linked.')
     const handle = options.handle ?? root.handle
     signal.throwIfAborted()
-    await ensureAccess(handle, automatic)
+    if (!('desktopFolder' in handle)) await ensureAccess(handle, automatic)
     const files: ScannedFile[] = []
     for await (const entry of walkFolder(handle, signal)) {
       options.progress?.(entry.path)
@@ -183,5 +189,7 @@ export async function rescan(rootId: string, signal: AbortSignal, options: Optio
   } catch (reason) {
     if (signal.aborted) return { ...emptySummary(), cancelled: true }
     return { ...emptySummary(), failed: 1, errors: [reason instanceof Error ? reason.message : 'Sync failed.'] }
+  } finally {
+    if (globalThis.window?.desktopComics) await cleanLinks()
   }
 }

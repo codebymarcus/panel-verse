@@ -35,9 +35,28 @@ test('direct reads join positions by ID and completed books only appear in histo
   expect(continuing.getByText(/Page 7 of 10/)).toBeVisible()
   expect(continuing.queryByText('Beta')).toBeNull()
   const recent = within(screen.getByRole('region', { name: /Recently Opened/ }))
-  expect(recent.getByText(/Finished · Page 9/)).toBeVisible()
+  expect(recent.getByText('Finished')).toBeVisible()
+  expect(recent.getByText('CBZ · Page 9')).toBeVisible()
   expect(recent.getAllByRole('button', { name: /^Locate/ })[0]).toHaveAccessibleName('Locate Beta')
   expect(screen.queryByRole('list', { name: 'Imported comics' })).toBeNull()
+})
+
+test('missing files retain their reading status and the last page alone is not finished', async () => {
+  const base = { createdAt: 1, lastModified: 1, size: 1, importedAt: 1, pageCount: 10,
+    favorite: false, availability: 'unknown' as const }
+  vi.mocked(libraryBooks).mockResolvedValueOnce([
+    { ...base, bookId: 'a', name: 'Lost', title: 'Lost', availability: 'missing', completedAt: 1, favorite: true },
+    { ...base, bookId: 'b', name: 'Last', title: 'Last' },
+    { ...base, bookId: 'c', name: 'New', title: 'New' },
+  ])
+  vi.mocked(libraryPages).mockResolvedValueOnce(new Map([['b', 10]]))
+  render(<Library />)
+  const cards = within(await screen.findByRole('list', { name: 'Imported comics' }))
+  expect(cards.getByRole('button', { name: 'Locate Lost' })).toHaveAccessibleDescription(/Missing.*Finished/)
+  expect(cards.getByRole('button', { name: 'Locate Last' })).toHaveAccessibleDescription(/Reading.*Page 10 of 10/)
+  expect(cards.getByRole('button', { name: 'Locate New' })).toHaveAccessibleDescription(/Unread/)
+  expect(cards.getByRole('button', { name: 'Favorite Lost', pressed: true })).toBeVisible()
+  expect(cards.getByRole('button', { name: 'Edit Lost' })).toBeVisible()
 })
 
 test('returning to an empty result set restores the query and focuses search', async () => {
@@ -69,6 +88,7 @@ test('keyboard view switch preserves comic order and persists across visits', as
   const user = userEvent.setup()
   const { unmount } = render(<Library />)
   await user.click(await screen.findByRole('button', { name: /Issues 4 comics/ }))
+  expect(screen.getByRole('button', { name: /All folders/ })).toHaveFocus()
   const titles = () => screen.getAllByRole('button', { name: /^Read Issue/ }).map(b => b.title)
   const expected = titles()
   const list = screen.getByRole('button', { name: 'List', pressed: false })
@@ -97,4 +117,23 @@ test('same-name folders stay separate and loose comics remain on the library scr
   await user.click(screen.getByRole('button', { name: /Issues 1 comic/ }))
   expect(screen.getByRole('button', { name: 'Read Issue 4' })).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Read Issue 5' })).toBeNull()
+})
+
+test('opens a large folder in smaller batches and keeps every comic reachable', async ({ onTestFinished }) => {
+  vi.stubGlobal('IntersectionObserver', class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  })
+  onTestFinished(() => { vi.unstubAllGlobals() })
+  localStorage.setItem('libraryView', 'grid')
+  vi.mocked(libraryBooks).mockResolvedValueOnce(Array.from({ length: 48 }, (_, i) => ({
+    bookId: String(i), rootId: 'one', title: 'Issue ' + i, name: 'Issue ' + i, importedAt: 1, createdAt: 1,
+    lastModified: 1, size: 1, availability: 'unknown' as const, favorite: false,
+  })))
+  render(<Library />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Open Issues 48 comics' }))
+  expect(screen.getByText('12 of 48 shown')).toBeVisible()
+  await userEvent.click(screen.getByRole('button', { name: 'Show more comics' }))
+  expect(screen.getByText('48 of 48 shown')).toBeVisible()
 })

@@ -1,11 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { defaultPrefs, type Prefs } from '@/features/reader'
+import { readSetting, writeSetting } from '@/lib/platform'
+import { defaultPrefs, validateBindings, type Prefs } from '@/features/reader'
+
+function adjustment(value: unknown): number {
+  return typeof value === 'number' && value >= 50 && value <= 150 && value % 5 === 0 ? value : 100
+}
 
 export async function readPrefs(): Promise<Prefs> {
-  const { prefs } = await chrome.storage.local.get('prefs')
+  const prefs = await readSetting('prefs')
   if (!prefs || typeof prefs !== 'object') return defaultPrefs
-  const { mode, rtl, fit, autoAdvance } = prefs as Partial<Prefs>
+  const { bindings, mode, rtl, fit, autoAdvance, brightness, contrast } = prefs as Partial<Prefs>
   return {
+    bindings: validateBindings(bindings) ?? defaultPrefs.bindings,
+    brightness: adjustment(brightness),
+    contrast: adjustment(contrast),
     autoAdvance: autoAdvance === true,
     mode: mode === 'spread' || mode === 'single' || mode === 'continuous' ? mode : defaultPrefs.mode,
     rtl: typeof rtl === 'boolean' ? rtl : defaultPrefs.rtl,
@@ -14,7 +22,7 @@ export async function readPrefs(): Promise<Prefs> {
 }
 
 export async function savePrefs(prefs: Prefs): Promise<void> {
-  await chrome.storage.local.set({ prefs })
+  await writeSetting('prefs', prefs)
 }
 
 export function usePreferences() {

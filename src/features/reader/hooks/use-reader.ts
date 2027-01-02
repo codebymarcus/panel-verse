@@ -1,26 +1,30 @@
+import { comicTitle } from '@/lib/pages/formats'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { openArchive, type Archive } from '@/lib/archive/archive'
+import { openPageSource, type PageSource } from '@/lib/pages/source'
 import type { Source } from '@/lib/files/source'
 import { openDb, resolveBook } from '@/lib/storage/db'
+import { recordPages } from '@/lib/storage/statistics'
 import { recordDisplay } from '@/lib/storage/catalog'
 import { finishBook, restartBook, loadPosition, savePosition, type Position } from '@/lib/storage/progress'
 import { createPageCache } from '../utils/cache'
 import { defaultPrefs, type Prefs } from '../types'
+import { useReadingTime } from './use-reading-time'
 import { spread, turnTarget } from '../utils/layout'
 
-type Prepared = { archive: Archive; cache: ReturnType<typeof createPageCache> }
+type Prepared = { pageSource: PageSource; cache: ReturnType<typeof createPageCache> }
 
 type Session = {
   ending?: boolean
   advancing?: boolean
   restarting?: boolean
   displayedIndex?: number
-  displayed?: () => void
+  displayed?: (indexes: number[]) => void
+  pauseReading?: () => void
   remember?: (index: number, offset?: number) => void
   flush?: () => void
   db?: IDBDatabase
   controller: AbortController
-  archive?: Archive
+  pageSource?: PageSource
   cache?: ReturnType<typeof createPageCache>
   index?: number
   request: number
@@ -54,34 +58,39 @@ function release(session: Session) {
 function dispose(session: Session | null) {
   if (!session) return
   session.flush?.()
+  session.pauseReading?.()
   session.db?.close()
   release(session)
   session.cache?.close()
-  session.archive?.close()
+  session.pageSource?.close()
   session.controller.abort()
 }
 
 export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial<Prefs>) => void,
   onDisplayed?: (bookId: string, source: Source) => void,
   autoNext?: (bookId: string) => Promise<Source | null>) {
+  const readingTime = useReadingTime()
   const active = useRef<Session | null>(null)
   const [view, setView] = useState(empty)
+  const [visible, setVisible] = useState(() => !document.hidden)
   const [paired, setPaired] = useState(prefs.mode !== 'single')
   const [rtl, setDirection] = useState(prefs.rtl)
   const [continuousMode, setContinuousMode] = useState(prefs.mode === 'continuous')
 
   useEffect(() => {
     const session = active.current
-    if (!session || view.scroll || view.pages.some(page => !page.ready && !page.error)) return
-    const target = view.pages.find(page => page.index === view.index)
-    if (target?.ready && target.url && session.urls.has(target.url)) session.displayed?.()
-  }, [view.pages, view.scroll, view.index])
+    if (!session || !visible || view.scroll || session.index !== view.index) return
+    // The spread stays hidden until every slot is ready or has failed.
+    if (view.pages.some(page => !page.ready && !page.error)) return
+    const shown = view.pages.filter(page => page.ready && page.url && session.urls.has(page.url))
+    if (shown.length) session.displayed?.(shown.map(page => page.index))
+  }, [view.pages, view.scroll, view.index, visible])
 
   function onScrollDisplay(index: number) {
     const session = active.current
     if (view.scroll && session?.cache === view.scroll.cache && session.index === index) {
       session.displayedIndex = index
-      session.displayed?.()
+      if (visible) session.displayed?.([index])
     }
   }
 
@@ -92,10 +101,14 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
 
   useEffect(() => {
     const flush = () => active.current?.flush?.()
-    document.addEventListener('visibilitychange', flush)
+    const visibility = () => {
+      setVisible(!document.hidden)
+      flush()
+    }
+    document.addEventListener('visibilitychange', visibility)
     window.addEventListener('pagehide', flush)
     return () => {
-      document.removeEventListener('visibilitychange', flush)
+      document.removeEventListener('visibilitychange', visibility)
       window.removeEventListener('pagehide', flush)
       dispose(active.current)
       active.current = null
@@ -111,22 +124,24 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
   async function show(target: number, { twoPages = paired, backwards = false, reflow = false,
     continuous = !!view.scroll, restore = null as Position | null } = {}) {
     const session = active.current
-    if (!session?.archive || !session.cache || session.ending || !Number.isFinite(target)) return
-    const { archive } = session
-    const index = Math.max(0, Math.min(archive.count - 1, Math.trunc(target)))
+    if (!session?.pageSource || !session.cache || session.ending || !Number.isFinite(target)) return
+    const { pageSource } = session
+    const index = Math.max(0, Math.min(pageSource.count - 1, Math.trunc(target)))
     if (continuous) {
+      session.pauseReading?.()
       session.index = index
       session.paired = undefined
       session.request++
       release(session)
       const scroll = { cache: session.cache, target: { index, offset: restore?.offset } }
-      setView(previous => ({ ...previous, count: archive.count, index, pages: [], scroll }))
+      setView(previous => ({ ...previous, count: pageSource.count, index, pages: [], scroll }))
       return
     }
     if (!reflow && index === session.index && session.paired === twoPages) return
     session.index = index
+    session.pauseReading?.()
     session.paired = twoPages
-    const indices = twoPages ? spread(index, archive.count, false, session.wide) : [index]
+    const indices = twoPages ? spread(index, pageSource.count, false, session.wide) : [index]
     // On a backward turn keep the nearest page if a newly detected landscape splits the pair.
     session.anchor = backwards ? indices[indices.length - 1] : index
     if (!restore) session.remember?.(index)
@@ -134,7 +149,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
     const isCurrent = () => active.current === session && session.request === request
     release(session)
     setView(previous => ({
-      ...previous, count: archive.count, index, pages: indices.map(index => ({ index })), scroll: undefined,
+      ...previous, count: pageSource.count, index, pages: indices.map(index => ({ index })), scroll: undefined,
     }))
     const requests = session.cache.showPages(indices)
     await Promise.all(requests.map(async (pending, position) => {
@@ -169,12 +184,12 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
       session.controller.signal.addEventListener('abort', cancel)
       let prepared: Prepared | undefined
       try {
-        const archive = await openArchive(source.file, controller.signal)
-        prepared = { archive, cache: createPageCache(archive) }
+        const pageSource = await openPageSource(source.file, controller.signal)
+        prepared = { pageSource, cache: createPageCache(pageSource) }
         // Validate the resume page before disposing the completed book.
         if (source.linkedBookId) {
           const position = await loadPosition(source.linkedBookId, session.db)
-          const index = Math.min(position?.index ?? 0, archive.count - 1)
+          const index = Math.min(position?.index ?? 0, pageSource.count - 1)
           const blob = await prepared.cache.show(index)
           if (!blob) throw Error('Cannot read the next comic.')
           const bitmap = await createImageBitmap(blob)
@@ -183,7 +198,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
         controller.signal.throwIfAborted()
       } catch (reason) {
         prepared?.cache.close()
-        prepared?.archive.close()
+        prepared?.pageSource.close()
         throw reason
       } finally {
         session.controller.signal.removeEventListener('abort', cancel)
@@ -200,10 +215,10 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
     active.current = session
     setView({ ...empty, source })
     try {
-      const archive = prepared?.archive ?? await openArchive(source.file, session.controller.signal)
-      if (active.current !== session) return archive.close()
-      session.archive = archive
-      session.cache = prepared?.cache ?? createPageCache(archive)
+      const pageSource = prepared?.pageSource ?? await openPageSource(source.file, session.controller.signal)
+      if (active.current !== session) return pageSource.close()
+      session.pageSource = pageSource
+      session.cache = prepared?.cache ?? createPageCache(pageSource, undefined, source.onCover)
       let restore: Position | null = null
       try {
         const bookId = await resolveBook(source, session.controller.signal)
@@ -227,12 +242,23 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
           pending = undefined
         }
         session.flush = flush
-        session.displayed = () => {
-          if (displayed || active.current !== session) return
+        session.pauseReading = () => readingTime()
+        const counted = new Set<number>()
+        session.displayed = indexes => {
+          if (active.current !== session || session.ending) return
+          readingTime(bookId, db)
+          const fresh = indexes.filter(index => !counted.has(index))
+          if (fresh.length) {
+            for (const index of fresh) counted.add(index)
+            void recordPages(bookId, fresh, db).catch(() => {
+              for (const index of fresh) counted.delete(index)
+            })
+          }
+          if (displayed) return
           displayed = true
           onDisplayed?.(bookId, source)
           flush()
-          void recordDisplay(db, bookId, archive.count).catch(() => {
+          void recordDisplay(db, bookId, pageSource.count).catch(() => {
             if (active.current === session) {
               setView(previous => ({ ...previous, storageError: 'Could not update reading history.' }))
             }
@@ -253,7 +279,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
       await show(restore?.index ?? 0, { continuous: continuousMode, restore })
     } catch (error) {
       if (active.current !== session) return
-      const message = error instanceof Error ? error.message : 'Cannot open this CBZ. Try another file.'
+      const message = error instanceof Error ? error.message : 'Cannot open this comic. Try another file.'
       setView({ ...empty, source, error: message })
     }
   }
@@ -288,15 +314,16 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
 
   async function onEnd() {
     const session = active.current
-    if (!session?.archive || session.ending) return
+    if (!session?.pageSource || session.ending) return
+    session.pauseReading?.()
     session.ending = true
     session.flush?.()
-    let title = view.source!.file.name.replace(/\.cbz$/i, '')
+    let title = comicTitle(view.source!.file.name)
     setView(previous => ({ ...previous, end: { title, saving: true } }))
     let error: string | undefined
     try {
       if (!session.db || !view.bookId) throw Error('Storage unavailable')
-      title = await finishBook(session.db, view.bookId, session.archive.count - 1)
+      title = await finishBook(session.db, view.bookId, session.pageSource.count - 1)
     } catch {
       error = 'Could not save completion to your library.'
     }
@@ -335,14 +362,14 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
 
   function turn(delta: number) {
     const session = active.current
-    if (session?.index === undefined || !session.archive || session.ending) return
+    if (session?.index === undefined || !session.pageSource || session.ending) return
     if (delta > 0 && atEnd) {
       const ready = view.scroll ? session.displayedIndex === finalPage
         : view.pages.every(page => page.ready || page.error)
       if (ready && session.index === view.index) void onEnd()
       return
     }
-    const target = turnTarget(session.index, session.archive.count, paired && !view.scroll, delta, session.wide)
+    const target = turnTarget(session.index, session.pageSource.count, paired && !view.scroll, delta, session.wide)
     void show(target, { backwards: delta < 0 })
   }
 
@@ -359,6 +386,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
     if (!active.current || active.current.ending || active.current.cache !== view.scroll?.cache || !view.scroll) return
     active.current.remember?.(index, offset)
     if (active.current.index === index) return
+    active.current.pauseReading?.()
     active.current.index = index
     setView(previous => previous.index === index ? previous : { ...previous, index })
   }

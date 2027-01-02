@@ -1,3 +1,4 @@
+import { defaultPrefs } from '../types'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -28,8 +29,8 @@ test('reopens at the saved page without overwriting it with the cover', async ()
 })
 
 const close = vi.fn()
-vi.mock('@/lib/archive/archive', () => ({
-  openArchive: async (file: File) => {
+vi.mock('@/lib/pages/source', () => ({
+  openPageSource: async (file: File) => {
     if (file.name === 'locked.cbz') throw new Error('Encrypted CBZ. Choose an unencrypted copy.')
     return { count: 10, close, page: async () => new Blob() }
   },
@@ -65,11 +66,11 @@ afterEach(() => { vi.unstubAllGlobals() })
 
 test('scrubbing and held arrows do not finish a comic, explicit RTL forward does, even without a cover', async () => {
   const back = vi.fn()
-  render(<ReaderPage onBack={back} prefs={{ rtl: true, mode: 'single', fit: 'screen' }} />)
+  render(<ReaderPage onBack={back} prefs={{ ...defaultPrefs, rtl: true, mode: 'single', fit: 'screen' }} />)
   fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Book.cbz')] } })
   await screen.findByRole('img')
   async function lastPage() {
-    fireEvent.change(screen.getByRole('slider'), { target: { value: '10' } })
+    fireEvent.change(screen.getByRole('slider', { name: 'Page' }), { target: { value: '10' } })
     fireEvent.load(await screen.findByAltText('Page 10 of 10'))
   }
   await lastPage()
@@ -94,7 +95,7 @@ test('next chapter keeps completion available on failure and opens the next comi
   render(<ReaderPage nextChapter={nextChapter} />)
   fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'First.cbz')] } })
   await screen.findByRole('img')
-  fireEvent.change(screen.getByRole('slider'), { target: { value: '10' } })
+  fireEvent.change(screen.getByRole('slider', { name: 'Page' }), { target: { value: '10' } })
   fireEvent.load(await screen.findByAltText('Page 10 of 10'))
   fireEvent.click(screen.getByRole('button', { name: 'Finish reading' }))
   const next = await screen.findByRole('button', { name: /Second issue.*Read Next Chapter/ })
@@ -111,11 +112,11 @@ test('next chapter keeps completion available on failure and opens the next comi
 test('automatic handoff skips the end screen and a held arrow cannot turn the next comic', async () => {
   const autoNext = vi.fn(async () => ({ file: new File([], 'Next.cbz') }))
   const update = vi.fn()
-  render(<ReaderPage prefs={{ rtl: false, mode: 'single', fit: 'screen', autoAdvance: true }}
+  render(<ReaderPage prefs={{ ...defaultPrefs, rtl: false, mode: 'single', fit: 'screen', autoAdvance: true }}
     autoNext={autoNext} update={update} />)
   fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'First.cbz')] } })
   await screen.findByRole('img')
-  fireEvent.change(screen.getByRole('slider'), { target: { value: '10' } })
+  fireEvent.change(screen.getByRole('slider', { name: 'Page' }), { target: { value: '10' } })
   fireEvent.load(await screen.findByAltText('Page 10 of 10'))
   expect(autoNext).not.toHaveBeenCalled()
   fireEvent.keyDown(window, { key: 'ArrowRight' })
@@ -123,7 +124,7 @@ test('automatic handoff skips the end screen and a held arrow cannot turn the ne
   await screen.findByText('Next.cbz')
   await screen.findByAltText('Page 1 of 10')
   fireEvent.keyDown(window, { key: 'ArrowRight', repeat: true })
-  expect(screen.getByRole('slider')).toHaveValue('1')
+  expect(screen.getByRole('slider', { name: 'Page' })).toHaveValue('1')
   fireEvent.keyUp(window, { key: 'ArrowRight' })
   fireEvent.keyDown(window, { key: 'ArrowRight' })
   await screen.findByAltText('Page 2 of 10')
@@ -184,16 +185,16 @@ test('prevents drop navigation and preserves the selection across cancellation a
   expect(fireEvent.drop(main, { dataTransfer: { files: [new File([], 'Original.cbz')] } })).toBe(false)
   const original = await screen.findByRole('img')
   expect(screen.getByText('Original.cbz')).toBeVisible()
-  await userEvent.click(screen.getByRole('button', { name: 'Open CBZ' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Open comic' }))
   expect(picker).toHaveBeenCalledOnce()
   expect(screen.getByRole('img')).toBe(original)
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByText('Original.cbz')).toBeVisible()
-  fireEvent.drop(main, { dataTransfer: { files: [new File([], 'wrong.pdf')] } })
+  fireEvent.drop(main, { dataTransfer: { files: [new File([], 'wrong.epub')] } })
   expect(screen.getByRole('alert')).toHaveTextContent(/one CBZ/i)
   expect(screen.getByText('Original.cbz')).toBeVisible()
   picker.mockResolvedValueOnce([{ getFile: async () => new File([], 'Next.CBZ') }])
-  await userEvent.click(screen.getByRole('button', { name: 'Open CBZ' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Open comic' }))
   expect(await screen.findByText('Next.CBZ')).toBeVisible()
   expect(screen.queryByRole('alert')).toBeNull()
 })
@@ -212,7 +213,7 @@ test('preserves selection through layout changes and mirrors manga keys and page
   expect(images()).toEqual(['Page 3 of 10', 'Page 2 of 10'])
   await userEvent.keyboard('{ArrowLeft}')
   expect(images()).toEqual(['Page 5 of 10', 'Page 4 of 10'])
-  fireEvent.change(screen.getByRole('slider'), { target: { value: '9' } })
+  fireEvent.change(screen.getByRole('slider', { name: 'Page' }), { target: { value: '9' } })
   await screen.findByRole('img', { name: 'Page 9 of 10' })
   await userEvent.click(screen.getByRole('button', { name: 'Single page' }))
   expect(paired).toHaveAttribute('aria-pressed', 'false')
@@ -321,7 +322,7 @@ test('a double-click through the edge control zooms without turning or firing a 
 
 test('keeps the opening action inside the main reading area', () => {
   render(<ReaderPage />)
-  expect(screen.getByRole('main')).toContainElement(screen.getByRole('button', { name: 'Open CBZ' }))
+  expect(screen.getByRole('main')).toContainElement(screen.getByRole('button', { name: 'Open comic' }))
 })
 
 test('turns pages by keyboard, buttons, edge clicks and slider without crossing boundaries', async () => {
@@ -346,10 +347,65 @@ test('turns pages by keyboard, buttons, edge clicks and slider without crossing 
   const slider = screen.getByRole('slider', { name: 'Page' })
   fireEvent.change(slider, { target: { value: '10' } })
   await at(10)
+  expect(slider.nextElementSibling).toHaveStyle({ transform: 'scaleX(1)' })
   expect(next).toBeDisabled()
   await userEvent.keyboard('{ArrowRight}{ArrowLeft}')
   await at(9)
   slider.focus()
   expect(fireEvent.keyDown(slider, { key: 'ArrowLeft' })).toBe(true)
   expect(slider).toHaveValue('9')
+})
+
+test('dropping a PDF resumes at the last valid page of a shorter edition', async () => {
+  vi.mocked(loadPosition).mockResolvedValueOnce({ bookId: 'book-id', index: 15, offset: 0 })
+  render(<ReaderPage />)
+  fireEvent.drop(screen.getByRole('main'), { dataTransfer: { files: [new File([], 'Story.PDF')] } })
+  expect(await screen.findByAltText('Page 10 of 10')).toBeVisible()
+})
+
+test('adjusting brightness and contrast keeps the page and decoded image in place', async () => {
+  render(<ReaderPage />)
+  const main = screen.getByRole('main')
+  fireEvent.drop(main, { dataTransfer: { files: [new File([], 'Story.cbz')] } })
+  const image = await screen.findByAltText('Page 1 of 10')
+  const url = image.getAttribute('src')
+  await userEvent.click(screen.getByRole('button', { name: 'Image adjustments' }))
+  const slider = screen.getByLabelText(/Brightness/)
+  expect(slider).toHaveValue('100')
+  expect(slider).toHaveAttribute('min', '50')
+  expect(slider).toHaveAttribute('max', '150')
+  expect(slider).toHaveAttribute('step', '5')
+  slider.focus()
+  expect(fireEvent.keyDown(slider, { key: 'ArrowRight' })).toBe(true)
+  fireEvent.change(slider, { target: { value: '75' } })
+  expect(slider).toHaveAttribute('aria-valuetext', '75%')
+  expect(main.style.getPropertyValue('--page-filter')).toBe('brightness(75%)')
+  const contrast = screen.getByLabelText(/Contrast/)
+  expect(contrast).toHaveValue('100')
+  expect(contrast).toHaveAttribute('min', '50')
+  expect(contrast).toHaveAttribute('max', '150')
+  expect(contrast).toHaveAttribute('step', '5')
+  fireEvent.change(contrast, { target: { value: '125' } })
+  expect(contrast).toHaveAttribute('aria-valuetext', '125%')
+  expect(main.style.getPropertyValue('--page-filter')).toBe('brightness(75%) contrast(125%)')
+  fireEvent.change(slider, { target: { value: '100' } })
+  expect(main.style.getPropertyValue('--page-filter')).toBe('contrast(125%)')
+  fireEvent.change(contrast, { target: { value: '100' } })
+  expect(main.style.getPropertyValue('--page-filter')).toBe('none')
+  expect(screen.getByAltText('Page 1 of 10')).toBe(image)
+  expect(image.getAttribute('src')).toBe(url)
+})
+
+test('uses saved adjustments and resets both in one preference update', async () => {
+  const update = vi.fn()
+  render(<ReaderPage prefs={{ ...defaultPrefs, brightness: 75, contrast: 125, rtl: true }} update={update} />)
+  const main = screen.getByRole('main')
+  fireEvent.drop(main, { dataTransfer: { files: [new File([], 'Story.cbz')] } })
+  await screen.findByAltText('Page 1 of 10')
+  await userEvent.click(screen.getByRole('button', { name: 'Image adjustments' }))
+  expect(screen.getByLabelText(/Brightness/)).toHaveValue('75')
+  expect(screen.getByLabelText(/Contrast/)).toHaveValue('125')
+  expect(main.style.getPropertyValue('--page-filter')).toBe('brightness(75%) contrast(125%)')
+  await userEvent.click(screen.getByText('Reset to default'))
+  expect(update.mock.calls).toEqual([[{ brightness: 100, contrast: 100 }]])
 })

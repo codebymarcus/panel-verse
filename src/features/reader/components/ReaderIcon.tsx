@@ -1,4 +1,5 @@
 const paths = {
+  sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
   advance: 'M4 5v14l11-7zM19 5v14',
   back: 'M20 12H4m7-7-7 7 7 7',
   open: 'M3 18V5h7l2 3h8v3M3 19l3-8h16l-3 8H3Z',

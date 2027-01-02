@@ -12,7 +12,7 @@ function Layer({ book, side }: { book: Book; side: number }) {
   return <motion.span className={styles.layer} ref={ref}
     layoutId={reduced ? undefined : book.bookId}
     variants={{ closed: pose(9), open: pose(reduced ? 9 : 15) }}
-    transition={{ type: 'spring', stiffness: 320, damping: 29 }}>
+    transition={{ duration: .25, ease: 'easeOut' }}>
     {url ? <img src={url} alt="" /> : <span>{book.title ?? book.name}</span>}
   </motion.span>
 }

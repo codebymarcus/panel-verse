@@ -1,3 +1,4 @@
+import { comicTitle } from '@/lib/pages/formats'
 import type { fileMetadata } from '../files/source'
 
 export type Book = ReturnType<typeof fileMetadata> & {
@@ -5,6 +6,9 @@ export type Book = ReturnType<typeof fileMetadata> & {
   createdAt: number
   importedAt?: number
   handle?: FileSystemFileHandle
+  desktopId?: string
+  edition?: string
+  offline?: boolean
   rootId?: string
   relativePath?: string
   title?: string
@@ -21,6 +25,28 @@ export type Book = ReturnType<typeof fileMetadata> & {
 }
 
 // Phase 1 records have only file metadata, identity and creation time.
+export function deleteBookRecords(db: IDBDatabase, bookId: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const bookmarks = IDBKeyRange.bound([bookId], [bookId, []])
+    const stores = ['books', 'positions', 'covers', 'bookmarks', 'statistics']
+    if (db.objectStoreNames.contains('downloads')) stores.push('downloads')
+    const tx = db.transaction(stores, 'readwrite')
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => reject(tx.error ?? new Error('Removal aborted'))
+    try {
+      if (stores.includes('downloads')) tx.objectStore('downloads').delete(bookId)
+      tx.objectStore('books').delete(bookId)
+      tx.objectStore('positions').delete(bookId)
+      tx.objectStore('covers').delete(bookId)
+      tx.objectStore('statistics').delete(bookId)
+      tx.objectStore('bookmarks').delete(bookmarks)
+    } catch (error) {
+      tx.abort()
+      reject(error)
+    }
+  })
+}
+
 export async function readBooks(db: IDBDatabase) {
   const books = await new Promise<Book[]>((resolve, reject) => {
     const request = db.transaction('books').objectStore('books').getAll()
@@ -29,7 +55,7 @@ export async function readBooks(db: IDBDatabase) {
   })
   return books.map(book => ({
     ...book,
-    title: book.title ?? book.name.replace(/\.cbz$/i, ''),
+    title: book.title ?? comicTitle(book.name),
     favorite: book.favorite ?? false,
     availability: book.availability ?? 'unknown',
   }))

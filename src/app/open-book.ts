@@ -1,5 +1,6 @@
-import { canRead, reopen, selectedSource, type Source } from '@/lib/files/source'
-import { openDb } from '@/lib/storage/db'
+import { desktopSource, type Source } from '@/lib/files/source'
+import { localSource } from '@/lib/providers/local'
+import { offlineFile, openDb } from '@/lib/storage/db'
 import type { Book } from '@/lib/storage/catalog'
 
 async function lookup(bookId: string) {
@@ -19,7 +20,7 @@ async function lookup(bookId: string) {
 
 export async function resumeBook(bookId: string): Promise<Source | null> {
   const book = await lookup(bookId)
-  if (!book || book.openedAt == null || book.completedAt != null) return null
+  if (!book || (book.edition && !book.offline) || book.openedAt == null || book.completedAt != null) return null
   return readSource(book, { automatic: true })
 }
 
@@ -33,12 +34,15 @@ export async function openBook(bookId: string, reload?: Automatic): Promise<Sour
 
 async function readSource(book: Book, reload?: Automatic): Promise<Source> {
   let source: Source
-  if (reload?.file instanceof File && reload.file.name === book.name) {
-    source = await selectedSource(reload.file)
+  if (book.offline) {
+    source = { file: await offlineFile(book.bookId), edition: book.edition, offline: true }
+  } else if (book.desktopId) {
+    source = await localSource(await desktopSource(book.desktopId, book), { bookId: book.bookId })
+  } else if (reload?.file instanceof File && reload.file.name === book.name) {
+    source = await localSource(reload.file, { bookId: book.bookId })
   } else {
     if (!book.handle || book.availability === 'missing') throw Error('Choose Locate to select the original comic.')
-    if (reload && !await canRead(book.handle)) throw Error('Read access is unavailable.')
-    source = reload ? await selectedSource(book.handle) : await reopen(book.handle)
+    source = await localSource(book.handle, { bookId: book.bookId, access: reload ? 'automatic' : 'interactive' })
   }
   if (source.file.size !== book.size || source.file.lastModified !== book.lastModified) {
     throw Error('This file has changed. Sync its folder or choose Locate to confirm the file.')
