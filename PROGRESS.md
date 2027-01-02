@@ -2,12 +2,11 @@
 
 ## Current checkpoint
 
-**Next up is Phase 3, Task 19 — Stress-test supported formats.** Task 18 is complete. No implementation task is in progress.
+**Next up is Phase 3, Task 19 — Stress-test supported formats.** 18 of 21 roadmap tasks are complete. The separate performance update after Task 18 is complete locally in `ffe4d67`. Task 19 has not started.
 
-Start with the [Task 19 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-19--stress-test-supported-formats). Benchmark three 300-page traversals per supported format and three 1,000-record library cycles against Phase 2.
+Start with the [Task 19 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-19--stress-test-supported-formats). Create `tests/phase3-performance.mjs` and record the procedure in `tests/manual.md`. Benchmark three 300-page traversals per supported format and three 1,000-record library cycles against Phase 2.
 
 - Last verified on 2027-01-02. Working branch `phase-3/extended-reader` is local. Task 01 maps all 21 tasks to the design and existing code. No runtime changes.
-- Extra performance update after Task 18 (roadmap unchanged). In offline Chrome 161 with 48 generated CBZs, first grid frame went from 209 to 62 ms and first five covers from 485 to 303 ms. With all 48 cards mounted, grid sync status updates fell from 50 to 4-5 and elapsed time from 882-982 to 413-444 ms. These are sample runs, not performance guarantees. Rapid turns reached 75% by 339 ms instead of 437 ms. Verified instant LTR and RTL dragging, reduced motion, automatic 12/24/36/48 card loading, manual loading and sync cancellation. Build, offline audit, lint and all 268 tests with both browser probes passed.
 - Task 18 added shared Settings to the library and reader. The initial test failed on the missing component. The focused test and all 266 tests with both probes passed, plus lint, build and offline audit. Chrome 161 offline with reduced motion verified desktop and 320px layout, folder search, page 3, live fit and direction, reloaded preferences, Escape, focus return and Continuous scroll at 340px.
 - Task 17 saves shortcut bindings with reader preferences and validates them on load. Initial tests failed on missing validation and reset. All 18 focused and 265 total tests including both browser probes passed, plus build, offline audit and lint. Five offline Chrome 161 launches verified A/D persistence, collision cancellation, reset and fallback from conflicting stored keys while retaining single-page mode and 75% brightness.
 - Task 16 added session-only left and right shortcut capture. The first regression failed on the missing shortcuts module. All 3 focused and 262 total tests with both browser probes passed, plus lint, build and offline audit. Offline Chrome 161 verified A/D in both directions, replaced arrows, dialog and slider interaction and modifier guards.
@@ -94,11 +93,13 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 
 ## Extra enhancements already delivered
 
+- **Folder, reader and sync performance** (local commit `ffe4d67`). Grid folders open in batches of 12. The reader uses a 110 ms transform transition. Sync samples the current path and scanned count every 100 ms. In offline Chrome 161 with 48 generated CBZs, first grid frame went from 209 to 62 ms and first five covers from 485 to 303 ms. The last animation was observed at 368 ms, down from 801 ms. With all 48 cards mounted, grid sync status updates fell from 50 to 4-5 and elapsed time from 882-982 to 413-444 ms. These are sample runs, not performance guarantees. Rapid turns reached 75% by 339 ms instead of 437 ms. Verified instant LTR and RTL dragging, reduced motion, automatic 12/24/36/48 card loading, manual loading and sync cancellation. Build, offline audit, lint and all 268 tests with both browser probes passed.
+
 - Added raised surfaces, shadows and a 200 ms lift to comic cards. Production build passed. Headless Edge with sample records verified hover, return to rest, keyboard focus (4 px Grid, 2 px List) and no movement with reduced motion. Reload the Chrome extension and hover or Tab through the cards to check with real artwork.
 
 - Library cards now separate reading badges from missing and access warnings, dim missing artwork and place Edit and Favorite outside the cover. Lint and 157 tests passed. After correcting test fixture types, production build and six library page tests passed. Headless Edge checked Grid and List with synthetic records at 320, 480, 768, 1080 and 1200 px, including button hit targets and horizontal overflow. Reload the Chrome extension to verify with real covers.
 
-- Removed the progress slider background and animated page changes over 220 ms. Lint, 152 tests and production build passed. The unpacked extension in Chrome for Testing confirmed a transparent input, intermediate fill position, 32 px hit area, RTL alignment and zero transition duration with reduced motion.
+- Removed the progress slider background. The original 220 ms transition was shortened in `ffe4d67`. Lint, 152 tests and production build passed. The unpacked extension in Chrome for Testing confirmed a transparent input, intermediate fill position, 32 px hit area, RTL alignment and zero transition duration with reduced motion.
 
 - Brought the Task 18 manual preview and Read Next Chapter button forward. Lint, 142 tests and build passed. Headless Edge with sample files named 648 Hunger Issue #1 and 649 Hunger Issue #2 verified the preview cover, handoff to page 1 and last-issue message. Test in Chrome by importing the pair and finishing issue 1.
 
