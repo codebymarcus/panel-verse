@@ -1,10 +1,11 @@
+import { desktop } from '../platform'
 import { comicTitle } from '@/lib/pages/formats'
 import { fileMetadata, type Source } from '../files/source'
 import { readBooks, writeBook, type Book } from './catalog'
 
 export function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('panel-verse', 3)
+    const request = indexedDB.open('panel-verse', desktop ? 4 : 3)
     let blocked = false
     request.onblocked = () => {
       blocked = true
@@ -27,6 +28,7 @@ export function openDb(): Promise<IDBDatabase> {
         const bookmarks = db.createObjectStore('bookmarks', { keyPath: ['bookId', 'index'] })
         bookmarks.createIndex('bookId', 'bookId')
       }
+      if (desktop && event.oldVersion < 4) db.createObjectStore('downloads')
       if (event.oldVersion < 3) db.createObjectStore('statistics', { keyPath: 'bookId' })
     }
     request.onerror = () => reject(request.error)
@@ -39,8 +41,27 @@ export function openDb(): Promise<IDBDatabase> {
   })
 }
 
-async function matchBook(books: Book[], source: Source, signal?: AbortSignal) {
+export type CatalogSource = Omit<Source, 'file'> & { file: ReturnType<typeof fileMetadata> }
+
+export async function pruneDesktopLinks(db: IDBDatabase) {
+  const bridge = globalThis.window?.desktopComics
+  if (!bridge) return
+  const ids = await new Promise<string[]>((resolve, reject) => {
+    const tx = db.transaction(['books', 'roots'])
+    const books = tx.objectStore('books').getAll()
+    const roots = tx.objectStore('roots').getAll()
+    tx.onabort = () => reject(tx.error)
+    tx.oncomplete = () => resolve([
+      ...books.result.map(book => book.desktopId),
+      ...roots.result.map(root => root.handle.desktopFolder),
+    ].filter(Boolean))
+  })
+  await bridge.retain(ids)
+}
+
+async function matchBook(books: Book[], source: CatalogSource, signal?: AbortSignal) {
   const { handle, file } = source
+  if (source.edition) return books.find(book => book.edition === source.edition)
   if (source.linkedBookId) {
     const linked = books.find(book => book.bookId === source.linkedBookId)
     if (!linked) throw new Error('The library entry no longer exists.')
@@ -50,6 +71,11 @@ async function matchBook(books: Book[], source: Source, signal?: AbortSignal) {
   let failure: unknown
   for (const book of books) {
     signal?.throwIfAborted()
+    if (book.edition) continue
+    if (source.desktopId && book.desktopId) {
+      if (source.desktopId === book.desktopId) return book
+      continue
+    }
     if (handle && book.handle) {
       try {
         if (await handle.isSameEntry(book.handle)) return book
@@ -72,11 +98,22 @@ async function matchBook(books: Book[], source: Source, signal?: AbortSignal) {
   ].join('\n\n')))
 }
 
+export async function offlineFile(bookId: string): Promise<File> {
+  const db = await openDb()
+  try {
+    return await new Promise<File>((resolve, reject) => {
+      const request = db.transaction('downloads').objectStore('downloads').get(bookId)
+      request.onsuccess = () => request.result instanceof File ? resolve(request.result) : reject(Error('Download unavailable.'))
+      request.onerror = () => reject(request.error)
+    })
+  } finally { db.close() }
+}
+
 export async function resolveBook(source: Source, signal?: AbortSignal): Promise<string> {
   return (await resolveBookRecord(source, { signal })).bookId
 }
 
-export async function resolveBookRecord(source: Source, { signal, importing = false, location }: {
+export async function resolveBookRecord(source: CatalogSource, { signal, importing = false, location }: {
   signal?: AbortSignal
   importing?: boolean
   location?: { rootId: string; relativePath: string }
@@ -96,20 +133,24 @@ export async function resolveBookRecord(source: Source, { signal, importing = fa
         ...previous,
         ...location,
         ...fileMetadata(source.file),
+        ...(source.edition && { edition: source.edition, name: previous?.offline ? previous.name : '', title: previous?.offline ? previous.title : undefined }),
         availability: 'available' as const,
-        bookId: previous?.bookId ?? crypto.randomUUID(),
+        bookId: previous?.bookId ?? source.edition ?? crypto.randomUUID(),
         createdAt: previous?.createdAt ?? Date.now(),
         importedAt: previous?.importedAt ?? (importing ? Date.now() : undefined),
         handle: source.handle ?? previous?.handle,
+        desktopId: source.desktopId ?? previous?.desktopId,
       }
       if (source.relocated) {
         delete book.rootId
         delete book.relativePath
         delete book.pageCount
         book.handle = source.handle
+        book.desktopId = source.desktopId
         if (previous && previous.title === comicTitle(previous.name)) delete book.title
       }
       await writeBook(db, book)
+      if (source.relocated && previous?.desktopId) await pruneDesktopLinks(db)
       return { bookId: book.bookId, book, added: previous?.importedAt === undefined }
     } finally {
       db.close()

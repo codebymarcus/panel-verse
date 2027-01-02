@@ -1,8 +1,9 @@
 import { openPageSource } from '@/lib/pages/source'
-import { canRead } from '@/lib/files/source'
+import { desktopSource } from '@/lib/files/source'
+import { localSource } from '@/lib/providers/local'
 import { reduceThumbnail } from '@/lib/images/thumbnail'
 import type { Book } from '@/lib/storage/catalog'
-import { openDb } from '@/lib/storage/db'
+import { offlineFile, openDb } from '@/lib/storage/db'
 
 type Revision = Pick<Book, 'name' | 'size' | 'lastModified'>
 type Cover = { bookId: string; revision: string; blob: Blob }
@@ -91,9 +92,11 @@ async function loadCover(book: Book, signal: AbortSignal, viewers: Set<Viewer>, 
     if (saved?.revision === revision(selected ?? book)) return saved.blob
     if (!selected && book.availability === 'missing') return null
     let file = selected
+    if (!file && book.offline) file = await offlineFile(book.bookId)
+    if (!file && book.desktopId) file = (await desktopSource(book.desktopId, book, signal)).file
     if (!file) {
-      if (!book.handle || !await canRead(book.handle)) return null
-      file = await book.handle.getFile()
+      if (!book.handle) return null
+      file = (await localSource(book.handle, { access: 'automatic', bookId: book.bookId, signal })).file
     }
     signal.throwIfAborted()
     // Scrolling can outrun IntersectionObserver during an asynchronous file read.

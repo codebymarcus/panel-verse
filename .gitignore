@@ -3,6 +3,9 @@ dist/
 coverage/
 *.tsbuildinfo
 .env*
+client_secret*.json
+drive-client.json
+drive-session.bin
 *.cbz
 *.cbr
 .chrome-profile*/

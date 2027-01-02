@@ -2,30 +2,31 @@
 
 ## Unreleased
 
+## [0.13.0] - 2027-01-02
+
+Reload the unpacked Chrome extension from the same folder to keep your library, bookmarks and preferences. The Electron preview uses a separate library. If you imported files in an early desktop preview, use **Locate** once to restore missing links.
+
 ### Added
 
-- Open Settings from the library or reader to change reading preferences, appearance and keyboard shortcuts in one place. The reader toolbar still offers quick controls.
-
-- Remap page turns from the reader toolbar. Custom keys follow the reading direction and persist across restarts. Reset shortcuts independently of other reader settings.
-
-- Open **Statistics** in the library to see active reading time, unique pages and completed books tracked on this device.
-
-- Count unique pages and completed comics locally from this update onward. Rereading a page or finishing the same comic again leaves these counts unchanged.
-
-- Track active reading time locally per comic. Timing pauses when you leave the reader, switch tabs, finish a comic or spend 60 seconds without input. Removing a comic also deletes its reading statistics.
-
-- Adjust page brightness and contrast independently from 50% to 150% with the sun icon in the reader toolbar. Chrome remembers both settings across comics and restarts. **Reset to default** restores both to 100% and keeps your other reader preferences.
-
-- Import, drop and read PDFs offline, with cached covers, bookmarks and chapter navigation across PDF, CBZ and CBR. The extension includes PDF.js and local fonts. Unlocked PDFs up to 256 MiB are supported.
-- Import, drop and read CBR comics offline alongside CBZ. Library cards show the file format. Covers, bookmarks, progress, Locate and chapter navigation work across all three formats.
-- CBR decoding uses a bundled local WebAssembly worker. The extension still requires only storage permission.
+- Read CBR and unlocked PDF comics alongside CBZ in Chrome and Electron. Covers, bookmarks, folder sync and chapter navigation work across formats. PDF files are limited to 256 MiB.
+- Adjust page brightness and contrast from 50% to 150%. Reset image adjustments without changing other preferences.
+- Open Settings from the library or reader. Remap page-turn keys, follow your reading direction and reset shortcuts independently.
+- View local reading statistics for active time, unique pages and finished comics. Tracking starts with this update and pauses after a minute of inactivity.
+- Launch the Windows Electron preview with `npm run desktop`. Open or drop local comics, import nested folders and reconnect moved folders.
+- Connect Google Drive in Electron with your own Desktop OAuth client. Select files or folders and optionally enable full folder scans with separate account-wide read-only consent. Panel Verse scans only the chosen locations.
+- Browse Drive in grid or list view with search, favorites, page progress, status filters and sorting. Returning from a comic restores your place. Covers appear when a preview is available or after you read the first page.
+- Read Drive comics up to 256 MiB on demand or save a revision offline. Saved copies survive disconnect. Use **Edit → Remove download** to keep your progress and the Drive original. Reading history stays local.
 
 ### Changed
 
-- Folder grids show the first rows sooner and load more cards as you scroll. Shorter cover transitions and a faster reader progress bar keep up with navigation.
-- Folder sync shows a scanned count, current path and activity indicator. File updates no longer redraw the entire library.
+- Folder grids show their first rows sooner. Sync reports the current path and scanned count without redrawing the entire library for each file.
+- Folder sync asks whether to keep history and bookmarks when a file changes. Files in different formats are no longer treated as possible renames based on size and date.
+- Chrome continues to work offline with only the storage permission. CBR and PDF decoding resources are bundled locally.
 
-- Folder sync explains when a file has changed and asks whether to keep its history and bookmarks. Files in different formats are no longer matched as possible renames based on size and date.
+### Fixed
+
+- Electron enters fullscreen from the toolbar and restores the window with Escape. Imported desktop comics reopen directly after restart.
+- Opening a folder no longer takes keyboard focus away from a subsequent Grid or List selection.
 
 ## [0.12.0] - 2027-01-01
 

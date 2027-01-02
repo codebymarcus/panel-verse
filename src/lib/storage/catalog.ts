@@ -6,6 +6,9 @@ export type Book = ReturnType<typeof fileMetadata> & {
   createdAt: number
   importedAt?: number
   handle?: FileSystemFileHandle
+  desktopId?: string
+  edition?: string
+  offline?: boolean
   rootId?: string
   relativePath?: string
   title?: string
@@ -25,10 +28,13 @@ export type Book = ReturnType<typeof fileMetadata> & {
 export function deleteBookRecords(db: IDBDatabase, bookId: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const bookmarks = IDBKeyRange.bound([bookId], [bookId, []])
-    const tx = db.transaction(['books', 'positions', 'covers', 'bookmarks', 'statistics'], 'readwrite')
+    const stores = ['books', 'positions', 'covers', 'bookmarks', 'statistics']
+    if (db.objectStoreNames.contains('downloads')) stores.push('downloads')
+    const tx = db.transaction(stores, 'readwrite')
     tx.oncomplete = () => resolve()
     tx.onabort = () => reject(tx.error ?? new Error('Removal aborted'))
     try {
+      if (stores.includes('downloads')) tx.objectStore('downloads').delete(bookId)
       tx.objectStore('books').delete(bookId)
       tx.objectStore('positions').delete(bookId)
       tx.objectStore('covers').delete(bookId)

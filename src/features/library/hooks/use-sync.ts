@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { readSetting, writeSetting } from '@/lib/platform'
 import { emptySummary, listRoots, rescan, type SyncSummary } from '../api/rescan'
 import type { Root } from '../api/scan'
 import { reconnectFolder } from '../api/reconnect'
@@ -58,10 +59,10 @@ export function useSync(revision: number, startup: boolean, disabled: boolean, r
     let active = true
     async function load() {
       const folders = await listRoots()
-      const prefs = await chrome.storage.local.get('syncOnStartup').catch(() => ({}))
+      const enabled = await readSetting('syncOnStartup').catch(() => false)
       if (!active) return
       setRoots(folders)
-      launch(folders, 'syncOnStartup' in prefs && prefs.syncOnStartup === true)
+      launch(folders, enabled === true)
     }
     void load().catch(() => {
       if (active) setMessage('Could not load synced folders.')
@@ -73,7 +74,7 @@ export function useSync(revision: number, startup: boolean, disabled: boolean, r
   async function toggle(enabled: boolean) {
     setAutomatic(enabled)
     try {
-      await chrome.storage.local.set({ syncOnStartup: enabled })
+      await writeSetting('syncOnStartup', enabled)
     } catch {
       setAutomatic(!enabled)
       setMessage('Could not save the startup setting.')

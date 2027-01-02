@@ -20,7 +20,12 @@ function rememberTab(reader?: TabComic) {
 const lastComicKey = 'panel-verse:lastDisplayedComic'
 
 function rememberDisplay(bookId: string, comic: Source) {
-  rememberTab({ bookId, file: comic.handle ? undefined : comic.file })
+  if (comic.edition && !comic.offline) {
+    rememberTab()
+    try { localStorage.removeItem(lastComicKey) } catch { /* Storage is optional. */ }
+    return
+  }
+  rememberTab({ bookId, file: comic.offline || comic.handle || comic.desktopId ? undefined : comic.file })
   try { localStorage.setItem(lastComicKey, bookId) } catch { /* Tab refresh still works. */ }
 }
 

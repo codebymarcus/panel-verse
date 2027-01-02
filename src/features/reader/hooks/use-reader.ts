@@ -218,7 +218,7 @@ export function useReader(prefs: Prefs = defaultPrefs, update?: (change: Partial
       const pageSource = prepared?.pageSource ?? await openPageSource(source.file, session.controller.signal)
       if (active.current !== session) return pageSource.close()
       session.pageSource = pageSource
-      session.cache = prepared?.cache ?? createPageCache(pageSource)
+      session.cache = prepared?.cache ?? createPageCache(pageSource, undefined, source.onCover)
       let restore: Position | null = null
       try {
         const bookId = await resolveBook(source, session.controller.signal)

@@ -88,6 +88,7 @@ test('keyboard view switch preserves comic order and persists across visits', as
   const user = userEvent.setup()
   const { unmount } = render(<Library />)
   await user.click(await screen.findByRole('button', { name: /Issues 4 comics/ }))
+  expect(screen.getByRole('button', { name: /All folders/ })).toHaveFocus()
   const titles = () => screen.getAllByRole('button', { name: /^Read Issue/ }).map(b => b.title)
   const expected = titles()
   const list = screen.getByRole('button', { name: 'List', pressed: false })

@@ -1,7 +1,19 @@
 import type { Source } from '@/lib/files/source'
 import type { LibraryQuery } from './utils/filter'
 
+export type DriveBrowse = {
+  selection: string
+  query: LibraryQuery
+  format: string
+  sort: string
+  view: 'grid' | 'list'
+  limit: number
+  scroll: number
+  item?: string
+}
+
 export type LibraryContext = {
+  drive?: DriveBrowse
   query: LibraryQuery
   view: 'grid' | 'list'
   limit: number

@@ -18,7 +18,7 @@ function pump() {
   }
 }
 
-export function useCover<T extends HTMLElement = HTMLButtonElement>(book: Book) {
+export function useCover<T extends HTMLElement = HTMLButtonElement>(book: Book, load = getCover) {
   const ref = useRef<T>(null)
   const [preview, setPreview] = useState<{ book: Book; url: string | null }>()
   useEffect(() => {
@@ -35,7 +35,7 @@ export function useCover<T extends HTMLElement = HTMLButtonElement>(book: Book) 
       const controller = new AbortController()
       let current: string | undefined
       const work = async () => {
-        const blob = await getCover(book, controller.signal, undefined, () => {
+        const blob = await load(book, controller.signal, undefined, () => {
           const rect = ref.current?.getBoundingClientRect()
           return !!rect && rect.bottom > 0 && rect.top < window.innerHeight
         })
@@ -56,6 +56,6 @@ export function useCover<T extends HTMLElement = HTMLButtonElement>(book: Book) 
       observer.disconnect()
       release?.()
     }
-  }, [book])
+  }, [book, load])
   return { ref, url: preview?.book === book ? preview.url : undefined }
 }

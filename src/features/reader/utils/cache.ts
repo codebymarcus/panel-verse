@@ -12,7 +12,7 @@ type Preview = {
   finish(result: Blob | null): void
 }
 
-export function createPageCache(pageSource: Pick<PageSource, 'count' | 'page'>, budget = 32 * 1024 * 1024) {
+export function createPageCache(pageSource: Pick<PageSource, 'count' | 'page'>, budget = 32 * 1024 * 1024, onCover?: (blob: Blob) => void) {
   const pages = new Map<number, Blob>()
   const running = new Set<number>()
   let visible: number[] = []
@@ -93,6 +93,10 @@ export function createPageCache(pageSource: Pick<PageSource, 'count' | 'page'>, 
     running.add(index)
     try {
       const blob = await pageSource.page(index)
+      if (!closed && index === 0 && onCover) {
+        onCover(blob)
+        onCover = undefined
+      }
       if (closed) return
       if (visible.includes(index)) {
         pages.set(index, blob)

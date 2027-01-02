@@ -5,6 +5,16 @@ button.trigger {
   &:hover { background: #413653; }
 }
 
+.drive {
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+  strong { color: var(--accent); }
+  ul { max-height: 12rem; overflow: auto; padding: 0; list-style: none; margin: .4rem 0; }
+  li { padding: .4rem .6rem; border-bottom: 1px solid #40394f; }
+  summary { cursor: pointer; color: var(--accent); }
+}
+
 .dialog {
   width: min(32rem, calc(100vw - 1.5rem));
   max-width: none;

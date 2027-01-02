@@ -2,6 +2,8 @@ import { useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { AdjustmentSlider, defaultPrefs, ShortcutEditor, type Prefs } from '@/features/reader'
 import styles from './Settings.module.scss'
+import { desktop } from '@/lib/platform'
+import { DriveSettings } from './DriveSettings'
 
 type Props = {
   prefs: Prefs
@@ -65,6 +67,7 @@ export function Settings({ prefs, update, error }: Props) {
             Reset appearance
           </button>
         </section>
+        {desktop && <DriveSettings />}
         <section>
           <h3>Keyboard shortcuts</h3>
           <ShortcutEditor bindings={prefs.bindings} change={bindings => update({ bindings })} />

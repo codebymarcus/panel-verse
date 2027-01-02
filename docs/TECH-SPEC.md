@@ -1,21 +1,22 @@
 # Comic Reader · Technical specification and phase tracker
 
-**Draft 0.1 · 2026-12-30 · Planning only**
+**Roadmap updated 2027-01-02**
 
 Build a desktop Chrome extension for reading local CBZ comics and manga. A reader should be able to open a file offline, close Chrome, resume the same page and organize a folder of comics without copying the collection.
 
-**Release scope** — Phases 1 and 2 deliver the offline product. Phase 3 adds independent enhancements. Phase 4 records optional integrations for later decisions. No implementation or acceptance testing has started.
+**Release scope** — Phases 1 and 2 deliver the offline product. Phase 3 adds independent enhancements. Phase 4 prioritizes storage providers and optional sync. Phase 5 proposes Electron desktop support.
 
 ## 1. Project status
 
 | Phase | Priority | Status | Work | Exit condition |
 |---|---|---|---|---|
-| P1 · Reader | High | Planned | [22 tasks](superpowers/plans/2026-12-30-phase-1-reader.md) | Open, navigate and resume a CBZ offline in all three layouts. |
-| P2 · Library | High | Planned | [22 tasks](superpowers/plans/2026-12-30-phase-2-library.md) | Import and organize comics, reconnect files and automatically reopen the last comic if unfinished. |
-| P3 · Advanced | Medium | Backlog | [6 items](#5-phase-3-advanced-features) | Each selected feature passes its own checks and the offline regression suite. |
-| P4 · Integrations | Low | Deferred | [3 items](#6-phase-4-optional-integrations) | Each integration has a separate scope decision before implementation. |
+| P1 · Reader | High | Complete | [22 tasks](superpowers/plans/2026-12-30-phase-1-reader.md) | Open, navigate and resume a CBZ offline in all three layouts. |
+| P2 · Library | High | Complete | [22 tasks](superpowers/plans/2026-12-30-phase-2-library.md) | Import and organize comics, reconnect files and automatically reopen the last comic if unfinished. |
+| P3 · Advanced | Deferred | 18/21 complete | [6 items](#5-phase-3-advanced-features) | Each selected feature passes its own checks and the offline regression suite. |
+| P4 · Integrations | High | 07a–07c and 08a–08b complete | [3 items](#6-phase-4-optional-integrations) | Each integration has a separate scope decision before implementation. |
+| P5 · Electron | High | Offline shell and native storage complete | [Desktop adaptation](superpowers/plans/2027-01-02-phase-4-integrations.md#future-phase-5--electron-desktop-adaptation) | Open local books offline, migrate safely and verify Windows packaging. |
 
-**Next task:** P1-01, initialize local Git and commit the planning baseline. See the [overall roadmap](superpowers/plans/2026-12-30-cbz-reader.md) for sequencing and the [design rationale](superpowers/specs/2026-12-30-cbz-reader-design.md) for architectural trade-offs.
+**Next task** — [Phase 4 Task 07d](superpowers/plans/2027-01-02-phase-4-integrations.md#07d--open-a-drive-comic-directly-and-verify-offline-access). [PROGRESS.md](../PROGRESS.md) owns task status. P4-02 maps to Tasks 07a–07g and P4-03 to 08a–08c. Task 08d joins verified storage locations in the library.
 
 ### How to maintain this document
 
@@ -118,8 +119,8 @@ P4-01 is an independent desktop integration. P4-02 and P4-03 conflict with the o
 | ID | Feature and status | Decision needed before scheduling | Acceptance if approved |
 |---|---|---|---|
 | P4-01 | Windows Explorer opening · Deferred | Evaluate the smallest viable local file association or companion integration. Define installation, supported Windows versions and removal. | Open a selected CBZ with spaces or Unicode in its path. Handle unavailable files and repeated launches. Uninstall cleanly without changing originals. |
-| P4-02 | Google Drive import · Deferred | Approve an online scope, minimum account permissions, selected-file access, local retention and disconnect behavior. | Import only explicitly selected content. Show network activity, support cancellation and revocation, and preserve offline access to separately available local books. |
-| P4-03 | Cloud synchronization · Deferred | Define provider, stable cross-device IDs, consent, retention, conflict handling and deletion. Proposed first scope is progress and bookmarks only, excluding archives, handles and local paths. | Reconcile conflicting offline edits on two devices without silent data loss. Test retries, disconnect and deletion. Disabling sync leaves local reading functional. |
+| P4-02 | Storage providers and Google Drive reading · Authorized metadata indexed | Apply D-04 to selected files in Electron. Keep Chrome offline. | Browse authorized metadata without downloading archives. Open selected comics directly, pin for offline use and bound cache and prefetch costs. Show network activity, support cancellation and revocation, and preserve offline access to separately available local books. |
+| P4-03 | Reading-state sync · Offline reconciliation tested | Define provider, stable cross-device IDs, consent, retention, conflict handling and deletion. Proposed first scope is progress and bookmarks only, excluding archives, handles and local paths. | Reconcile conflicting offline edits on two devices without silent data loss. Test retries, disconnect and deletion. Disabling sync leaves local reading functional. |
 
 ## 7. Decision and evidence log
 
@@ -128,7 +129,7 @@ P4-01 is an independent desktop integration. P4-02 and P4-03 conflict with the o
 | D-01 | Proposed | Link originals and store derived data locally. | P2-04, after testing picker and drop behavior. |
 | D-02 | Proposed | Keep auto-advance off initially and require deliberate forward input past the end. | P2-18, after testing continuous scroll and RTL. |
 | D-03 | Open | Choose supported RAR variants and PDF renderer. | P3-02 and P3-03 feasibility reviews. |
-| D-04 | Deferred | Decide whether an optional connected edition belongs in the project. | Before scheduling P4-02 or P4-03. |
+| [D-04](decisions/storage-providers.md) | Decided | Opt-in Electron adapter with selected-file access. Keep the extension offline. | Verify desktop Picker in 07c1. Review writes separately in 08c. |
 
 ### Verification history
 

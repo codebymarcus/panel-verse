@@ -87,3 +87,15 @@ The first page took **254 ms** from the drop event to the frame after the expect
 | 3 | 300 | 90 ms | 111 ms | 174 ms | 877 MiB |
 
 Summed private bytes across the test browser processes were 418 MiB before opening and 870 MiB 1.5 seconds after closing. Chrome retained memory after close. End-of-pass samples showed no sustained increase. Peak live URLs were one full page and 15 previews for 15 visible thumbnail slots. Zero remained after close. URL counts measure application references, not decoded image memory held by Chrome.
+
+## Phase 4 Task 07d — Drive reading in Electron
+
+Run the desktop probe as described in README.md. In a disposable Windows profile the simulated Google picker returned a three-page CBZ. The Electron reader opened the temporary copy, zoomed, advanced with ArrowRight and returned to the library without a local card. Save offline then opened on page 2. The same page appeared after an offline restart and after disconnecting and restarting again. Edit → Remove download removed the local card. The simulated Drive API accepted only reads. The separate local CBR and PDF rendering checks passed. No live account or real Google download was used.
+
+For live acceptance, choose one authorized CBZ, CBR or PDF under 256 MiB. Cancel a transfer and retry it. Read a few pages, go back, save offline and check the Offline badge. Quit, disconnect the network and relaunch. Verify the saved page and cover, disconnect Drive in Settings and repeat. Remove the download and verify the original remains in Drive. A refreshed, changed edition should offer a separate download and retain the old card.
+
+## Phase 4 Task 07d1 — Drive shelf
+
+In the Electron probe, the simulated full scan shows 14 comics. A Google thumbnail appears for Second. Test has no supplied thumbnail. Favorite it before reading, filter for CBZ, choose Grid and descending titles, scroll down and open Test. Return from page 2. Verify search, format, sort, layout, focus, scroll, favorite, page count and the decoded first-page preview. Filter favorites by Unread then Reading and save the matching issue offline. Cached previews are cleared when the selection or account changes. Private Google previews may require opening the comic first.
+
+For live verification use Refresh Drive and try both views. Finish an issue, confirm Finished, and check Recently read and Most progress. A comic leaving the current status filter should stay hidden until you change the filter.

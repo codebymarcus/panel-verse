@@ -1,3 +1,5 @@
+import { desktop } from '@/lib/platform'
+import { changeCopy } from '@/lib/providers/drive-reader'
 import { comicTitle } from '@/lib/pages/formats'
 import { useEffect, useRef, useState } from 'react'
 import { updateBook, type Book } from '@/lib/storage/catalog'
@@ -15,14 +17,18 @@ export function EditBook({ book, onClose, onSaved }: Props) {
     dialog.current?.showModal()
   }, [])
 
-  async function remove() {
+  async function remove(downloadOnly = false) {
     const path = book.relativePath ?? book.name
     const sync = book.rootId ? ' A folder rescan or startup sync can add it again.' : ''
-    if (!window.confirm(`Remove “${path}” from your library? This permanently deletes its local reading history, statistics, progress, bookmarks and edits. The original file stays on disk.${sync}`)) return
+    const original = book.offline ? 'The Drive original stays in place.' : 'The original file stays on disk.'
+    if (!window.confirm(downloadOnly
+      ? 'Remove this download? Your Drive file and reading progress will be kept.'
+      : `Remove “${path}” from your library? This permanently deletes its local reading history, statistics, progress, bookmarks and edits. ${original}${sync}`)) return
     setSaving(true)
     setError('')
     try {
-      await removeBook(book.bookId)
+      if (desktop && downloadOnly) await changeCopy(book.bookId)
+      else await removeBook(book.bookId)
       onSaved()
       dialog.current?.close()
     } catch {
@@ -73,6 +79,8 @@ export function EditBook({ book, onClose, onSaved }: Props) {
         <button type="button" disabled={saving} className={styles.secondary} onClick={() => dialog.current?.close()}>Cancel</button>
         <button disabled={saving}>Save</button>
       </footer>
+      {desktop && book.offline && <button type="button" disabled={saving} className={styles.removeBook}
+        onClick={() => void remove(true)}>Remove download</button>}
       <button type="button" disabled={saving} className={styles.removeBook}
         onClick={() => void remove()}>Remove from library</button>
     </form>

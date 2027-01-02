@@ -1,7 +1,8 @@
 import { formatOf } from '@/lib/pages/formats'
-import { pickFiles, selectedSource, type Source } from '@/lib/files/source'
-import { openDb, resolveBookRecord } from '@/lib/storage/db'
-import { deleteBookRecords, readBooks } from '@/lib/storage/catalog'
+import { pickFiles, type Source } from '@/lib/files/source'
+import { localSource } from '@/lib/providers/local'
+import { openDb, pruneDesktopLinks, resolveBookRecord } from '@/lib/storage/db'
+import { deleteBookRecords, readBooks, type Book } from '@/lib/storage/catalog'
 import type { ImportSummary } from '../types'
 import { cancelCovers, getCover } from './covers'
 import { listRoots } from './rescan'
@@ -13,6 +14,7 @@ export async function removeBook(bookId: string): Promise<void> {
     try {
       cancelCovers(bookId)
       await deleteBookRecords(db, bookId)
+      await pruneDesktopLinks(db)
     } finally { db.close() }
   }
   return navigator.locks ? navigator.locks.request('panel-verse:books', remove) : remove()
@@ -32,15 +34,17 @@ export async function clearImports() {
           const cursor = request.result
           if (!cursor) return
           const book = cursor.value
-          if (book.importedAt !== undefined) {
+          if (!book.offline && book.importedAt !== undefined) {
             delete book.importedAt
             delete book.rootId
             delete book.relativePath
+            if (book.openedAt == null) delete book.desktopId
             cursor.update(book)
           }
           cursor.continue()
         }
       })
+      await pruneDesktopLinks(db)
     } finally {
       db.close()
     }
@@ -48,12 +52,13 @@ export async function clearImports() {
   return navigator.locks ? navigator.locks.request('panel-verse:books', clear) : clear()
 }
 
-export async function libraryBooks(): ReturnType<typeof readBooks> {
+export async function libraryBooks(onDrive?: (records: Book[]) => void): ReturnType<typeof readBooks> {
   const db = await openDb()
   try {
     const [books, roots] = await Promise.all([readBooks(db), listRoots()])
+    onDrive?.(books.filter(book => book.edition && !book.offline))
     const names = new Map(roots.map(root => [root.rootId, root.name]))
-    return orderBooks(books.filter(book => book.importedAt != null || book.openedAt != null).map(book => {
+    return orderBooks(books.filter(book => book.edition ? book.offline : book.importedAt != null || book.openedAt != null).map(book => {
       const root = book.rootId && names.get(book.rootId)
       const guess = inferSeries(root && book.relativePath ? root + '/' + book.relativePath : book.name)
       return { ...book, inferredSeries: guess.inferredSeries, inferredVolume: guess.inferredVolume,
@@ -73,7 +78,7 @@ async function runImport(items: (Source | File | FileSystemFileHandle)[]): Promi
   const seen = new Set<File>()
   for (const item of items) {
     try {
-      const source = 'file' in item ? item : await selectedSource(item)
+      const source = await localSource(item)
       if (!formatOf(source.file.name)) {
         result.failed++
         continue

@@ -32,10 +32,10 @@ export function BookCard({ id, book, disabled, onSelect, openBook, shared, revea
   const [error, setError] = useState('')
   const [opening, setOpening] = useState(false)
   const missing = book.availability === 'missing'
-  const locate = missing || !book.handle || !!error
+  const locate = !book.offline && (missing || (!book.handle && !book.desktopId) || !!error)
   const title = book.title ?? book.name
   const label = locate ? 'Locate' : 'Read'
-  const access = missing ? 'Missing' : locate || book.availability === 'denied' ? 'Needs access' : ''
+  const access = book.offline ? 'Offline' : missing ? 'Missing' : locate || book.availability === 'denied' ? 'Needs access' : ''
   const position = page
     ? book.pageCount ? `Page ${Math.min(page, book.pageCount)} of ${book.pageCount}` : `Page ${page}`
     : undefined
@@ -93,7 +93,7 @@ export function BookCard({ id, book, disabled, onSelect, openBook, shared, revea
         </span>
         <strong>{title}</strong>
         <span className={styles.meta} id={description + '-meta'}>
-          {[formatOf(book.name)?.toUpperCase(), series, position].filter(Boolean).join(' · ')}
+          {[formatOf(book.name)?.toUpperCase(), book.offline && 'Revision ' + book.edition?.split(':').slice(3).join(':'), series, position].filter(Boolean).join(' · ')}
         </span>
         <span className={styles.action}>{opening ? 'Opening…' : label} →</span>
       </button>

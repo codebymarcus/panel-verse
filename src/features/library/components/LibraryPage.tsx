@@ -1,8 +1,10 @@
 import { comicFormats } from '@/lib/pages/formats'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { fromDrop, pick } from '@/lib/files/source'
+import { dropLocal, pick } from '@/lib/providers/local'
 import { libraryPages } from '@/lib/storage/progress'
 import { BookCard } from './BookCard'
+import { desktop } from '@/lib/platform'
+import { DriveShelf } from './DriveShelf'
 import { ReadingStats } from './ReadingStats'
 import { ReadingShelf } from './ReadingShelf'
 import type { Book } from '@/lib/storage/catalog'
@@ -48,6 +50,7 @@ export function LibraryPage({ settings, onOpen, onImport, openBook, startup = fa
   const [dragging, setDragging] = useState(false)
   const selection = useRef(0)
   useEffect(() => () => { selection.current++ }, [])
+  const [driveBooks, setDriveBooks] = useState<Book[]>([])
   const [books, setBooks] = useState<Book[]>([])
   const recovery = recoveryId && books.find(book => book.bookId === recoveryId)
   const [recovering, setRecovering] = useState(false)
@@ -129,19 +132,24 @@ export function LibraryPage({ settings, onOpen, onImport, openBook, startup = fa
     return () => animations.forEach(animation => animation.cancel())
   }, [folderId, reduced, view])
 
+  const folderFocus = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    if (!folderFocus.current) return
+    document.getElementById(folderFocus.current)?.focus()
+    folderFocus.current = null
+  }, [folderId])
+
   function browse(id?: string, origin?: DOMRect) {
     setQuery(emptyQuery)
     setLimit(id && view === 'grid' ? gridBatch : batchSize)
     stackOrigin.current = origin
     selection.current++
+    folderFocus.current = id ? 'all-folders' : 'folder-' + folderId
     onFolder(id)
-    requestAnimationFrame(() => {
-      document.getElementById(id ? 'all-folders' : 'folder-' + folderId)?.focus()
-    })
   }
 
   async function resetLibrary() {
-    if (!window.confirm(`Clear all ${imported.length} imported comics and unlink synced folders? Original files, reading history, progress and preferences will be kept.`)) return
+    if (!window.confirm(`Clear all ${imported.filter(book => !book.offline).length} local imports and unlink synced folders?${desktop ? ' Offline downloads will be kept.' : ''} Original files, reading history, progress and preferences will be kept.`)) return
     setClearing(true)
     setError('')
     try {
@@ -161,7 +169,7 @@ export function LibraryPage({ settings, onOpen, onImport, openBook, startup = fa
 
   useEffect(() => {
     let active = true
-    void Promise.all([libraryBooks(), libraryPages().catch(() => new Map<string, number>())]).then(([items, saved]) => {
+    void Promise.all([libraryBooks(desktop ? rows => { if (active) setDriveBooks(rows) } : undefined), libraryPages().catch(() => new Map<string, number>())]).then(([items, saved]) => {
       if (!active) return
       setPages(saved)
       setBooks(items)
@@ -207,7 +215,7 @@ export function LibraryPage({ settings, onOpen, onImport, openBook, startup = fa
     const id = ++selection.current
     setError('')
     try {
-      const source = files ? fromDrop(files) : await pick()
+      const source = await (files ? dropLocal(files) : pick())
       if (source && id === selection.current) onOpen(source, { query, view, limit, top: window.scrollY })
     } catch (reason) {
       if (id === selection.current) {
@@ -274,10 +282,13 @@ export function LibraryPage({ settings, onOpen, onImport, openBook, startup = fa
             void folder.startFolder()
           }}>Import Folder</button>
         </div>
+        {desktop && !current && <DriveShelf books={books} records={driveBooks} pages={pages} initial={context?.drive} loaded={loaded}
+          disabled={busy} onSaved={() => setRevision(value => value + 1)}
+          onOpen={(source, drive) => onOpen(source, { query, view, limit, drive, top: window.scrollY })} />}
         {recovery && <section className={styles.recovery} aria-label="Resume last comic">
           <span>Restore access to <strong>{recovery.title}</strong> to resume
             {pages.has(recovery.bookId) && ` on page ${pages.get(recovery.bookId)}`}.</span>
-          {recovery.handle && recovery.availability !== 'missing' &&
+          {(recovery.handle || recovery.desktopId) && recovery.availability !== 'missing' &&
             <button disabled={busy} onClick={() => void resume(recovery.bookId, false)}>Reconnect</button>}
           <button disabled={busy} onClick={() => void resume(recovery.bookId, true)}>Locate</button>
         </section>}
@@ -347,7 +358,7 @@ export function LibraryPage({ settings, onOpen, onImport, openBook, startup = fa
             <path fill="#291f42" d="M126 88l12-3V72l7-2 1-10 2 10 6-1v22l9-3V77l11-2v8l14-4-1 23q-34 0-61 10z"/>
             <path stroke="#d1bbff" strokeWidth="3" strokeLinecap="round" d="M17 51l9 4M19 74l8-2m183-16 12-5m-10 21 10 3M111 24l-7-12m20 11 4-15m9 20 9-9"/>
           </svg>
-          <h2 id="open-title">{dragging ? 'Drop your comic here' : 'Your library is empty'}</h2>
+          <h2 id="open-title">{dragging ? 'Drop your comic here' : desktop ? 'Your local library is empty' : 'Your library is empty'}</h2>
           <p>Import files to build your library, or drop a {comicFormats} file here to read it.</p>
           <button disabled={busy} onClick={() => void select()}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
@@ -360,7 +371,7 @@ export function LibraryPage({ settings, onOpen, onImport, openBook, startup = fa
           onClick={() => setLimit(limit + batchSize)}>Show more comics</button>}
         <footer>
           Comics and reading progress stay on this device.
-          {imported.length > 0 && <button className={styles.clear} disabled={busy}
+          {imported.some(book => !book.offline) && <button className={styles.clear} disabled={busy}
             onClick={() => void resetLibrary()}>Clear imports</button>}
         </footer>
       </div>

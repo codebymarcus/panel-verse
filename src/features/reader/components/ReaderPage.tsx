@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useId, useRef, useState, type CSSProperties } from 'react'
-import { fromDrop, pick, type Source } from '@/lib/files/source'
+import type { Source } from '@/lib/files/source'
+import { dropLocal, pick } from '@/lib/providers/local'
 import { resolveTurn } from '../utils/shortcuts'
 import { AdjustmentSlider } from './AdjustmentSlider'
 import { Shortcuts } from './Shortcuts'
@@ -115,7 +116,7 @@ export function ReaderPage({ renderSettings, initialSource, nextChapter, autoNex
   async function select(files?: FileList) {
     const id = ++selection.current
     try {
-      const next = files ? fromDrop(files) : await pick()
+      const next = await (files ? dropLocal(files) : pick())
       if (!next || id !== selection.current) return
       leavePage()
       setSelectionError('')

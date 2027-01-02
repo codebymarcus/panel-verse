@@ -2,9 +2,41 @@
 
 ## Current checkpoint
 
-**Next up is Phase 3, Task 19 — Stress-test supported formats.** 18 of 21 roadmap tasks are complete. The separate performance update after Task 18 is complete locally in `ffe4d67`. Task 19 has not started.
+Release [v0.13.0](CHANGELOG.md#0130---2027-01-02) — 2027-01-02 on `phase-3/extended-reader`. Includes the extended reader, Electron preview and Drive library through 07d1. Verified isolated npm ci, lint, 348 tests, production extension build, storage-only audit and manifest 0.13.0. Offline Chrome 161 imported a folder and restored page 3 and its bookmark after reload with zero remote requests. Release publication targets this branch and its annotated tag only. Live Google checks and desktop packaging remain pending.
 
-Start with the [Task 19 checks](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-19--stress-test-supported-formats). Create `tests/phase3-performance.mjs` and record the procedure in `tests/manual.md`. Benchmark three 300-page traversals per supported format and three 1,000-record library cycles against Phase 2.
+**Next up is Phase 4 Task 07e — [manage persistent offline storage](docs/superpowers/plans/2027-01-02-phase-4-integrations.md#07e--manage-persistent-offline-storage).** Evaluate private archive storage, usage limits and recovery. Keep 07c1 live renewal, account switching and revocation checks pending. Explorer Tasks 03–06 remain deferred.
+
+Task 07d1 — Drive shelf parity completed before 07e. Added local progress and favorites by edition, status filters, title, recent and progress ordering, grid and list views and reader return navigation. Visible cards reuse offline covers, cached first pages and optional small Google previews without sending credentials to image hosts. Missing or private previews can show placeholders until page one is decoded. Verified 348 tests, lint, desktop and extension builds and the offline audit. The disposable Electron probe used 14 simulated entries to check both cover paths, favorite before first read, page 2, search, sort, format, view, focus, scroll and saving offline. No live Drive account tested. The desktop build size warning remains.
+
+Extra enhancement before 07e — optional full Drive folder scans. Picker still uses drive.file. Settings → Google Drive → Enable full folder scans requests drive.readonly separately for the same account and rescans the existing roots. Verified 346 tests, lint, desktop and extension builds, offline audit and simulated Electron upgrade from one visible file to two, reading and offline restart. Desktop Vite chunk size warning remains. Next live check is approval and the Ultimate Marvel folder count. No Google session was changed during testing.
+
+Task 07d implemented for Electron. Read stages temporary Chromium Blobs up to 256 MiB. Save offline validates page one and atomically adds the file and catalog record in desktop IndexedDB v4. Account, item and revision separate progress and copies. Edit → Remove download keeps progress. All 345 tests passed, plus lint, both builds and the offline extension audit. A disposable Electron probe with simulated Google responses verified navigation, zoom, page 2 resume offline, disconnect, restart and removal. Live Drive media and real disk exhaustion remain unverified. See [manual checks](tests/manual.md#phase-4-task-07d--drive-reading-in-electron).
+
+Task 07c2 completed for authorized metadata. A live folder test returned only one comic in a populated folder. Treat folder results as potentially partial and keep drive.file. Added a searchable library section, natural sort, format filtering, paginated metadata refresh and an account- and selection-scoped IndexedDB index for remembered sessions. Session-only browsing stays in memory. Full scoped rescans replace incremental Drive Changes. No remote thumbnails or archive transfers. All 340 tests passed including a 2,000-item simulated scan. Verified lint, both builds, extension audit and simulated Electron library search, filtering, refresh and disconnect. The updated library view has not been tested against a live account.
+
+Folder preview added on 2027-01-02. Kept drive.file, enabled folder selection, scoped metadata queries to visible descendants and added Refresh selection. No archive transfers, broader scope or persistent library index. All 333 tests passed, plus lint, desktop build, extension build, offline audit and a disposable Electron probe with simulated Google responses. Tests cover pagination, nested paths, newly visible comics, unrelated items, empty results, denial and interrupted refresh.
+
+Added desktop-only account settings, client JSON import, system-browser OAuth with PKCE, loopback callback, selected metadata checks, optional protected refresh storage and disconnect. The sandbox blocked loopback fetches. All 331 tests passed with localhost access including both Chrome probes. Lint, desktop and extension builds and offline audit passed. A disposable Electron profile exercised setup, selection, check and disconnect using a synthetic client and simulated Google responses. No live sign-in, archive transfer or synchronization occurred.
+
+Phase 5 Task 02 completed on 2027-01-02. Added native directory selection, bounded metadata scans, rescan and reconnect, cancellation and cleanup of unused desktop links. Fixed a delayed focus change during folder navigation. The disposable Windows Electron probe supplied a simulated native dialog result and verified real nested files, rejected raw paths, restart, rename confirmation, direct reading, original bytes and cleanup while keeping history. Automated tests covered cancellation, identity and bookmark preservation and failed reconnect rollback. After correcting a Node environment guard and the focus race, all 326 tests including both Chrome probes passed. Lint, desktop and extension builds, offline audit and the final Electron probe passed. Updated Unreleased and README.
+
+Desktop import fix on 2027-01-02. The isolated preload links disk-backed files by opaque ID. Older cards need Locate once. The Electron smoke test verified repeat import without duplicates, one-time legacy relinking, restart, opening a multi-chunk CBZ from the card without a picker, rejection of a path passed as an ID, and CBR/PDF rendering. Desktop build, lint, extension build and offline audit passed. A library focus test failed once and passed in isolation and on the full rerun (322 passed including both Chrome probes). Updated Unreleased. Task 02 subsequently added cleanup for unused links.
+
+Phase 5 Task 01 completed on 2027-01-02. Added a separate desktop build, sandboxed Electron 45.8.3 shell, platform settings and offline smoke test. The installer stalled locally, so the Windows runtime was downloaded from the official release and checked against the pinned package checksum. A disposable Electron profile verified offline reload, persisted reading mode, CBZ via Open comic and CBR/PDF drops with rendered first pages and no observed HTTP requests during the offline test. All 322 tests including both Chrome probes passed, plus lint, desktop build, extension build and offline audit. Unreleased records the preview. The desktop library is separate and file input may require Locate after restart.
+
+Task 08b completed on 2027-01-02. Added a durable per-edition IndexedDB queue, a simulated revision log and a standalone conflict chooser. Two simulated devices converged after both reconnect orders. Covered backward reading, completion, independent bookmarks, deletion conflicts, duplicates, interrupted delivery, clock skew, stale choices and incompatible records. All 322 tests including both Chrome probes passed with four workers and a 15-second timeout. Lint, build and offline audit passed. No live sync, reader wiring or user-facing release change. Remote writes and consent remain in 08c.
+
+Task 08a completed on 2027-01-02. Added versioned position and bookmark operations, strict serialization and separate device-local IndexedDB bindings. Unknown, ambiguous or changed editions are quarantined. Local copies require confirmation. All 26 focused tests and 311 full tests including both Chrome probes passed, plus lint, build and offline audit. No runtime wiring, sync UI, network access or library migration.
+
+Task 07c completed on 2027-01-02. [D-04](docs/decisions/storage-providers.md) selects opt-in Electron Drive access after the desktop shell and storage boundary. No supported direct selection flow was verified for the current offline extension. All 17 provider tests passed including three simulated consent cases. Lint, build and offline audit passed. No real account, network integration, permission or user-facing change.
+
+Task 07b completed on 2027-01-02. Local selection, drop, imports, scans, covers, Locate and reopen now use the provider bridge without changing the database or manifest. Legacy records, progress, bookmarks, repeat imports and permission recovery were tested with simulated handles. Lint, build and offline audit passed. After pointing the CBR probe at the existing Playwright installation and retrying a timed-out audit test with four workers and a 15-second timeout, all 282 tests passed including both browser probes. Manual Chrome library checks remain optional. No user-facing change.
+
+Task 07a completed on 2027-01-02. Added the read-only provider contract, File bridge and fake provider tests. Mapped browser dependencies in the plan. All 10 provider tests passed. The full suite passed 276 tests and skipped the two optional CBR and PDF fixture probes. Lint, build and offline audit passed. No user-facing changes.
+
+Task 01 completed planning. Task 02 verified the production build and offline audit. Headless Chrome for Testing 153 and 161 on Windows build 26200 did not open the selected CBZ. Chrome 161 used the rebuilt c6d689e package. Both disposable files remained unchanged. No runtime, registration or release changes.
+
+Phase 3 paused by request after 18 of 21 tasks and the separate performance update in `ffe4d67`. Tasks 19–21 remain deferred until explicitly resumed. Start with [Task 19](docs/superpowers/plans/2027-01-01-phase-3-extended-reader.md#task-19--stress-test-supported-formats) if resumed. Phase 3 acceptance and release remain outstanding.
 
 - Last verified on 2027-01-02. Working branch `phase-3/extended-reader` is local. Task 01 maps all 21 tasks to the design and existing code. No runtime changes.
 - Task 18 added shared Settings to the library and reader. The initial test failed on the missing component. The focused test and all 266 tests with both probes passed, plus lint, build and offline audit. Chrome 161 offline with reduced motion verified desktop and 320px layout, folder search, page 3, live fit and direction, reloaded preferences, Escape, focus return and Continuous scroll at 340px.
@@ -87,11 +119,42 @@ Tasks 01–21 are complete. Task 22, Review the local branch, was skipped at the
 | 16 | Remap reader navigation shortcuts | Complete |
 | 17 | Validate, persist and reset shortcuts | Complete |
 | 18 | Centralize settings | Complete |
-| 19 | Stress-test supported formats | Next |
-| 20 | Accept the offline package in Chrome | Pending |
-| 21 | Prepare the Phase 3 release | Pending |
+| 19 | Stress-test supported formats | Deferred |
+| 20 | Accept the offline package in Chrome | Deferred |
+| 21 | Prepare the Phase 3 release | Deferred |
+
+### [Phase 4 — Optional integrations](docs/superpowers/plans/2027-01-02-phase-4-integrations.md)
+
+| Task | Work | Status |
+| --- | --- | --- |
+| 01 | Plan Phase 4 | Complete |
+| 02 | [Evaluate Windows Explorer opening](docs/decisions/explorer.md) | Complete |
+| 03 | Prototype offline CBZ opening | Deferred |
+| 04 | Integrate with reader sessions and recovery | Deferred |
+| 05 | Package installation and removal | Deferred |
+| 06 | Verify Windows and Chrome acceptance | Deferred |
+| 07a | Define and test the storage contract | Complete |
+| 07b | Adapt local file access and preserve library state | Complete |
+| 07c | Decide connected packaging and access scope | Complete |
+| 07c1 | Connect Drive and manage account access | Individual selection confirmed, live lifecycle checks pending |
+| 07c2 | Index and browse authorized Drive metadata | Complete for authorized items |
+| 07d | Open Drive comics directly with existing readers | Complete with simulated Drive, live media check pending |
+| 07d1 | Drive library cards, progress, covers and return navigation | Complete with simulated Drive |
+| 07e | Manage offline pins, storage limits and recovery | Next |
+| 07f | Adapt prefetch and offer next-issue downloads | Pending desktop Drive |
+| 07g | Benchmark partial CBZ reads | Optional, independent of 08 |
+| 08a | Define portable book identity and sync data | Complete |
+| 08b | Test offline reconciliation on two simulated devices | Complete |
+| 08c | Select remote state storage and verify opt-in sync | Pending separate write decision |
+| 08d | Unify verified local and cloud locations | Pending |
+
+### [Phase 5 — Electron desktop adaptation](docs/superpowers/plans/2027-01-02-phase-4-integrations.md#future-phase-5--electron-desktop-adaptation)
+
+Tasks 01 (offline shell) and 02 (native storage) are complete. Continue with 07e. Desktop migration and Windows packaging remain pending before macOS and Linux trials. OneDrive and WebDAV/NAS are future candidates. Explorer integration remains deferred unless explicitly resumed.
 
 ## Extra enhancements already delivered
+
+- Electron fullscreen fix (2027-01-02). Reproduced the blocked toolbar request in a disposable Windows profile. Limited the fullscreen permission to the bundled reader main frame. The offline desktop probe verified both DOM and native window state through two cycles, exiting by button and Escape. All three reader control tests and focused lint passed. Restart Electron to load the main-process change. Task 07c1 remains next.
 
 - **Folder, reader and sync performance** (local commit `ffe4d67`). Grid folders open in batches of 12. The reader uses a 110 ms transform transition. Sync samples the current path and scanned count every 100 ms. In offline Chrome 161 with 48 generated CBZs, first grid frame went from 209 to 62 ms and first five covers from 485 to 303 ms. The last animation was observed at 368 ms, down from 801 ms. With all 48 cards mounted, grid sync status updates fell from 50 to 4-5 and elapsed time from 882-982 to 413-444 ms. These are sample runs, not performance guarantees. Rapid turns reached 75% by 339 ms instead of 437 ms. Verified instant LTR and RTL dragging, reduced motion, automatic 12/24/36/48 card loading, manual loading and sync cancellation. Build, offline audit, lint and all 268 tests with both browser probes passed.
 

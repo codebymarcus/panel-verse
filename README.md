@@ -9,6 +9,40 @@ Run `npm ci`, then `npm run build`. Enable Developer mode in `chrome://extension
 
 New tabs start in **Two pages** mode until you choose another layout. Chrome remembers your layout, reading direction and fit locally. The opening screen and toolbar show the version and the first seven characters of the Git commit at build time. Builds without Git metadata display `local`.
 
+## Electron desktop preview
+
+After `npm ci`, run `npm run desktop` to build and launch Panel Verse. The first launch may download the pinned Electron runtime. With dependencies and the runtime installed, the reader works offline. Use **Open comic** or drop a CBZ, CBR or PDF onto the window. Change **Settings** and reopen the app to check the saved layout.
+
+The desktop profile keeps its own settings and IndexedDB library. Existing Chrome records stay in Chrome. **Import Files** saves a link to each original so clicking its cover opens the reader after restart. For an older **Needs access** card, choose **Locate** once and confirm the original file. If the file moves, use **Locate** again.
+
+Choose **Import Folder** to link a folder and scan its subfolders. Desktop skips symbolic links and reads file metadata during the scan. Opening comics and generating covers reads the originals. **Cancel** keeps completed imports. **Sync All** checks linked folders for changes. Confirm a proposed rename only for the same issue. For a moved folder, use **Manage folders → Reconnect** and choose the new location. A failed reconnect keeps the old links.
+
+The desktop profile stores selected paths in `comic-links.json` and the library holds opaque IDs. **Clear imports** removes folder links and unused file references. Comics in reading history retain their links. Removing an entry from the library does not delete the original file.
+
+`npm run desktop:build` writes the renderer and local workers to `desktop/dist`. The shell serves this directory on a [local Electron protocol](https://www.electronjs.org/docs/latest/api/protocol) with a sandboxed renderer. The extension build still uses `dist`. To run the offline smoke test after building, set `PDF_PROBE_DIR` to the [PDF probe](docs/decisions/pdf.md) directory with playwright-core and `CBR_PROBE_DIR` to the [CBR probe](docs/decisions/cbr.md) directory containing fixtures/2.png and fixtures/r5s.rar. Run `npm run desktop:probe`. It launches a disposable profile and checks settings, file selection, drops and rendered pages.
+
+## Google Drive setup for Electron
+
+Optional desktop support for reading selected Drive comics and saving offline copies. The offline Chrome extension has no Google sign-in.
+
+1. Create a dedicated **Panel Verse** project in [Google Cloud](https://console.cloud.google.com/projectcreate). Keep it selected for all remaining steps. Enable [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) and [Google Picker API](https://console.cloud.google.com/apis/library/picker.googleapis.com).
+2. Open [Google Auth Platform → Branding](https://console.cloud.google.com/auth/branding). Choose **Get started** if prompted. Enter the app name, support email and contact email. For a personal Google account select **External**. Finish the consent setup.
+3. In [Audience](https://console.cloud.google.com/auth/audience), leave the project in **Testing**. Under **Test users → Add users**, save the Google email you plan to sign in with. See [Google’s consent instructions](https://developers.google.com/workspace/guides/configure-oauth-consent).
+4. In [Data Access](https://console.cloud.google.com/auth/scopes), keep `https://www.googleapis.com/auth/drive.file` for the [desktop picker](https://developers.google.com/workspace/drive/picker/guides/desktop-mobile-picker). For optional full scans also add `https://www.googleapis.com/auth/drive.readonly`. Save. The app requests the grants separately. The picker grant allows changes to selected files. Panel Verse only reads Drive.
+5. In [Clients](https://console.cloud.google.com/auth/clients), choose **Create client → Desktop app**. Name it **Panel Verse Desktop**. Leave any AI agent option unchecked. Create it and download the JSON immediately. The app uses a temporary local callback automatically. See [Google’s desktop credential guide](https://developers.google.com/workspace/guides/create-credentials#desktop-app).
+6. Run `npm run desktop`. In **Settings → Google Drive → Choose client JSON**, select the downloaded file. Keep the original private and outside the repository. The main process saves the client configuration in the app profile. Setup alone does not contact Google.
+7. Optionally enable **Remember this connection** before connecting. Choose **Connect and choose files or folders**. In your default browser, use the test account and pick a folder or individual CBZ, CBR or PDF files. Reconnecting replaces the selection after verification.
+
+8. To discover all accessible comics under the selected folders, click **Enable full folder scans** in Settings → Google Drive. Approve with the same account. Google grants account-wide read and download permission. Panel Verse scans only the selected files and folder trees. Choosing a new selection returns to picker access, so enable full scans again if needed. Switching modes does not revoke prior Google grants.
+
+**Test folder access.** Choose only a folder containing a comic you have never individually authorized. Check **Settings → Google Drive → Visible comics** for the comic and any nested paths. Add another comic in Drive, then use **Refresh selection**. This also reloads the preview after restarting a remembered session. Close Settings to browse the Google Drive section in Library. Search by title or folder, filter by format and select Refresh Drive to update the list. Remembered connections cache the last complete metadata list in local IndexedDB, including names and paths. Disconnect clears this index. If a known comic is missing, select it individually. An empty result can mean that Google limited access to the folder contents.
+
+**Browse Drive** in Grid or List. Filter by format, reading status and favorites, then sort by title, last read or progress. Returning from a Drive comic restores these choices and your place in the shelf. Stars and progress are local to each edition. Visible cards request small previews when available. Google may omit a thumbnail or require credentials for it. Panel Verse keeps tokens off image hosts and caches page one when you read it. Remembered connections retain cached previews until the selection changes or you disconnect. Browsing never downloads a full archive for artwork.
+
+**Read** opens a temporary full copy of the selected comic. **Save offline** checks the first page and adds that edition to your library. Both accept files up to 256 MiB. Reading progress stays local per account, file and version. Saved editions remain available to anyone using this desktop profile after disconnecting. Choose **Edit → Remove download** to keep progress and delete the local copy. Refresh Drive after remote edits and save the new revision separately.
+
+**Check connection** attempts silent renewal when needed. A remembered connection stores an encrypted refresh token and selection in the app profile using Electron safeStorage. Without secure storage, use a session-only connection. **Disconnect** removes the local session and keeps client setup. **Revoke Google access** also attempts to revoke the project’s grants across devices. If unconfirmed, check [Google account connections](https://myaccount.google.com/connections).
+
 ## Adding comics
 
 CBR supports single-volume, unencrypted RAR4 and RAR5 archives up to 256 MiB, with up to 10,000 entries and 128 MiB per page. Solid archives may take longer to seek or exceed the 64 MiB decoder workspace. If that happens, use a non-solid copy or repack with a smaller dictionary.
