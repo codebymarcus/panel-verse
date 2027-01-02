@@ -23,6 +23,8 @@ import styles from './LibraryPage.module.scss'
 
 const spreadLimit = 10
 const batchSize = 48
+// Mount the first rows before preparing cards further down the folder.
+const gridBatch = 12
 type LibraryView = LibraryContext['view']
 
 function savedView(): LibraryView {
@@ -75,15 +77,16 @@ export function LibraryPage({ settings, onOpen, onImport, openBook, startup = fa
   }
   const current = sync.roots.find(root => root.rootId === folderId)
   const { active: filtering, matches, query, setQuery, shelves } = useLibrary(books, pages, current?.rootId, context?.query)
+  const increment = current && view === 'grid' ? gridBatch : batchSize
   const visible = filtering ? matches : current ? groups.get(current.rootId)! : individual
   useEffect(() => {
     if (!more.current || typeof IntersectionObserver === 'undefined') return
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) setLimit(limit + batchSize)
+      if (entry.isIntersecting) setLimit(limit + increment)
     }, { rootMargin: '400px' })
     observer.observe(more.current)
     return () => observer.disconnect()
-  }, [limit, visible.length, folderId])
+  }, [limit, visible.length, folderId, increment])
 
   const grid = useRef<HTMLUListElement>(null)
   useLayoutEffect(() => {
@@ -121,14 +124,14 @@ export function LibraryPage({ settings, onOpen, onImport, openBook, startup = fa
       return animate(cover, {
         transform: [`translate(${x}px, ${y}px) scale(${origin.width / target.width})`, 'translate(0px, 0px) scale(1)'],
         opacity: [0, 1, 1],
-      }, { duration: .46, delay: Math.min(index * .025, .16), ease: [.22, .8, .25, 1] })
+      }, { duration: .26, delay: index * .009, ease: [.22, .8, .25, 1] })
     })
     return () => animations.forEach(animation => animation.cancel())
   }, [folderId, reduced, view])
 
   function browse(id?: string, origin?: DOMRect) {
     setQuery(emptyQuery)
-    setLimit(batchSize)
+    setLimit(id && view === 'grid' ? gridBatch : batchSize)
     stackOrigin.current = origin
     selection.current++
     onFolder(id)
@@ -293,7 +296,7 @@ export function LibraryPage({ settings, onOpen, onImport, openBook, startup = fa
           <small>{visible.length} {visible.length === 1 ? 'comic' : 'comics'}</small>
         </div> : null}
         {books.length > 0 && <LibraryControls folder={current?.name} query={query} onChange={next => {
-          setLimit(batchSize)
+          setLimit(increment)
           setQuery(next)
         }} />}
         {!current && !filtering && <>

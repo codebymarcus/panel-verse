@@ -1,8 +1,23 @@
-import type { useSync } from '../hooks/use-sync'
+import { useEffect, useState } from 'react'
+import type { SyncActivity, useSync } from '../hooks/use-sync'
 import styles from './LibraryPage.module.scss'
 import { SourceAccess } from './SourceAccess'
 
 type Props = { sync: ReturnType<typeof useSync>; disabled: boolean }
+
+export function SyncStatus({ activity }: { activity: SyncActivity }) {
+  const [snapshot, setSnapshot] = useState(activity.read)
+  useEffect(() => {
+    const timer = window.setInterval(() => setSnapshot(activity.read()), 100)
+    return () => window.clearInterval(timer)
+  }, [activity])
+
+  return <div className={styles.syncStatus}>
+    <div role="status">Syncing {activity.folder} · {snapshot.scanned} scanned</div>
+    <small title={snapshot.path}>{snapshot.path}</small>
+    <div className={styles.track} role="progressbar" aria-label="Syncing folder" />
+  </div>
+}
 
 export function SyncPanel({ sync, disabled }: Props) {
   const { roots, current, summary } = sync
@@ -28,7 +43,7 @@ export function SyncPanel({ sync, disabled }: Props) {
           onClick={() => void sync.run([root])}>Sync Folder</button>
       </div>)}
       </details>
-      {current && <p role="status">Syncing {current}…</p>}
+      {current && <SyncStatus key={current.rootId} activity={current} />}
       {summary && <div className={styles.results}>
         <strong role="status">{summary.cancelled ? 'Sync cancelled' : summary.failed ? 'Sync incomplete' : 'Sync complete'}</strong>
         <div>{summary.added} added · {summary.updated} updated · {summary.missing} missing · {summary.unchanged} unchanged · {summary.failed} failed</div>

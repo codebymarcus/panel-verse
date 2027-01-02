@@ -62,13 +62,13 @@ export function BookCard({ id, book, disabled, onSelect, openBook, shared, revea
       <button id={id} ref={ref} className={styles.card} disabled={disabled || opening}
         aria-label={`${label} ${title}`} aria-describedby={description + " " + description + "-meta"} title={book.name} onClick={() => void open()}>
         <motion.span className={styles.cover} layoutId={shared ? book.bookId : undefined}
-          transition={{ type: 'spring', stiffness: 270, damping: 29 }}>
+          transition={{ duration: .26, ease: [.22, .8, .25, 1] }}>
           {url ? reveal ? <motion.img src={url} alt="" initial={false}
             animate={hidden ? { opacity: 0, y: 12, scale: .96 } : { opacity: 1, y: 0, scale: 1 }}
             onLoad={() => setLoaded(true)}
             onViewportEnter={() => setEntered(true)}
             viewport={{ once: true }}
-            transition={{ duration: .25, ease: 'easeOut' }}
+            transition={{ duration: .16, ease: 'easeOut' }}
           /> : <img src={url} alt="" /> : <span className={styles.placeholder}>
             <svg viewBox="0 0 48 48" width="42" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d="M5 7l19 4 19-4v31l-19 4-19-4zM24 11v31M10 14l9 2v10l-9-2zM29 16l9-2m-9 9 9-2m-9 9 9-2"/>

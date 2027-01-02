@@ -22,6 +22,9 @@
 
 ### Changed
 
+- Folder grids show the first rows sooner and load more cards as you scroll. Shorter cover transitions and a faster reader progress bar keep up with navigation.
+- Folder sync shows a scanned count, current path and activity indicator. File updates no longer redraw the entire library.
+
 - Folder sync explains when a file has changed and asks whether to keep its history and bookmarks. Files in different formats are no longer matched as possible renames based on size and date.
 
 ## [0.12.0] - 2027-01-01

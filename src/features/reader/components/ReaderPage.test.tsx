@@ -347,6 +347,7 @@ test('turns pages by keyboard, buttons, edge clicks and slider without crossing 
   const slider = screen.getByRole('slider', { name: 'Page' })
   fireEvent.change(slider, { target: { value: '10' } })
   await at(10)
+  expect(slider.nextElementSibling).toHaveStyle({ transform: 'scaleX(1)' })
   expect(next).toBeDisabled()
   await userEvent.keyboard('{ArrowRight}{ArrowLeft}')
   await at(9)

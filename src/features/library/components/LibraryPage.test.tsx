@@ -117,3 +117,22 @@ test('same-name folders stay separate and loose comics remain on the library scr
   expect(screen.getByRole('button', { name: 'Read Issue 4' })).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Read Issue 5' })).toBeNull()
 })
+
+test('opens a large folder in smaller batches and keeps every comic reachable', async ({ onTestFinished }) => {
+  vi.stubGlobal('IntersectionObserver', class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  })
+  onTestFinished(() => { vi.unstubAllGlobals() })
+  localStorage.setItem('libraryView', 'grid')
+  vi.mocked(libraryBooks).mockResolvedValueOnce(Array.from({ length: 48 }, (_, i) => ({
+    bookId: String(i), rootId: 'one', title: 'Issue ' + i, name: 'Issue ' + i, importedAt: 1, createdAt: 1,
+    lastModified: 1, size: 1, availability: 'unknown' as const, favorite: false,
+  })))
+  render(<Library />)
+  await userEvent.click(await screen.findByRole('button', { name: 'Open Issues 48 comics' }))
+  expect(screen.getByText('12 of 48 shown')).toBeVisible()
+  await userEvent.click(screen.getByRole('button', { name: 'Show more comics' }))
+  expect(screen.getByText('48 of 48 shown')).toBeVisible()
+})

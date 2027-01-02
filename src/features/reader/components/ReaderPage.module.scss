@@ -286,6 +286,8 @@
   }
   .scrubber {
     --radius: .425rem;
+    overflow: clip;
+    overflow-clip-margin: 1.25rem;
     position: relative;
     flex: 1;
     min-width: 0;
@@ -315,30 +317,33 @@
         background: transparent;
       }
     }
+    span, i {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
     span {
-      display: block;
-      position: relative;
-      height: 100%;
+      transform-origin: left;
       border-radius: inherit;
       background: var(--accent);
-      pointer-events: none;
-      &::after {
-        content: '';
-        position: absolute;
-        inset-inline-end: calc(-1 * var(--radius));
-        top: 50%;
-        width: calc(2 * var(--radius));
-        height: calc(2 * var(--radius));
-        border-radius: 50%;
-        background: inherit;
-        transform: translateY(-50%);
-      }
+      &:dir(rtl) { transform-origin: right; }
+    }
+    i::after {
+      content: '';
+      position: absolute;
+      inset-inline-start: calc(-1 * var(--radius));
+      top: 50%;
+      width: calc(2 * var(--radius));
+      height: calc(2 * var(--radius));
+      border-radius: 50%;
+      background: var(--accent);
+      transform: translateY(-50%);
     }
     @media (prefers-reduced-motion: no-preference) {
-      input:not(:active) + span { transition: width 220ms ease-out; }
-      span::after { transition: transform 150ms, box-shadow 150ms; }
+      input:not(:active) ~ :is(span, i) { transition: transform 110ms ease-out; }
+      i::after { transition: transform 150ms, box-shadow 150ms; }
     }
-    input:is(:hover, :focus-visible) + span::after {
+    input:is(:hover, :focus-visible) ~ i::after {
       transform: translateY(-50%) scale(1.15);
       box-shadow: 0 0 0 5px #c2abff29;
     }

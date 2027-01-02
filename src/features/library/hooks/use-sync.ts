@@ -3,13 +3,15 @@ import { emptySummary, listRoots, rescan, type SyncSummary } from '../api/rescan
 import type { Root } from '../api/scan'
 import { reconnectFolder } from '../api/reconnect'
 
+export type SyncActivity = { rootId: string; folder: string; read: () => { path: string; scanned: number } }
+
 export function useSync(revision: number, startup: boolean, disabled: boolean, refresh: () => void) {
   const [roots, setRoots] = useState<Root[]>([])
   const [ready, setReady] = useState(false)
   const [automatic, setAutomatic] = useState(false)
   const [message, setMessage] = useState('')
   const [summary, setSummary] = useState<SyncSummary>()
-  const [current, setCurrent] = useState('')
+  const [current, setCurrent] = useState<SyncActivity>()
   const controller = useRef<AbortController | null>(null)
   const started = useRef(false)
 
@@ -23,8 +25,12 @@ export function useSync(revision: number, startup: boolean, disabled: boolean, r
     try {
       for (const root of folders) {
         if (job.signal.aborted) break
-        setCurrent(root.name)
-        const progress = (path: string) => setCurrent(root.name + '/' + path)
+        // Keep high-frequency scan updates local to the status display.
+        let latest = { path: '', scanned: 0 }
+        setCurrent({ rootId: root.rootId, folder: root.name, read: () => latest })
+        const progress = (path: string) => {
+          latest = { path, scanned: latest.scanned + 1 }
+        }
         const result = reconnecting
           ? await reconnectFolder(root, job.signal, progress)
           : await rescan(root.rootId, job.signal, { automatic: background, progress })
@@ -36,7 +42,7 @@ export function useSync(revision: number, startup: boolean, disabled: boolean, r
       setSummary(total)
     } finally {
       controller.current = null
-      setCurrent('')
+      setCurrent(undefined)
       refresh()
     }
   }

@@ -63,6 +63,7 @@ export function ReaderPage({ renderSettings, initialSource, nextChapter, autoNex
   }
 
   const heldAtEnd = useRef(false)
+  const progress = count <= 1 ? 1 : index / (count - 1)
   const first = Math.min(index, ...pages.map(page => page.index))
   const last = Math.max(index, ...pages.map(page => page.index))
   const loading = pages.some(page => !page.ready && !page.error)
@@ -246,7 +247,8 @@ export function ReaderPage({ renderSettings, initialSource, nextChapter, autoNex
                   <input type="range" aria-label="Page" min={1} max={count} value={index + 1}
                     aria-valuetext={`Page ${index + 1} of ${count}`} disabled={count === 1}
                     onChange={event => jump(event.currentTarget.valueAsNumber - 1)} />
-                  <span aria-hidden="true" style={{ width: (count === 1 ? 100 : index * 100 / (count - 1)) + '%' }} />
+                  <span aria-hidden="true" style={{ transform: 'scaleX(' + progress + ')' }} />
+                  <i aria-hidden="true" style={{ transform: 'translateX(' + (rtl ? -1 : 1) * progress * 100 + '%)' }} />
                 </div>
                 <span role="status" dir="ltr">
                   {pages.length === 2 ? `Pages ${first + 1}–${last + 1} of ${count}`

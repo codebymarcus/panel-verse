@@ -92,6 +92,37 @@
   span { flex: 1 1 16rem; overflow-wrap: anywhere; }
 }
 
+.syncStatus {
+  overflow-wrap: anywhere;
+  small {
+    display: block;
+    min-height: 1.5em;
+    color: var(--muted);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+}
+.track {
+  height: .25rem;
+  margin-block: .5rem 1rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #40394f;
+  &::after {
+    content: '';
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: inherit;
+    @media (prefers-reduced-motion: no-preference) {
+      width: 36%;
+      animation: scanning 1s ease-in-out infinite alternate;
+    }
+  }
+}
+@keyframes scanning { to { transform: translateX(177%); } }
+
 .summary { color: var(--accent); }
 .manage { padding-bottom: .85rem; color: var(--muted); }
 .path {
